@@ -63,6 +63,12 @@ jobs:
         run: choco install ninja -y
       - if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
+      # Git Bash puts its own link.exe ahead of the MSVC linker on PATH.
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $linker = Join-Path $env:VCToolsInstallDir 'bin\Hostx64\x64\link.exe'
+          Add-Content $env:GITHUB_ENV "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$linker"
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |

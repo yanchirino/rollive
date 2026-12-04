@@ -33,7 +33,6 @@ jobs:
         with:
           components: clippy, rustfmt, llvm-tools-preview
       - uses: taiki-e/install-action@cargo-llvm-cov
-      - uses: Swatinem/rust-cache@v2
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -61,6 +60,12 @@ jobs:
           $dir = (Get-ChildItem $target -Directory | Select-Object -First 1).FullName
           "FFMPEG_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append
           "$dir\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      # Cached builds link against the FFmpeg path they were built with; a new version must rebuild.
+      - if: runner.os != 'Windows'
+        run: echo "FFMPEG_VERSION=$(pkg-config --modversion libavutil)" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ffmpeg-${{ env.FFMPEG_VERSION }}
       - uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/../cef

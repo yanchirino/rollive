@@ -54,9 +54,11 @@ jobs:
         shell: pwsh
         run: |
           $url = 'https://github.com/GyanD/codexffmpeg/releases/download/7.1/ffmpeg-7.1-full_build-shared.7z'
-          Invoke-WebRequest $url -OutFile ffmpeg.7z
-          7z x ffmpeg.7z -offmpeg
-          $dir = (Get-ChildItem ffmpeg -Directory | Select-Object -First 1).FullName
+          $archive = "$env:RUNNER_TEMP\ffmpeg.7z"
+          $target = "$env:RUNNER_TEMP\ffmpeg"
+          Invoke-WebRequest $url -OutFile $archive
+          7z x $archive "-o$target"
+          $dir = (Get-ChildItem $target -Directory | Select-Object -First 1).FullName
           "FFMPEG_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append
           "$dir\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
       - uses: actions/cache@v4

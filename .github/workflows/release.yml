@@ -146,7 +146,7 @@ jobs:
           url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
           git fetch -q --depth 1 "$url" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
       - run: |

@@ -3,3 +3,5 @@ packages:
   - apps/guest-web
 minimumReleaseAgeExclude:
   - '@tauri-apps/plugin-dialog@2.9.0'
+overrides:
+  katex: 0.18.2

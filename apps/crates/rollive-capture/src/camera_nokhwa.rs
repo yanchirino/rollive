@@ -19,6 +19,10 @@ impl std::fmt::Debug for CameraSession {
 }
 
 impl CameraSession {
+    #[allow(
+        clippy::unused_self,
+        reason = "same signature as the macOS session, which has audio"
+    )]
     pub fn audio(&self) -> Option<crate::audio_buffer::AudioBuffer> {
         None
     }
@@ -43,6 +47,10 @@ pub fn cameras() -> Result<Vec<CameraInfo>, CaptureError> {
         .collect())
 }
 
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "same signature as the macOS backend, which can fail"
+)]
 pub fn formats(_camera: &CameraInfo) -> Result<CameraFormats, CaptureError> {
     Ok(CameraFormats::default())
 }

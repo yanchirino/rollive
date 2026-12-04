@@ -60,10 +60,18 @@ pub fn windows(
     Ok(crate::window_list::window_list(entries, show_empty_names))
 }
 
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "same signature as the macOS backend, which can fail"
+)]
 pub fn applications() -> Result<Vec<ApplicationInfo>, CaptureError> {
     Ok(Vec::new())
 }
 
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "same signature as the macOS backend, which can fail"
+)]
 pub fn start(
     target: &VideoTarget,
     slot: FrameSlot,

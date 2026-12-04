@@ -71,7 +71,7 @@ rcgen = "=0.14.10"
 hyper-util = { version = "=0.1.21", features = ["server-auto", "tokio", "service"] }
 futures-util = "=0.3.34"
 str0m = { version = "=0.26.0", default-features = false, features = ["aws-lc-rs"] }
-ts-rs = { version = "=11.1.0", features = ["uuid-impl", "serde-json-impl"] }
+ts-rs = { version = "=12.0.1", features = ["uuid-impl", "serde-json-impl"] }
 rollive-scene = { path = "apps/crates/rollive-scene" }
 rollive-setup = { path = "apps/crates/rollive-setup" }
 rollive-render = { path = "apps/crates/rollive-render" }

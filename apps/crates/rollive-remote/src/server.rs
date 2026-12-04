@@ -12,9 +12,9 @@ use tokio::sync::broadcast;
 
 use crate::client_message::ClientMessage;
 use crate::hooks::{Handler, StateSource};
-use crate::password::matches;
 use crate::remote_state::RemoteState;
 use crate::server_message::ServerMessage;
+use rollive_http::matches;
 
 const PATH: &str = "/";
 const UPDATES: usize = 16;

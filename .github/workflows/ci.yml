@@ -65,6 +65,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run guardrails
         shell: bash
+      # The desktop crate bundles the guest page as a resource, so it must exist before cargo runs.
+      - run: pnpm --filter @rollive/guest-web build
       - run: pnpm --filter @rollive/desktop build
       - run: pnpm run lint
         shell: bash

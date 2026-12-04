@@ -19,7 +19,16 @@ jobs:
     env:
       CEF_PATH: ${{ github.workspace }}/../cef
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 objects, which actions/checkout cannot fetch.
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 "$url" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt, llvm-tools-preview

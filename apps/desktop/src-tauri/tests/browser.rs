@@ -13,6 +13,15 @@ use rollive_scene::{
 };
 use serde_json::json;
 
+#[cfg(windows)]
+const ABSOLUTE_PAGE: &str = r"C:\tmp\mi página.html";
+#[cfg(windows)]
+const ABSOLUTE_PAGE_URL: &str = "file:///C:/tmp/mi%20p%C3%A1gina.html";
+#[cfg(not(windows))]
+const ABSOLUTE_PAGE: &str = "/tmp/mi página.html";
+#[cfg(not(windows))]
+const ABSOLUTE_PAGE_URL: &str = "file:///tmp/mi%20p%C3%A1gina.html";
+
 #[test]
 fn pages_load_their_url_or_local_file_with_the_css_added() {
     let url = BrowserInput::Url {
@@ -20,9 +29,9 @@ fn pages_load_their_url_or_local_file_with_the_css_added() {
     };
     assert_eq!(page_url(&url), "https://example.com");
     let file = BrowserInput::LocalFile {
-        path: "/tmp/mi página.html".into(),
+        path: ABSOLUTE_PAGE.into(),
     };
-    assert_eq!(page_url(&file), "file:///tmp/mi%20p%C3%A1gina.html");
+    assert_eq!(page_url(&file), ABSOLUTE_PAGE_URL);
     let relative = BrowserInput::LocalFile {
         path: "pagina.html".into(),
     };

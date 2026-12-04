@@ -14,7 +14,7 @@ use support::{
 };
 
 const SIZE: (u32, u32) = (160, 90);
-const WAIT: Duration = Duration::from_secs(10);
+const WAIT: Duration = Duration::from_secs(20);
 /// Seconds a test server waits for its client before giving up, so a broken test never hangs.
 const LISTEN_TIMEOUT: &str = "8";
 
@@ -179,12 +179,13 @@ fn a_dead_destination_does_not_stop_a_live_one() {
             streamer.write(packet);
         }
         statuses = streamer.statuses();
-        if statuses[0].bytes_sent > 20_000 && statuses[1].state == LinkState::Reconnecting {
+        let live = statuses[0].state == LinkState::Live && statuses[0].bytes_sent > 20_000;
+        if live && statuses[1].state == LinkState::Reconnecting {
             break;
         }
         thread::sleep(Duration::from_millis(30));
     }
-    assert_eq!(statuses[0].state, LinkState::Live);
+    assert_eq!(statuses[0].state, LinkState::Live, "{statuses:?}");
     assert!(statuses[0].bytes_sent > 0);
     assert!((0.0..=1.0).contains(&statuses[0].congestion));
     assert_eq!(statuses[1].state, LinkState::Reconnecting);

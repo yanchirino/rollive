@@ -8,7 +8,7 @@
     "format": "cargo fmt --all && taplo fmt && prettier --write . && stylelint --fix \"apps/**/*.{css,svelte}\"",
     "test": "cargo test --workspace && pnpm -r run test",
     "guardrails": "bash apps/scripts/guardrails.sh",
-    "coverage": "cargo llvm-cov --workspace --no-fail-fast --fail-under-lines 85 --ignore-filename-regex \"$(bash apps/scripts/coverage-exclusions.sh)\" && pnpm -r run coverage",
+    "coverage": "bash apps/scripts/coverage.sh",
     "bindings": "cargo test --features rollive-scene/ts,rollive-setup/ts,rollive-capture/ts,rollive-output/ts,rollive-chat/ts,rollive-guest/ts,rollive-ext/ts,rollive-content/ts,rollive-desktop/ts -p rollive-scene -p rollive-setup -p rollive-capture -p rollive-output -p rollive-chat -p rollive-guest -p rollive-ext -p rollive-content -p rollive-desktop export_bindings && prettier --write apps/desktop/src/shared/bindings apps/guest-web/src/bindings"
   },
   "devDependencies": {

@@ -147,7 +147,6 @@ fn a_dead_destination_does_not_stop_a_live_one() {
     let port = free_tcp_port();
     let live = format!("rtmp://127.0.0.1:{port}/live/test");
     let server = serve(live.clone(), usize::MAX);
-    thread::sleep(Duration::from_millis(300));
     let dead = format!("rtmp://127.0.0.1:{}/live/test", free_tcp_port());
     let pool = EncoderPool::default();
     let wanted = request(
@@ -157,10 +156,6 @@ fn a_dead_destination_does_not_stop_a_live_one() {
     let (subscription, events) = subscribe(&pool, &wanted);
     let targets = vec![
         LinkTarget {
-            endpoint: LinkEndpoint::Rtmp(live),
-            vod: true,
-        },
-        LinkTarget {
             endpoint: LinkEndpoint::Rtmp(dead),
             vod: false,
         },
@@ -169,8 +164,20 @@ fn a_dead_destination_does_not_stop_a_live_one() {
             vod: false,
         },
     ];
-    let options = quick_retry();
-    let mut streamer = Streamer::start(subscription.specs(), targets, options);
+    let mut streamer = Streamer::start(subscription.specs(), targets, quick_retry());
+    // The live link joins once the dead ones are already failing, and gives the local server
+    // time to listen even on a slow machine.
+    for _ in 0..10 {
+        pump(&pool, SIZE, 3, 2);
+        for packet in packets(&events) {
+            streamer.write(packet);
+        }
+    }
+    thread::sleep(Duration::from_millis(300));
+    streamer.add(LinkTarget {
+        endpoint: LinkEndpoint::Rtmp(live),
+        vod: true,
+    });
     let start = Instant::now();
     let mut statuses: Vec<LinkStatus> = streamer.statuses();
     while start.elapsed() < WAIT {
@@ -179,18 +186,18 @@ fn a_dead_destination_does_not_stop_a_live_one() {
             streamer.write(packet);
         }
         statuses = streamer.statuses();
-        let live = statuses[0].state == LinkState::Live && statuses[0].bytes_sent > 20_000;
-        if live && statuses[1].state == LinkState::Reconnecting {
+        let live = statuses[2].state == LinkState::Live && statuses[2].bytes_sent > 20_000;
+        if live && statuses[0].state == LinkState::Reconnecting {
             break;
         }
         thread::sleep(Duration::from_millis(30));
     }
-    assert_eq!(statuses[0].state, LinkState::Live, "{statuses:?}");
-    assert!(statuses[0].bytes_sent > 0);
-    assert!((0.0..=1.0).contains(&statuses[0].congestion));
-    assert_eq!(statuses[1].state, LinkState::Reconnecting);
-    assert!(statuses[1].attempt >= 1);
-    assert_eq!(statuses[2].state, LinkState::Failed);
+    assert_eq!(statuses[2].state, LinkState::Live, "{statuses:?}");
+    assert!(statuses[2].bytes_sent > 0);
+    assert!((0.0..=1.0).contains(&statuses[2].congestion));
+    assert_eq!(statuses[0].state, LinkState::Reconnecting);
+    assert!(statuses[0].attempt >= 1);
+    assert_eq!(statuses[1].state, LinkState::Failed);
     assert!(streamer.elapsed_ms() > 0);
     streamer.finish();
     drop(subscription);

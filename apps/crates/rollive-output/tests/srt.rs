@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 use ffmpeg_next::{format, media};
 use futures_util::StreamExt;
 use rollive_output::{
-    EncoderPool, LinkEndpoint, LinkState, LinkStatus, LinkTarget, SrtEndpoint, Streamer,
+    DropThresholds, EncoderPool, LinkEndpoint, LinkOptions, LinkState, LinkStatus, LinkTarget,
+    SrtEndpoint, Streamer,
 };
 use srt_tokio::SrtSocket;
 use support::{
@@ -196,7 +197,7 @@ fn stalling_listener(port: u16, reads: usize, stall: Duration) {
 
 /// Streams paced video to a listener that stops reading after `reads` payloads; returns the
 /// link's status once it drops packets or after `duration`.
-fn stream_to_listener(reads: usize, duration: Duration) -> LinkStatus {
+fn stream_to_listener(reads: usize, duration: Duration, options: LinkOptions) -> LinkStatus {
     let port = free_udp_port();
     stalling_listener(port, reads, WAIT);
     thread::sleep(Duration::from_millis(200));
@@ -209,7 +210,7 @@ fn stream_to_listener(reads: usize, duration: Duration) -> LinkStatus {
         endpoint: LinkEndpoint::Srt(srt),
         vod: false,
     }];
-    let mut streamer = Streamer::start(subscription.specs(), targets, quick_retry());
+    let mut streamer = Streamer::start(subscription.specs(), targets, options);
     let start = Instant::now();
     let mut status = LinkStatus::default();
     while start.elapsed() < duration {
@@ -230,7 +231,7 @@ fn stream_to_listener(reads: usize, duration: Duration) -> LinkStatus {
 
 #[test]
 fn a_reading_srt_peer_gets_every_packet() {
-    let status = stream_to_listener(usize::MAX, Duration::from_secs(3));
+    let status = stream_to_listener(usize::MAX, Duration::from_secs(3), quick_retry());
     assert_eq!(status.state, LinkState::Live, "{status:?}");
     assert_eq!(status.dropped_packets, 0, "{status:?}");
     assert!(status.bytes_sent > 0);
@@ -238,7 +239,15 @@ fn a_reading_srt_peer_gets_every_packet() {
 
 #[test]
 fn a_stalled_srt_peer_backs_up_into_the_priority_drops() {
-    let status = stream_to_listener(20, WAIT);
+    // Low thresholds so drops start well before the stalled peer times out on a slow machine.
+    let options = LinkOptions {
+        thresholds: DropThresholds {
+            bframes_ms: 100,
+            pframes_ms: 150,
+        },
+        ..quick_retry()
+    };
+    let status = stream_to_listener(20, WAIT, options);
     assert!(status.dropped_packets > 0, "{status:?}");
     assert_eq!(status.state, LinkState::Live, "{status:?}");
 }

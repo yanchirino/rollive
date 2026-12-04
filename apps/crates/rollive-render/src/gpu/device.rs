@@ -1,3 +1,5 @@
+use std::sync::{Mutex, PoisonError};
+
 use super::error::GpuError;
 
 /// Device and queue shared by every render target.
@@ -31,7 +33,16 @@ impl Gpu {
         })
     }
 
+    /// One device per process: software drivers such as lavapipe crash when several are
+    /// created at once, as parallel tests do.
     pub fn headless() -> Result<Self, GpuError> {
-        Self::new(wgpu::Instance::default(), None)
+        static SHARED: Mutex<Option<Gpu>> = Mutex::new(None);
+        let mut shared = SHARED.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(gpu) = shared.as_ref() {
+            return Ok(gpu.clone());
+        }
+        let gpu = Self::new(wgpu::Instance::default(), None)?;
+        *shared = Some(gpu.clone());
+        Ok(gpu)
     }
 }

@@ -1,15 +1,19 @@
+# Versions are pinned and updated on purpose; a limit of 0 stops version-update pull requests
+# while security updates keep arriving.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    versioning-strategy: increase
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0

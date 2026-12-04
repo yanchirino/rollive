@@ -1,4 +1,4 @@
-use rollive_guest::{Tunnel, TunnelMode, quick_url};
+use rollive_guest::quick_url;
 
 #[test]
 fn finds_the_quick_tunnel_address_in_the_log() {
@@ -17,6 +17,7 @@ fn finds_the_quick_tunnel_address_in_the_log() {
 #[cfg(unix)]
 #[test]
 fn runs_cloudflared_and_reports_its_address() {
+    use rollive_guest::{Tunnel, TunnelMode};
     use std::os::unix::fs::PermissionsExt;
 
     let dir = tempfile::tempdir().unwrap();

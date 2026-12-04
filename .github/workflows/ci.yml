@@ -83,6 +83,7 @@ jobs:
       - name: browser feature
         shell: bash
         run: |
+          rm -rf target/llvm-cov-target
           cargo clippy -p rollive-desktop --all-targets --features browser -- -D warnings
           cargo build -p rollive-desktop --all-targets --features browser
       - name: browser pages render

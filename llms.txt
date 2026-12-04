@@ -1,0 +1,26 @@
+# Rollive
+
+> Open-source desktop studio to record and live stream, written in Rust (Tauri 2 + Svelte 5,
+> wgpu compositor, FFmpeg/libav encoders): scenes and sources, video and audio filters,
+> multistreaming over RTMP/SRT/WHIP, a unified Twitch/YouTube/Kick chat and browser-based remote
+> guests over WebRTC. Licensed GPL-3.0-or-later. In active development; macOS first.
+
+## Docs
+
+- [README](README.md): features, status, build from source
+- [Architecture](ARCHITECTURE.md): processes, crates, frame pipeline, IPC, persistence, conventions
+- [Contributing](CONTRIBUTING.md): fork-and-pull-request workflow, checks, code rules
+- [Security policy](SECURITY.md): private vulnerability reporting
+- [Support](SUPPORT.md): where to ask questions
+
+## Code
+
+- [apps/desktop](apps/desktop): Svelte UI (`src/features/<feature>`) and Tauri shell (`src-tauri`)
+- [apps/crates](apps/crates): Rust crates, one responsibility each, tests in each `tests/`
+- [apps/guest-web](apps/guest-web): browser page for remote guests
+
+## Rules for changes
+
+- Run `pnpm run lint` and `pnpm run coverage` (≥ 85 % Rust and frontend) before a pull request.
+- One concept per file, feature-per-module, everything typed, no magic strings, exact dependency
+  versions, tests outside the sources, lines up to 100 characters.

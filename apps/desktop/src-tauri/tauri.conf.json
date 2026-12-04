@@ -1,0 +1,55 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Rollive",
+  "version": "0.1.0",
+  "identifier": "com.rollive.app",
+  "build": {
+    "beforeDevCommand": "pnpm --dir ../guest-web build && pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm --dir ../guest-web build && pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Rollive",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1200,
+        "minHeight": 760,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "transparent": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["**"]
+      }
+    },
+    "macOSPrivateApi": true
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "resources/templates/*": "templates/",
+      "../../guest-web/dist/": "guest-web/"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "UNCONFIGURED",
+      "endpoints": ["https://github.com/yanchirino/rollive/releases/latest/download/latest.json"]
+    }
+  }
+}

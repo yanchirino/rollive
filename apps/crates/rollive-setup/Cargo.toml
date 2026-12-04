@@ -1,0 +1,24 @@
+[package]
+name = "rollive-setup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rollive-scene.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+ts-rs = { workspace = true, optional = true }
+
+[features]
+ts = ["dep:ts-rs", "rollive-scene/ts"]
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

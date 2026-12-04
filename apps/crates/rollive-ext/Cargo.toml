@@ -1,0 +1,26 @@
+[package]
+name = "rollive-ext"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+wasmtime.workspace = true
+rollive-scene.workspace = true
+rollive-remote.workspace = true
+rollive-media.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[features]
+ts = ["dep:ts-rs"]
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

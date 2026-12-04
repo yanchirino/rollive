@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "name": "Podcast",
+  "kind": "stream",
+  "scenes": {
+    "sources": [
+      {
+        "id": "aa405746-79ef-4b41-a883-6aa6edcb82cc",
+        "name": "Cámara",
+        "kind": {
+          "type": "camera",
+          "deviceId": ""
+        }
+      },
+      {
+        "id": "0064a101-4a85-475a-a8ee-ed7d0caea933",
+        "name": "Micrófono",
+        "kind": {
+          "type": "audioInput",
+          "deviceId": ""
+        }
+      },
+      {
+        "id": "66fe0258-de4a-46d6-9cdd-79a66dcd75f1",
+        "name": "Pantalla",
+        "kind": {
+          "type": "display",
+          "displayId": ""
+        }
+      },
+      {
+        "id": "09917eb4-21e7-4703-8171-8bf9d0c37681",
+        "name": "Fondo",
+        "kind": {
+          "type": "color",
+          "rgba": 185405695
+        }
+      },
+      {
+        "id": "06c7a464-de0c-4c95-83dd-83700332404d",
+        "name": "Música",
+        "kind": {
+          "type": "audioOutput",
+          "app": null
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "825145ba-a8f2-436e-af19-6abf8194dc36",
+        "name": "Conversación",
+        "items": [
+          {
+            "source": "aa405746-79ef-4b41-a883-6aa6edcb82cc",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "0064a101-4a85-475a-a8ee-ed7d0caea933",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      },
+      {
+        "id": "6dcc012a-49c9-4400-8165-a8a4ddd839f6",
+        "name": "Pantalla + cámara",
+        "items": [
+          {
+            "source": "66fe0258-de4a-46d6-9cdd-79a66dcd75f1",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "aa405746-79ef-4b41-a883-6aa6edcb82cc",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "0064a101-4a85-475a-a8ee-ed7d0caea933",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      },
+      {
+        "id": "1a5c4410-650f-4020-b26f-08d666178b10",
+        "name": "Pausa",
+        "items": [
+          {
+            "source": "09917eb4-21e7-4703-8171-8bf9d0c37681",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "06c7a464-de0c-4c95-83dd-83700332404d",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      }
+    ],
+    "program": "825145ba-a8f2-436e-af19-6abf8194dc36",
+    "preview": null
+  },
+  "video": {
+    "baseWidth": 1920,
+    "baseHeight": 1080,
+    "outputWidth": 1920,
+    "outputHeight": 1080,
+    "fps": 60
+  }
+}

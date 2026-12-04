@@ -1,0 +1,69 @@
+#[path = "../../rollive-broadcast/tests/support/mod.rs"]
+mod support;
+
+use std::time::Duration;
+
+use rollive_chat::youtube::YoutubeChat;
+use rollive_chat::{ChatError, ChatKind, ChatUpdate};
+use support::{OK, http_server};
+
+const BROADCASTS: &str = r#"{"items":[{"snippet":{}},{"snippet":{"liveChatId":"LC"}}]}"#;
+const PAGE: &str = r#"{"nextPageToken":"P2","pollingIntervalMillis":5000,"items":[
+  {"id":"m1","snippet":{"type":"textMessageEvent","displayMessage":"hola"},
+   "authorDetails":{"channelId":"UC1","displayName":"Ana"}},
+  {"id":"m2","snippet":{"type":"superChatEvent","displayMessage":"$5"},
+   "authorDetails":{"channelId":"UC2","displayName":"Bob"}},
+  {"id":"m3","snippet":{"type":"messageDeletedEvent",
+   "messageDeletedDetails":{"deletedMessageId":"m0"}}},
+  {"id":"m4","snippet":{"type":"userBannedEvent",
+   "userBannedDetails":{"bannedUserDetails":{"channelId":"UC9","displayName":"Troll"}}}},
+  {"id":"m5","snippet":{"type":"pollEvent"}},
+  {"id":"m6","snippet":{"type":"textMessageEvent","displayMessage":"orphan"}}
+]}"#;
+
+#[test]
+fn polls_pages_and_maps_events() {
+    let (api, server) = http_server(vec![
+        (OK, BROADCASTS),
+        (OK, PAGE),
+        (OK, r#"{"items":[]}"#),
+        (OK, "{}"),
+        (OK, "{}"),
+        (OK, "{}"),
+    ]);
+    let mut chat = YoutubeChat::connect(&api, "tok").unwrap();
+    let (updates, wait) = chat.poll().unwrap();
+    assert_eq!(wait, Duration::from_secs(5));
+    assert_eq!(updates.len(), 4);
+    let ChatUpdate::Message(first) = &updates[0] else {
+        panic!()
+    };
+    assert_eq!(
+        (first.author.as_str(), first.author_id.as_str()),
+        ("Ana", "UC1")
+    );
+    assert!(matches!(&updates[1], ChatUpdate::Message(m) if m.kind == ChatKind::Event));
+    assert!(matches!(&updates[2], ChatUpdate::Deleted { id, .. } if id == "m0"));
+    assert!(matches!(&updates[3], ChatUpdate::Cleared { author, .. } if author == "Troll"));
+    let (none, wait) = chat.poll().unwrap();
+    assert!(none.is_empty() && wait == Duration::from_secs(2));
+    chat.send("hi").unwrap();
+    chat.delete("m1").unwrap();
+    chat.timeout("UC1", 300).unwrap();
+    let seen = server.join().unwrap();
+    assert!(seen[0].0.contains("mine=true"));
+    assert!(seen[2].0.contains("pageToken=P2"));
+    assert!(seen[3].1.contains(r#""messageText":"hi""#));
+    assert_eq!(seen[4].0, "DELETE /liveChat/messages?id=m1");
+    assert!(seen[5].1.contains(r#""banDurationSeconds":300"#));
+}
+
+#[test]
+fn without_a_live_broadcast_there_is_no_chat() {
+    let (api, server) = http_server(vec![(OK, r#"{"items":[]}"#)]);
+    assert!(matches!(
+        YoutubeChat::connect(&api, "tok"),
+        Err(ChatError::NoLiveChat)
+    ));
+    server.join().unwrap();
+}

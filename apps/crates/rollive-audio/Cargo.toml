@@ -1,0 +1,19 @@
+[package]
+name = "rollive-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rollive-media.workspace = true
+rollive-scene.workspace = true
+rollive-content.workspace = true
+ffmpeg-next.workspace = true
+nnnoiseless = { version = "=0.5.2", default-features = false }
+
+[build-dependencies]
+cc = "=1.12.0"
+
+[lints]
+workspace = true

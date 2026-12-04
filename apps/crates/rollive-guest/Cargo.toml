@@ -1,0 +1,33 @@
+[package]
+name = "rollive-guest"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+futures-util.workspace = true
+rollive-http.workspace = true
+str0m.workspace = true
+ffmpeg-next.workspace = true
+rollive-media.workspace = true
+rollive-content.workspace = true
+rollive-setup.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[features]
+ts = ["dep:ts-rs", "rollive-setup/ts"]
+
+[dev-dependencies]
+tungstenite.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,22 @@
+[package]
+name = "rollive-chat"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rollive-setup.workspace = true
+rollive-broadcast.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tungstenite.workspace = true
+reqwest.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[features]
+ts = ["dep:ts-rs", "rollive-setup/ts"]
+
+[lints]
+workspace = true

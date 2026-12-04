@@ -1,0 +1,73 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CEF_PATH: ${{ github.workspace }}/../cef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt, llvm-tools-preview
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - uses: Swatinem/rust-cache@v2
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev libavdevice-dev libavfilter-dev libxcb1-dev libdbus-1-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libpipewire-0.3-dev libasound2-dev libclang-dev mesa-vulkan-drivers
+      - if: runner.os == 'macOS'
+        run: brew install ffmpeg pkg-config cmake ninja
+      - if: runner.os == 'Windows'
+        run: choco install ninja -y
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/GyanD/codexffmpeg/releases/download/7.1/ffmpeg-7.1-full_build-shared.7z'
+          Invoke-WebRequest $url -OutFile ffmpeg.7z
+          7z x ffmpeg.7z -offmpeg
+          $dir = (Get-ChildItem ffmpeg -Directory | Select-Object -First 1).FullName
+          "FFMPEG_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "$dir\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../cef
+          key: cef-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run guardrails
+        shell: bash
+      - run: pnpm --filter @rollive/desktop build
+      - run: pnpm run lint
+        shell: bash
+      - run: pnpm run coverage
+        shell: bash
+      - name: browser feature
+        shell: bash
+        run: |
+          cargo clippy -p rollive-desktop --all-targets --features browser -- -D warnings
+          cargo build -p rollive-desktop --all-targets --features browser
+      - name: browser pages render
+        if: runner.os == 'macOS'
+        run: |
+          pnpm --dir apps/desktop run browser:macos
+          cargo test -p rollive-desktop --features browser --test browser_live -- --ignored

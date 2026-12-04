@@ -1,0 +1,141 @@
+<script lang="ts">
+  import { clickOutside } from '$src/shared/ui/clickOutside';
+  import { Check, ChevronDown } from '@lucide/svelte';
+  import Field from '$src/shared/ui/Field.svelte';
+  import Icon from '$src/shared/ui/Icon.svelte';
+  import { t } from '$src/shared/i18n/translator.svelte';
+  import type { Platform } from '$src/shared/bindings/Platform';
+  import type { PlatformCategory } from '$src/shared/bindings/PlatformCategory';
+  import { Command } from '$src/shared/ipc/Command';
+  import { call } from '$src/shared/ipc/call';
+  import { platformNames } from './platforms';
+
+  interface Props {
+    platform: Platform;
+    value: PlatformCategory | undefined;
+    onchange: (category: PlatformCategory | undefined) => void;
+  }
+
+  let { platform, value, onchange }: Props = $props();
+  const SEARCH_DELAY_MS = 250;
+  let open = $state(false);
+  let query = $state('');
+  let found = $state<PlatformCategory[]>([]);
+  const label = $derived(t('dest.category', { name: platformNames[platform] }));
+
+  $effect(() => {
+    const text = query.trim();
+    if (!open || !text) return;
+    const timer = setTimeout(() => {
+      void call(Command.SearchCategories, { platform, query: text }).then((list) => (found = list));
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  });
+
+  function choose(category: PlatformCategory | undefined) {
+    open = false;
+    onchange(category);
+  }
+</script>
+
+<div class="picker" use:clickOutside={() => (open = false)}>
+  <button
+    class="trigger"
+    aria-label={label}
+    aria-haspopup="listbox"
+    aria-expanded={open}
+    onclick={() => (open = !open)}
+  >
+    <span class="value">{value?.name ?? t('dest.noCategory')}</span>
+    <Icon icon={ChevronDown} size={12} />
+  </button>
+  {#if open}
+    <div class="popover">
+      <Field bind:value={query} label={t('dest.searchCategory')} type="search" focus />
+      <div role="listbox" aria-label={label}>
+        {#each found as category (category.id)}
+          <button
+            role="option"
+            aria-selected={category.id === value?.id}
+            onclick={() => choose(category)}
+          >
+            {category.name}{#if category.id === value?.id}<Icon icon={Check} size={14} />{/if}
+          </button>
+        {/each}
+        <button role="option" class="none" aria-selected={!value} onclick={() => choose(undefined)}>
+          {t('dest.noCategory')}
+        </button>
+      </div>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .picker {
+    position: relative;
+  }
+
+  .trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    width: 100%;
+    height: 26px;
+    padding: 0 var(--space-sm);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-secondary);
+    font: var(--text-label);
+    cursor: pointer;
+  }
+
+  .value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .popover {
+    position: absolute;
+    top: calc(100% + var(--space-xs));
+    right: 0;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    max-height: 320px;
+    overflow-y: auto;
+    padding: var(--space-xs);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-overlay);
+    box-shadow: var(--shadow-popover);
+  }
+
+  [role='option'] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 30px;
+    padding: 0 var(--space-md);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: var(--text-body);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  [role='option']:hover,
+  [aria-selected='true'] {
+    background: var(--color-bg-hover);
+  }
+
+  .none {
+    color: var(--color-text-tertiary);
+  }
+</style>

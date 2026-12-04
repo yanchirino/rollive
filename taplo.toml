@@ -1,0 +1,7 @@
+exclude = ["target/**", "node_modules/**"]
+
+[formatting]
+column_width = 100
+indent_string = "    "
+reorder_keys = false
+array_auto_collapse = true

@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "name": "Videollamada",
+  "kind": "call",
+  "scenes": {
+    "sources": [
+      {
+        "id": "8059d439-d2fb-4c51-9c57-d9d8b621c7e2",
+        "name": "Cámara",
+        "kind": {
+          "type": "camera",
+          "deviceId": ""
+        }
+      },
+      {
+        "id": "59bd286f-c9a9-487f-9fa6-919ef4eae1f4",
+        "name": "Micrófono",
+        "kind": {
+          "type": "audioInput",
+          "deviceId": ""
+        }
+      },
+      {
+        "id": "a407c82f-17de-4ab8-9868-14b577c984c9",
+        "name": "Pantalla",
+        "kind": {
+          "type": "display",
+          "displayId": ""
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "bd80390e-b048-497d-8e4e-1c9755fe0c84",
+        "name": "Cámara",
+        "items": [
+          {
+            "source": "8059d439-d2fb-4c51-9c57-d9d8b621c7e2",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1280.0,
+              "height": 720.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "59bd286f-c9a9-487f-9fa6-919ef4eae1f4",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1280.0,
+              "height": 720.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      },
+      {
+        "id": "e5b870c9-ed4e-41ce-95e6-705de5357998",
+        "name": "Pantalla compartida",
+        "items": [
+          {
+            "source": "a407c82f-17de-4ab8-9868-14b577c984c9",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1280.0,
+              "height": 720.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "59bd286f-c9a9-487f-9fa6-919ef4eae1f4",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1280.0,
+              "height": 720.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      }
+    ],
+    "program": "bd80390e-b048-497d-8e4e-1c9755fe0c84",
+    "preview": null
+  },
+  "video": {
+    "baseWidth": 1280,
+    "baseHeight": 720,
+    "outputWidth": 1280,
+    "outputHeight": 720,
+    "fps": 30
+  }
+}

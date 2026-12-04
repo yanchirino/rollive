@@ -1,0 +1,17 @@
+export type SourceTypeId =
+  | 'display'
+  | 'window'
+  | 'camera'
+  | 'audioInput'
+  | 'audioOutput'
+  | 'appAudio'
+  | 'audioDeviceOutput'
+  | 'image'
+  | 'slideshow'
+  | 'media'
+  | 'text'
+  | 'color'
+  | 'browser'
+  | 'remoteGuest'
+  | 'scene'
+  | 'extension';

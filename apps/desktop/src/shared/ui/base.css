@@ -1,0 +1,64 @@
+@import '@fontsource-variable/inter-tight';
+@import '@fontsource/jetbrains-mono/500.css';
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* A modal showing a native layer through a hole hides the studio, which would show through it. */
+#app:has(> [data-layer-host][data-hole]) > :not([data-layer-host]) {
+  visibility: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-default);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+html {
+  zoom: var(--ui-scale, 1);
+}
+
+[data-high-contrast] {
+  --color-border-subtle: var(--color-border-strong);
+  --color-border-default: var(--color-text-tertiary);
+  --color-text-secondary: var(--color-text-primary);
+  --color-text-tertiary: var(--color-text-secondary);
+}
+
+[data-reduce-motion] *,
+[data-reduce-motion] *::before,
+[data-reduce-motion] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+[data-show-focus] :focus {
+  outline: 2px solid var(--color-accent-default);
+  outline-offset: 2px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

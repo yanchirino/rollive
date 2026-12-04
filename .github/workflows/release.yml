@@ -1,0 +1,141 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  bundle:
+    needs: ci
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+          - os: windows-latest
+          - os: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
+    env:
+      CEF_PATH: ${{ github.workspace }}/../cef
+      # Updater bundles are signed only once the maintainer has stored the signing key.
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      UPDATER: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - if: runner.os == 'macOS'
+        run: |
+          brew install ffmpeg pkg-config cloudflared cmake ninja
+          pnpm --dir apps/desktop run bundle:macos
+          # The app is relinked after the Tauri build, so its updater archive is made here.
+          if [[ "$UPDATER" == "true" ]]; then
+            bundle="$PWD/target/release/bundle/macos"
+            archive="$bundle/Rollive_${GITHUB_REF_NAME#v}_aarch64.app.tar.gz"
+            tar -C "$bundle" -czf "$archive" Rollive.app
+            pnpm --dir apps/desktop tauri signer sign "$archive"
+          fi
+
+      - if: runner.os == 'Windows'
+        run: choco install ninja -y
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/GyanD/codexffmpeg/releases/download/7.1/ffmpeg-7.1-full_build-shared.7z'
+          Invoke-WebRequest $url -OutFile ffmpeg.7z
+          7z x ffmpeg.7z -offmpeg
+          $dir = (Get-ChildItem ffmpeg -Directory | Select-Object -First 1).FullName
+          $env:FFMPEG_DIR = $dir
+          $libs = 'apps/desktop/src-tauri/bundle-libs'
+          New-Item -ItemType Directory -Force $libs | Out-Null
+          Copy-Item "$dir\bin\*.dll" $libs
+          $tunnel = 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe'
+          Invoke-WebRequest $tunnel -OutFile "$libs\cloudflared.exe"
+          pnpm --dir apps/desktop tauri build --features browser --no-bundle
+          $runtime = Get-ChildItem $env:CEF_PATH -Recurse -Filter libcef.dll | Select-Object -First 1
+          $cef = $runtime.Directory.Parent.FullName
+          Copy-Item "$cef\Release\*" $libs -Recurse
+          Copy-Item "$cef\Resources\*" $libs -Recurse
+          $resources = '{\"bundle\":{\"createUpdaterArtifacts\":' + $env:UPDATER + ',' +
+            '\"resources\":{\"bundle-libs/*\":\"./\",\"bundle-libs/locales/*\":\"./locales/\"}}}'
+          pnpm --dir apps/desktop tauri build --bundles nsis msi --features browser --config $resources
+
+      # Linux packages put the binary and its resources in different folders, so the page engine
+      # runtime would not sit next to it; browser sources ship on macOS and Windows only.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev libavdevice-dev libavfilter-dev libxcb1-dev libdbus-1-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libpipewire-0.3-dev libasound2-dev libclang-dev
+          mkdir -p apps/desktop/src-tauri/bundle-libs
+          curl -fsSL -o apps/desktop/src-tauri/bundle-libs/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x apps/desktop/src-tauri/bundle-libs/cloudflared
+          updater='"createUpdaterArtifacts":'"$UPDATER"
+          config='{"bundle":{'"$updater"',"resources":{"bundle-libs/*":"./"}}}'
+          pnpm --dir apps/desktop tauri build --bundles appimage deb --config "$config"
+
+      # Guest links fall back to the local network without the tunnel binary, so a bundle
+      # missing it must not ship.
+      - name: Check cloudflared is bundled
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            macOS)
+              mount="$(mktemp -d)"
+              hdiutil attach -nobrowse -mountpoint "$mount" target/release/bundle/Rollive.dmg
+              test -x "$mount/Rollive.app/Contents/Resources/cloudflared"
+              hdiutil detach "$mount" ;;
+            Windows)
+              test -f apps/desktop/src-tauri/bundle-libs/cloudflared.exe
+              7z l target/release/bundle/nsis/*.exe | grep -qi cloudflared.exe ;;
+            Linux)
+              dpkg-deb -c target/release/bundle/deb/*.deb | grep -q '/cloudflared$' ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rollive-${{ matrix.os }}
+          path: |
+            target/release/bundle/*.dmg
+            target/release/bundle/macos/*.app.tar.gz*
+            target/release/bundle/nsis/*.exe*
+            target/release/bundle/msi/*.msi*
+            target/release/bundle/appimage/*.AppImage*
+            target/release/bundle/deb/*.deb
+
+  # Stable channel: the app reads latest.json from the newest release that is not a prerelease.
+  publish:
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - run: |
+          prerelease=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${prerelease[@]}"
+          gh release view "$GITHUB_REF_NAME" --json body --jq .body > notes.md
+          bash apps/scripts/updater-manifest.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist \
+            notes.md > latest.json
+          find dist -type f -print0 | xargs -0 gh release upload "$GITHUB_REF_NAME" latest.json

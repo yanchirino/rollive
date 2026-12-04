@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "name": "Tutorial de pantalla",
+  "kind": "record",
+  "scenes": {
+    "sources": [
+      {
+        "id": "9adf0610-1ee5-493d-b2f9-e0b4d9de5d16",
+        "name": "Pantalla",
+        "kind": {
+          "type": "display",
+          "displayId": ""
+        }
+      },
+      {
+        "id": "a5e8a1fe-1498-4385-8f07-ca7b2d66f7a6",
+        "name": "Cámara",
+        "kind": {
+          "type": "camera",
+          "deviceId": ""
+        }
+      },
+      {
+        "id": "85aec0fd-ac66-42ac-8108-d01bea34fc7b",
+        "name": "Micrófono",
+        "kind": {
+          "type": "audioInput",
+          "deviceId": ""
+        }
+      },
+      {
+        "id": "0c62c3e5-895e-47cb-9c2d-64cbf22bc48d",
+        "name": "Escritorio",
+        "kind": {
+          "type": "audioOutput",
+          "app": null
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "85181706-8551-44a9-93c8-5fd7ec6d0763",
+        "name": "Pantalla",
+        "items": [
+          {
+            "source": "9adf0610-1ee5-493d-b2f9-e0b4d9de5d16",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "85aec0fd-ac66-42ac-8108-d01bea34fc7b",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "0c62c3e5-895e-47cb-9c2d-64cbf22bc48d",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      },
+      {
+        "id": "a5d1e2df-b36b-48a5-8ed4-163a3fe1af39",
+        "name": "Pantalla + cámara",
+        "items": [
+          {
+            "source": "9adf0610-1ee5-493d-b2f9-e0b4d9de5d16",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "a5e8a1fe-1498-4385-8f07-ca7b2d66f7a6",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "85aec0fd-ac66-42ac-8108-d01bea34fc7b",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "0c62c3e5-895e-47cb-9c2d-64cbf22bc48d",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      },
+      {
+        "id": "2231c8e2-2a97-4497-9bb1-ae548d1edc6a",
+        "name": "Cámara",
+        "items": [
+          {
+            "source": "a5e8a1fe-1498-4385-8f07-ca7b2d66f7a6",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "85aec0fd-ac66-42ac-8108-d01bea34fc7b",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 2560.0,
+              "height": 1440.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      }
+    ],
+    "program": "85181706-8551-44a9-93c8-5fd7ec6d0763",
+    "preview": null
+  },
+  "video": {
+    "baseWidth": 2560,
+    "baseHeight": 1440,
+    "outputWidth": 2560,
+    "outputHeight": 1440,
+    "fps": 30
+  }
+}

@@ -1,0 +1,98 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop/src-tauri", "apps/crates/*"]
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-or-later"
+version = "0.1.0"
+rust-version = "1.100"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[workspace.dependencies]
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+thiserror = "=2.0.21"
+qrcode = { version = "=0.15.0", default-features = false, features = ["std", "svg"] }
+tracing = "=0.1.44"
+wasmtime = { version = "=51.0.0", default-features = false, features = [
+    "cranelift",
+    "runtime",
+    "std",
+    "wat",
+    "anyhow",
+] }
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = [
+    "fmt",
+    "registry",
+    "ansi",
+] }
+tracing-appender = "=0.2.5"
+uuid = { version = "=1.26.1", features = ["v4", "serde"] }
+tempfile = "=3.27.0"
+wgpu = "=30.0.2"
+pollster = "=1.0.3"
+arc-swap = "=1.9.5"
+bytemuck = { version = "=1.25.2", features = ["derive"] }
+half = "=2.7.1"
+image = { version = "=0.25.10", default-features = false, features = [
+    "png",
+    "jpeg",
+    "webp",
+    "gif",
+] }
+cosmic-text = "=0.19.0"
+ffmpeg-next = "=9.1.0"
+rtrb = "=0.4.1"
+chrono = { version = "=0.4.45", default-features = false, features = ["clock"] }
+sysinfo = { version = "=0.40.5", default-features = false, features = ["system", "disk"] }
+tungstenite = { version = "=0.30.0", features = ["rustls-tls-webpki-roots", "url"] }
+reqwest = { version = "=0.13.5", features = ["blocking", "json", "form", "query"] }
+url = "=2.5.9"
+sha2 = "=0.11.3"
+base64 = "=0.22.1"
+axum = { version = "=0.8.9", features = ["ws"] }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "net", "sync", "macros"] }
+tower-http = { version = "=0.7.1", features = ["fs"] }
+rustls = "=0.23.46"
+tokio-rustls = "=0.26.6"
+rcgen = "=0.14.10"
+hyper-util = { version = "=0.1.21", features = ["server-auto", "tokio", "service"] }
+futures-util = "=0.3.34"
+str0m = { version = "=0.26.0", default-features = false, features = ["aws-lc-rs"] }
+ts-rs = { version = "=11.1.0", features = ["uuid-impl", "serde-json-impl"] }
+rollive-scene = { path = "apps/crates/rollive-scene" }
+rollive-setup = { path = "apps/crates/rollive-setup" }
+rollive-render = { path = "apps/crates/rollive-render" }
+rollive-content = { path = "apps/crates/rollive-content" }
+rollive-media = { path = "apps/crates/rollive-media" }
+rollive-capture = { path = "apps/crates/rollive-capture" }
+rollive-audio = { path = "apps/crates/rollive-audio" }
+rollive-output = { path = "apps/crates/rollive-output" }
+rollive-realtime = { path = "apps/crates/rollive-realtime" }
+rollive-chat = { path = "apps/crates/rollive-chat" }
+rollive-broadcast = { path = "apps/crates/rollive-broadcast" }
+rollive-guest = { path = "apps/crates/rollive-guest" }
+rollive-remote = { path = "apps/crates/rollive-remote" }
+rollive-ext = { path = "apps/crates/rollive-ext" }
+rollive-http = { path = "apps/crates/rollive-http" }
+rollive-auth = { path = "apps/crates/rollive-auth" }
+
+# Camera colour conversion, image decoding and wgpu are per-pixel hot loops; unoptimized they
+# cannot keep up with a live camera even in development.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev]
+opt-level = 1

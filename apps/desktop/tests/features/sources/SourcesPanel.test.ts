@@ -1,0 +1,79 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import SourcesPanel from '$src/features/sources/SourcesPanel.svelte';
+import { studio } from '$src/features/studio/studioStore.svelte';
+import { Command } from '$src/shared/ipc/Command';
+import { at } from '$tests/support/at';
+import { fakeBackend, sceneCommands } from '$tests/support/backend';
+import { dataTransfer } from '$tests/support/dataTransfer';
+import { richSetup } from '$tests/support/collection';
+
+const canvas = { width: 1920, height: 1080 };
+
+function renderPanel(sceneIndex = 0) {
+  const current = richSetup();
+  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const onadd = vi.fn();
+  const scene = at(current.scenes.scenes, sceneIndex);
+  render(SourcesPanel, { scene, collection: current.scenes, canvas, onadd });
+  const commands = () => sceneCommands(backend.calls);
+  return { onadd, commands };
+}
+
+test('lists topmost source first with visibility and lock state', () => {
+  renderPanel();
+  const rows = screen.getAllByRole('listitem');
+  expect(rows[0]).toHaveTextContent('Micrófono');
+  expect(rows[1]).toHaveTextContent('Cámara');
+  const [visible] = screen.getAllByRole('button', { name: 'Mostrar u ocultar' });
+  expect(visible).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('toggles visibility and lock on the right item', async () => {
+  const { commands } = renderPanel();
+  const micVisible = at(screen.getAllByRole('button', { name: 'Mostrar u ocultar' }), 0);
+  const camLock = at(screen.getAllByRole('button', { name: 'Bloquear o desbloquear' }), 1);
+  await userEvent.click(micVisible);
+  await userEvent.click(camLock);
+  expect(commands()).toEqual([
+    { op: 'setVisible', scene: 's1', item: 'mic-item', visible: true },
+    { op: 'setLocked', scene: 's1', item: 'cam-item', locked: true },
+  ]);
+});
+
+test('reorders rows into bottom-to-top indices and opens add', async () => {
+  const { commands, onadd } = renderPanel();
+  expect(screen.getByRole('region', { name: 'Fuentes · Conversación' })).toBeInTheDocument();
+  const rows = screen.getAllByRole('listitem');
+  const transfer = dataTransfer();
+  await fireEvent.dragStart(at(rows, 0), { dataTransfer: transfer });
+  await fireEvent.drop(at(rows, 1), { dataTransfer: transfer });
+  await userEvent.click(screen.getByRole('button', { name: 'Añadir fuente' }));
+  expect(commands()).toEqual([{ op: 'moveItem', scene: 's1', item: 'mic-item', to: 0 }]);
+  expect(onadd).toHaveBeenCalledOnce();
+});
+
+test('empty scene renders no rows', () => {
+  renderPanel(1);
+  expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+});
+
+test('source menu opens properties and removes it only from this scene', async () => {
+  const current = richSetup();
+  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  render(SourcesPanel, {
+    scene: current.scenes.scenes[0] as never,
+    collection: current.scenes,
+    canvas,
+    onadd: vi.fn(),
+  });
+  const menus = () => screen.getAllByRole('button', { name: 'Opciones de la fuente' });
+  await userEvent.click(menus()[0] as HTMLElement);
+  expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Eliminar' }));
+  await userEvent.click(menus()[0] as HTMLElement);
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Propiedades y filtros' }));
+  const sent = sceneCommands(calls);
+  expect(sent).toEqual([expect.objectContaining({ op: 'removeItem', scene: 's1' })]);
+  expect(studio.view).toBe('sourceProperties');
+});

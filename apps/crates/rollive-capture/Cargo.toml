@@ -1,0 +1,44 @@
+[package]
+name = "rollive-capture"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rollive-media.workspace = true
+rollive-scene.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+ts-rs = { workspace = true, optional = true }
+cpal = "=0.18.2"
+rtrb.workspace = true
+
+[features]
+ts = ["dep:ts-rs", "rollive-scene/ts"]
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "=0.6.5", features = ["exception"] }
+objc2-av-foundation = { version = "=0.3.2", features = ["objc2-core-media"] }
+objc2-core-media = "=0.3.2"
+objc2-core-graphics = "=0.3.2"
+objc2-color-sync = "=0.3.2"
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = [
+    "std",
+    "NSScreen",
+    "NSGraphics",
+    "objc2-core-foundation",
+] }
+objc2-core-foundation = "=0.3.2"
+objc2-core-video = "=0.3.2"
+objc2-foundation = "=0.3.2"
+dispatch2 = "=0.3.1"
+block2 = "=0.6.2"
+screencapturekit = { version = "=12.0.0", features = ["macos_14_2"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+nokhwa = { version = "=0.10.11", features = ["input-native", "output-threaded"] }
+xcap = "=0.9.11"
+
+[lints]
+workspace = true

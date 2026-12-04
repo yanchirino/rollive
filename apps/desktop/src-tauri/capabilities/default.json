@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-fullscreen",
+    "dialog:default",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister-all",
+    "opener:allow-reveal-item-in-dir",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://*.cloudflare.com/*" },
+        { "url": "https://dev.twitch.tv/*" },
+        { "url": "https://support.google.com/*" },
+        { "url": "https://help.kick.com/*" }
+      ]
+    }
+  ]
+}

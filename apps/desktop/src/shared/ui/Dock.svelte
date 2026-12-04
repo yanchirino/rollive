@@ -1,0 +1,83 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import type { LucideIcon } from '@lucide/svelte';
+  import { Plus } from '@lucide/svelte';
+  import Icon from './Icon.svelte';
+  import Tooltip from './Tooltip.svelte';
+
+  interface Props {
+    title: string;
+    icon: LucideIcon;
+    actionIcon?: LucideIcon;
+    actionLabel?: string;
+    onaction?: () => void;
+    children: Snippet;
+  }
+
+  let { title, icon, actionIcon = Plus, actionLabel, onaction, children }: Props = $props();
+</script>
+
+<section class="dock" aria-label={title}>
+  <header>
+    <Icon {icon} size={14} />
+    <h2>{title}</h2>
+    {#if onaction}
+      <Tooltip text={actionLabel ?? title}>
+        <button class="add" aria-label={actionLabel} onclick={onaction}>
+          <Icon icon={actionIcon} />
+        </button>
+      </Tooltip>
+    {/if}
+  </header>
+  <div class="body">{@render children()}</div>
+</section>
+
+<style>
+  .dock {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    height: 40px;
+    padding: 0 var(--space-md) 0 var(--space-lg);
+    color: var(--color-text-secondary);
+  }
+
+  h2 {
+    flex: 1;
+    margin: 0;
+    font: var(--text-caption);
+    text-transform: uppercase;
+  }
+
+  .add {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+
+  .add:hover {
+    background: var(--color-bg-hover);
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 var(--space-md) var(--space-md);
+    overflow: auto;
+  }
+</style>

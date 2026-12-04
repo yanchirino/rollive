@@ -1,0 +1,29 @@
+[package]
+name = "rollive-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rollive-scene.workspace = true
+rollive-media.workspace = true
+rollive-setup.workspace = true
+wgpu.workspace = true
+pollster.workspace = true
+bytemuck.workspace = true
+image.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-metal = { version = "=0.3.2", features = ["objc2-io-surface"] }
+
+[dev-dependencies]
+uuid.workspace = true
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2-core-foundation = "=0.3.2"
+objc2-core-video = "=0.3.2"
+
+[lints]
+workspace = true

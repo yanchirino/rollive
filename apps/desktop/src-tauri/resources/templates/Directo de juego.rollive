@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "name": "Directo de juego",
+  "kind": "stream",
+  "scenes": {
+    "sources": [
+      {
+        "id": "7a5c5a32-e29f-4ff1-9992-da941075ad4e",
+        "name": "Juego",
+        "kind": {
+          "type": "game",
+          "windowId": ""
+        }
+      },
+      {
+        "id": "74d20f72-e212-4f05-8a14-efcbd623342e",
+        "name": "Cámara",
+        "kind": {
+          "type": "camera",
+          "deviceId": ""
+        }
+      },
+      {
+        "id": "81b33935-0a53-40af-af5e-5f9f3661ad48",
+        "name": "Micrófono",
+        "kind": {
+          "type": "audioInput",
+          "deviceId": ""
+        }
+      },
+      {
+        "id": "a616cd1c-b59a-47a8-b839-f45e4ce5c559",
+        "name": "Escritorio",
+        "kind": {
+          "type": "audioOutput",
+          "app": null
+        }
+      },
+      {
+        "id": "d3ef6c57-c5cb-47b5-bc80-597079e1fe44",
+        "name": "Fondo",
+        "kind": {
+          "type": "color",
+          "rgba": 185405695
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "3efbe7d2-01cf-4ae8-b981-270a4e6662af",
+        "name": "Juego",
+        "items": [
+          {
+            "source": "7a5c5a32-e29f-4ff1-9992-da941075ad4e",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "74d20f72-e212-4f05-8a14-efcbd623342e",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "81b33935-0a53-40af-af5e-5f9f3661ad48",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "a616cd1c-b59a-47a8-b839-f45e4ce5c559",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      },
+      {
+        "id": "38ae9220-074b-4e82-8f01-67ea4b695939",
+        "name": "Empezando",
+        "items": [
+          {
+            "source": "d3ef6c57-c5cb-47b5-bc80-597079e1fe44",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "a616cd1c-b59a-47a8-b839-f45e4ce5c559",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      },
+      {
+        "id": "2bd843cb-a518-47e3-810b-9c62b8d1ec5b",
+        "name": "Charla",
+        "items": [
+          {
+            "source": "74d20f72-e212-4f05-8a14-efcbd623342e",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "81b33935-0a53-40af-af5e-5f9f3661ad48",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      },
+      {
+        "id": "77c8a575-648a-4480-b3b4-c6134d8ca0e7",
+        "name": "Pausa",
+        "items": [
+          {
+            "source": "d3ef6c57-c5cb-47b5-bc80-597079e1fe44",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          },
+          {
+            "source": "a616cd1c-b59a-47a8-b839-f45e4ce5c559",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 1920.0,
+              "height": 1080.0,
+              "rotation": 0.0,
+              "crop": {
+                "left": 0.0,
+                "top": 0.0,
+                "right": 0.0,
+                "bottom": 0.0
+              }
+            },
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "quick": true
+      }
+    ],
+    "program": "3efbe7d2-01cf-4ae8-b981-270a4e6662af",
+    "preview": null
+  },
+  "video": {
+    "baseWidth": 1920,
+    "baseHeight": 1080,
+    "outputWidth": 1920,
+    "outputHeight": 1080,
+    "fps": 60
+  }
+}

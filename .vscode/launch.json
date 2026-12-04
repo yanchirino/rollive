@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Rollive",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/desktop",
+      "command": "pnpm install && pnpm tauri dev"
+    }
+  ]
+}

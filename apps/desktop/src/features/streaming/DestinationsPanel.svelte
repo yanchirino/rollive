@@ -1,0 +1,238 @@
+<script lang="ts">
+  import { Link2, Plus, TriangleAlert } from '@lucide/svelte';
+  import Button from '$src/shared/ui/Button.svelte';
+  import Field from '$src/shared/ui/Field.svelte';
+  import Icon from '$src/shared/ui/Icon.svelte';
+  import Select from '$src/shared/ui/Select.svelte';
+  import Toggle from '$src/shared/ui/Toggle.svelte';
+  import Tooltip from '$src/shared/ui/Tooltip.svelte';
+  import { t } from '$src/shared/i18n/translator.svelte';
+  import type { Destination } from '$src/shared/bindings/Destination';
+  import type { Platform } from '$src/shared/bindings/Platform';
+  import type { PlatformCategory } from '$src/shared/bindings/PlatformCategory';
+  import type { Privacy } from '$src/shared/bindings/Privacy';
+  import type { Setup } from '$src/shared/bindings/Setup';
+  import { formatBytes } from '$src/shared/format/formatBytes';
+  import { chat, loadAccounts } from '../chat/chatStore.svelte';
+  import { SettingsSection } from '../settings/SettingsSection';
+  import { setBroadcast, setDestinations } from '../setups/setupStore.svelte';
+  import { openSettings } from '../studio/studioStore.svelte';
+  import { accounts, connectAccount } from './accountStore.svelte';
+  import { applyBroadcast, broadcast } from './broadcastStore.svelte';
+  import CategoryPicker from './CategoryPicker.svelte';
+  import LinkDot from './LinkDot.svelte';
+  import PlatformLogo from './PlatformLogo.svelte';
+  import { PRIVACIES } from './PRIVACIES';
+  import { platformNames, platforms } from './platforms';
+  import { linkOf, streaming } from './streamingStore.svelte';
+
+  interface Props {
+    setup: Setup;
+    all: Destination[];
+  }
+
+  let { setup, all }: Props = $props();
+  let title = $derived(setup.broadcast.title);
+  const privacyOptions = $derived(
+    PRIVACIES.map((value) => ({ value, label: t(`dest.privacy.${value}`) })),
+  );
+  const custom = $derived(all.filter((d) => d.platform === 'custom'));
+  const isOn = (d: Destination) => setup.destinations.includes(d.id);
+  const isWhip = (d: Destination) => d.platform === 'custom' && d.protocol === 'whip';
+  // Opus is only encoded when the stream started with a WHIP destination.
+  const hasOpus = $derived(all.some((d) => isOn(d) && isWhip(d)));
+  const blocked = (d: Destination) => streaming.active && isWhip(d) && !isOn(d) && !hasOpus;
+
+  function setOn(d: Destination, on: boolean) {
+    const others = setup.destinations.filter((id) => id !== d.id);
+    return setDestinations(on ? [...others, d.id] : others);
+  }
+
+  async function connect(platform: Platform) {
+    if (!accounts.oauth.includes(platform)) {
+      openSettings(SettingsSection.Accounts, platform);
+      return;
+    }
+    const destination = await connectAccount(platform);
+    await loadAccounts();
+    if (destination && !isOn(destination)) await setOn(destination, true);
+  }
+
+  function setCategory(platform: Platform, category: PlatformCategory | undefined) {
+    const others = setup.broadcast.categories.filter((c) => c.platform !== platform);
+    return setBroadcast({
+      ...setup.broadcast,
+      categories: category ? [...others, category] : others,
+    });
+  }
+</script>
+
+{#snippet status(destination: Destination)}
+  {@const link = linkOf(destination.id)}
+  {#if broadcast.failed.includes(destination.platform)}
+    <Tooltip text={t('dest.applyFailed', { name: platformNames[destination.platform] })}>
+      <span class="warning"><Icon icon={TriangleAlert} size={12} /></span>
+    </Tooltip>
+  {/if}
+  {#if link}
+    <span class="meta">
+      <LinkDot state={link.state} />
+      <span class="mono">{formatBytes(link.bytesSent)}</span>
+    </span>
+  {/if}
+  <Toggle
+    checked={isOn(destination)}
+    label={t('dest.onAir', { name: destination.name })}
+    disabled={blocked(destination)}
+    onchange={(on) => setOn(destination, on)}
+  />
+{/snippet}
+
+{#snippet privacy(signedIn: boolean)}
+  <Select
+    value={setup.broadcast.privacy}
+    label={t('dest.privacy')}
+    options={privacyOptions}
+    disabled={!signedIn || streaming.active}
+    onchange={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
+  />
+{/snippet}
+
+<div class="panel">
+  <Field
+    bind:value={title}
+    label={t('dest.title')}
+    placeholder={t('dest.title')}
+    onchange={() => setBroadcast({ ...setup.broadcast, title })}
+  />
+  <ul class="list">
+    {#each platforms as platform (platform)}
+      {@const destination = all.find((d) => d.platform === platform)}
+      <li class="row" class:muted={!destination}>
+        <div class="head">
+          <PlatformLogo {platform} />
+          <span class="name">
+            {platformNames[platform]}{#if destination}&nbsp;· {destination.name}{/if}
+          </span>
+          {#if destination}
+            {@render status(destination)}
+          {:else}
+            <Button variant="primary" onclick={() => connect(platform)}>
+              <Icon icon={Link2} />{t('dest.connectRow')}
+            </Button>
+          {/if}
+        </div>
+        {#if accounts.failed === platform}
+          <span class="failed">{t('dest.connectFailed')}</span>
+        {/if}
+        {#if destination && chat.accounts.includes(platform)}
+          <div class="category">
+            <CategoryPicker
+              {platform}
+              value={setup.broadcast.categories.find((c) => c.platform === platform)}
+              onchange={(category) => setCategory(platform, category)}
+            />
+            {#if platform === 'youtube'}{@render privacy(true)}{/if}
+          </div>
+        {:else if destination && platform === 'youtube'}
+          <div class="category">
+            <Tooltip text={t('dest.privacyNeedsAccount')}>{@render privacy(false)}</Tooltip>
+          </div>
+        {/if}
+      </li>
+    {/each}
+    {#each custom as destination (destination.id)}
+      <li class="row">
+        <div class="head">
+          <PlatformLogo platform="custom" />
+          <span class="name">{destination.name}</span>
+          {@render status(destination)}
+        </div>
+      </li>
+    {/each}
+  </ul>
+  {#if streaming.active}
+    <Button variant="primary" onclick={applyBroadcast}>{t('dest.applyLive')}</Button>
+  {:else}
+    <div>
+      <Button variant="ghost" onclick={() => openSettings(SettingsSection.Accounts)}>
+        <Icon icon={Plus} />{t('dest.addCustom')}
+      </Button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+  }
+
+  .muted .head > :global(:not(button)) {
+    opacity: 0.5;
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font: var(--text-body-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .category {
+    display: flex;
+    gap: var(--space-sm);
+    padding-left: 28px;
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .failed {
+    padding-left: 28px;
+    color: var(--color-warning-default);
+    font: var(--text-label);
+  }
+
+  .warning {
+    display: flex;
+    color: var(--color-warning-default);
+  }
+
+  .mono {
+    font: var(--text-mono-small);
+  }
+</style>

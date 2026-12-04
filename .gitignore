@@ -1,0 +1,64 @@
+# build
+target/
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Tauri regenerates these on every build
+apps/desktop/src-tauri/gen/schemas/
+
+# Third-party binaries staged by the release workflow
+apps/desktop/src-tauri/bundle-libs/
+
+# test and coverage output
+coverage/
+*.profraw
+*.profdata
+*.lcov
+lcov.info
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# secrets and signing material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# editors
+.idea/
+*.code-workspace
+*.swp
+*~
+
+# AI tooling
+openspec/
+.claude/
+.codex/
+.cursor/
+.windsurf/
+.continue/
+.gemini/
+.aider*
+.mcp.json
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.github/copilot-instructions.md

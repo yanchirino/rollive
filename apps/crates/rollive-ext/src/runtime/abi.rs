@@ -1,0 +1,12 @@
+pub(crate) const ABI_VERSION: u32 = 1;
+pub const MEMORY_EXPORT: &str = "memory";
+pub const MANIFEST_EXPORT: &str = "rollive_manifest";
+pub const ALLOC_EXPORT: &str = "alloc";
+pub const RENDER_EXPORT: &str = "render";
+pub const FILTER_EXPORT: &str = "filter";
+pub const HOST_MODULE: &str = "rollive";
+pub const LOG_IMPORT: &str = "log";
+pub const ON_EVENT_EXPORT: &str = "on_event";
+pub const REQUEST_IMPORT: &str = "request";
+pub const BYTES_PER_PIXEL: usize = 4;
+pub const BYTES_PER_VALUE: usize = 8;

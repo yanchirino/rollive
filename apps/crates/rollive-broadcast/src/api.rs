@@ -1,0 +1,92 @@
+use rollive_setup::{Platform, PlatformCategory, Privacy};
+
+use crate::account::Account;
+use crate::error::BroadcastError;
+use crate::session::Session;
+use crate::{kick, twitch, youtube};
+
+/// A platform account reached with its OAuth token.
+#[derive(Debug)]
+pub struct Api {
+    platform: Platform,
+    session: Session,
+}
+
+impl Api {
+    pub fn new(platform: Platform, client_id: &str, token: &str) -> Result<Self, BroadcastError> {
+        let base = match platform {
+            Platform::Twitch => twitch::API,
+            Platform::Youtube => youtube::API,
+            Platform::Kick => kick::API,
+            Platform::Custom => return Err(BroadcastError::Unsupported),
+        };
+        Ok(Self::at(platform, base, client_id, token))
+    }
+
+    /// Same as `new` against another base URL.
+    pub fn at(platform: Platform, base: &str, client_id: &str, token: &str) -> Self {
+        Self {
+            platform,
+            session: Session::new(base, client_id, token),
+        }
+    }
+
+    pub fn account(&self) -> Result<Account, BroadcastError> {
+        match self.platform {
+            Platform::Twitch => twitch::account(&self.session),
+            Platform::Youtube => youtube::account(&self.session),
+            Platform::Kick => kick::account(&self.session),
+            Platform::Custom => Err(BroadcastError::Unsupported),
+        }
+    }
+
+    pub fn categories(&self, query: &str) -> Result<Vec<PlatformCategory>, BroadcastError> {
+        let found = match self.platform {
+            Platform::Twitch => twitch::categories(&self.session, query),
+            Platform::Youtube => youtube::categories(&self.session, query),
+            Platform::Kick => kick::categories(&self.session, query),
+            Platform::Custom => Err(BroadcastError::Unsupported),
+        }?;
+        Ok(found
+            .into_iter()
+            .map(|(id, name)| PlatformCategory {
+                platform: self.platform,
+                id,
+                name,
+            })
+            .collect())
+    }
+
+    /// Announces a stream about to start. YouTube needs a broadcast per stream, whose id comes
+    /// back for later `update` calls.
+    pub fn start(
+        &self,
+        title: &str,
+        category: Option<&str>,
+        privacy: Privacy,
+    ) -> Result<Option<String>, BroadcastError> {
+        if self.platform == Platform::Youtube {
+            return youtube::start(&self.session, title, category, privacy).map(Some);
+        }
+        self.update(None, title, category).map(|()| None)
+    }
+
+    pub fn update(
+        &self,
+        broadcast: Option<&str>,
+        title: &str,
+        category: Option<&str>,
+    ) -> Result<(), BroadcastError> {
+        match self.platform {
+            Platform::Twitch => twitch::update(&self.session, title, category),
+            Platform::Youtube => youtube::update(
+                &self.session,
+                broadcast.ok_or(BroadcastError::Missing("broadcast"))?,
+                title,
+                category,
+            ),
+            Platform::Kick => kick::update(&self.session, title, category),
+            Platform::Custom => Err(BroadcastError::Unsupported),
+        }
+    }
+}

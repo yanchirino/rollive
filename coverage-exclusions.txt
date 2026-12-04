@@ -1,0 +1,25 @@
+# One regex per line; each preceded by a comment justifying why it holds no testable logic.
+# Tauri entrypoint: builds the runtime and registers handlers.
+apps/desktop/src-tauri/src/main\.rs
+# Tauri command glue: each fn locks state and delegates to a tested service.
+apps/desktop/src-tauri/src/.*/commands\.rs
+# GPU surface + render thread glue: needs a live window; its frame logic is tested via frame_plan.
+apps/desktop/src-tauri/src/preview/renderer\.rs
+# OS capture adapters: need real displays and OS permissions; covered by the ignored live_capture test.
+apps/crates/rollive-capture/src/(macos|fallback|camera|camera_avf|camera_nokhwa|session|audio_devices|audio_input|audio_output|audio_stream|stream_thread|system_audio)\.rs
+apps/crates/rollive-capture/src/lib\.rs
+apps/crates/rollive-capture/src/video_stream\.rs
+# Starts real OS capture sessions; target selection is tested in capture_targets.
+apps/desktop/src-tauri/src/preview/capture_manager\.rs
+# Audio engine thread and device streams: need live devices; metering logic is tested in meter.rs.
+apps/desktop/src-tauri/src/audio/(engine|inputs|monitor)\.rs
+# OS credential store: needs a user keychain session that CI runners do not have.
+apps/desktop/src-tauri/src/streaming/keychain\.rs
+# Chat watcher thread: needs a running Tauri app to read state and emit; reader logic is tested.
+apps/desktop/src-tauri/src/chat/watcher\.rs
+# Remote glue: drives a running Tauri app's state; protocol and state are tested in rollive-remote.
+apps/desktop/src-tauri/src/remote/(action|service)\.rs
+# Page bridge thread: needs a running Tauri app; gating and replies are tested in browser.rs.
+apps/desktop/src-tauri/src/browser/page_actions\.rs
+# Projector windows: native windows and GPU surfaces; layouts and display choice are tested.
+apps/desktop/src-tauri/src/projector/windows\.rs

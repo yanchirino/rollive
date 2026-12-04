@@ -1,0 +1,33 @@
+{
+  "name": "rollive",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "lint": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && taplo fmt --check && eslint . && stylelint \"apps/**/*.{css,svelte}\" && prettier --check . && markdownlint-cli2 \"**/*.md\" && pnpm -r run check",
+    "format": "cargo fmt --all && taplo fmt && prettier --write . && stylelint --fix \"apps/**/*.{css,svelte}\"",
+    "test": "cargo test --workspace && pnpm -r run test",
+    "guardrails": "bash apps/scripts/guardrails.sh",
+    "coverage": "cargo llvm-cov --workspace --fail-under-lines 85 --ignore-filename-regex \"$(grep -v '^#' coverage-exclusions.txt | paste -sd'|' -)\" && pnpm -r run coverage",
+    "bindings": "cargo test --features rollive-scene/ts,rollive-setup/ts,rollive-capture/ts,rollive-output/ts,rollive-chat/ts,rollive-guest/ts,rollive-ext/ts,rollive-content/ts,rollive-desktop/ts -p rollive-scene -p rollive-setup -p rollive-capture -p rollive-output -p rollive-chat -p rollive-guest -p rollive-ext -p rollive-content -p rollive-desktop export_bindings && prettier --write apps/desktop/src/shared/bindings apps/guest-web/src/bindings"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@taplo/cli": "0.7.0",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-svelte": "3.24.1",
+    "globals": "17.14.0",
+    "markdownlint-cli2": "0.24.2",
+    "postcss-html": "2.0.1",
+    "prettier": "3.10.1",
+    "prettier-plugin-svelte": "4.2.0",
+    "stylelint": "18.1.0",
+    "stylelint-config-html": "2.0.0",
+    "stylelint-config-standard": "41.1.0",
+    "svelte": "5.59.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "packageManager": "pnpm@12.11.2"
+}

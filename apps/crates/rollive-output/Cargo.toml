@@ -1,0 +1,40 @@
+[package]
+name = "rollive-output"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+ffmpeg-next.workspace = true
+fastrand = "=2.5.0"
+rollive-media.workspace = true
+rollive-realtime.workspace = true
+rollive-setup.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+srt-tokio = "=0.4.4"
+bytes = "=1.12.2"
+tokio = { workspace = true, features = ["time"] }
+futures-util.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[features]
+ts = ["dep:ts-rs", "rollive-setup/ts"]
+
+[dev-dependencies]
+criterion = { version = "=0.8.2", default-features = false, features = ["cargo_bench_support"] }
+rollive-render.workspace = true
+rollive-scene.workspace = true
+uuid.workspace = true
+str0m.workspace = true
+tempfile.workspace = true
+wgpu.workspace = true
+
+[[bench]]
+name = "recording_1080p60"
+harness = false
+
+[lints]
+workspace = true

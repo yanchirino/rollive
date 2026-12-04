@@ -1,0 +1,196 @@
+#[path = "support/http.rs"]
+mod http;
+
+use std::net::TcpListener;
+use std::sync::mpsc::{self, Receiver};
+use std::thread;
+use std::time::Duration;
+
+use http::http_server;
+use rollive_chat::ChatUpdate;
+use rollive_desktop::chat::{ChatActions, ChatTarget, Endpoints, Readers, chat_targets};
+use rollive_setup::{Destination, Platform};
+use tungstenite::{Message, accept};
+
+fn destination(platform: Platform, channel: &str) -> Destination {
+    let mut destination = Destination::new(platform, "D", "");
+    destination.channel = channel.into();
+    destination
+}
+
+fn target(platform: Platform) -> ChatTarget {
+    ChatTarget {
+        platform,
+        channel: "chan".into(),
+    }
+}
+
+fn endpoints(base: &str) -> Endpoints {
+    Endpoints {
+        twitch_irc: base.into(),
+        helix: base.into(),
+        youtube: base.into(),
+        kick_pusher: base.into(),
+        kick_site: base.into(),
+        kick_api: base.into(),
+    }
+}
+
+/// A websocket server that sends `greeting` to its only client and records what it receives
+/// until a line starting with `until` arrives.
+fn fake_socket(
+    greeting: &'static str,
+    until: &'static str,
+) -> (String, thread::JoinHandle<Vec<String>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("ws://{}", listener.local_addr().unwrap());
+    let server = thread::spawn(move || {
+        let mut socket = accept(listener.accept().unwrap().0).unwrap();
+        socket.send(Message::text(greeting)).unwrap();
+        let mut received = Vec::new();
+        while let Ok(Message::Text(text)) = socket.read() {
+            received.push(text.to_string());
+            if text.starts_with(until) {
+                break;
+            }
+        }
+        received
+    });
+    (url, server)
+}
+
+fn readers() -> (Readers, Receiver<ChatUpdate>) {
+    let (updates, received) = mpsc::channel();
+    (Readers::new(updates), received)
+}
+
+fn first_update(received: &Receiver<ChatUpdate>) -> Vec<ChatUpdate> {
+    received
+        .recv_timeout(Duration::from_secs(5))
+        .into_iter()
+        .chain(received.try_iter())
+        .collect()
+}
+
+#[test]
+fn followed_chats_come_from_streamed_destinations() {
+    let streamed = [
+        destination(Platform::Twitch, " Chan "),
+        destination(Platform::Twitch, ""),
+        destination(Platform::Kick, "slug"),
+        destination(Platform::Youtube, ""),
+        destination(Platform::Custom, "x"),
+    ];
+    let platforms: Vec<_> = chat_targets(&streamed).iter().map(|t| t.platform).collect();
+    assert_eq!(
+        platforms,
+        [Platform::Twitch, Platform::Kick, Platform::Youtube]
+    );
+    assert_eq!(chat_targets(&streamed)[0].channel, "chan");
+    assert_eq!(
+        Endpoints::live().twitch_irc,
+        rollive_chat::twitch::TWITCH_IRC
+    );
+}
+
+#[test]
+fn twitch_reader_forwards_messages_until_unfollowed() {
+    let (url, server) = fake_socket("@id=1 :ana!a@a PRIVMSG #chan :hola", "JOIN");
+    let (mut readers, received) = readers();
+    let token_of = |_| String::new();
+    let targets = [target(Platform::Twitch)];
+    readers.sync(&targets, &endpoints(&url), &token_of);
+    readers.sync(&targets, &endpoints(&url), &token_of);
+    let updates = first_update(&received);
+    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.text == "hola"));
+    readers.sync(&[], &endpoints(&url), &token_of);
+    assert_eq!(received.try_iter().count(), 0);
+    assert!(server.join().unwrap().contains(&"JOIN #chan".to_string()));
+}
+
+#[test]
+fn youtube_reader_polls_with_the_account_token() {
+    let page = r#"{"pollingIntervalMillis":60000,"items":[{"id":"m","snippet":
+        {"type":"textMessageEvent","displayMessage":"hi"},
+        "authorDetails":{"channelId":"UC","displayName":"Ana"}}]}"#;
+    let (api, server) = http_server(vec![r#"{"items":[{"snippet":{"liveChatId":"L"}}]}"#, page]);
+    let (mut readers, received) = readers();
+    readers.sync(&[target(Platform::Youtube)], &endpoints(&api), &|_| {
+        "tok".to_string()
+    });
+    let updates = first_update(&received);
+    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.author == "Ana"));
+    server.join().unwrap();
+}
+
+#[test]
+fn kick_reader_subscribes_to_the_chatroom() {
+    let (site, http) = http_server(vec![r#"{"chatroom":{"id":5}}"#]);
+    let message = r#"{"event":"App\\Events\\ChatMessageEvent","data":"{\"id\":\"k\",\"content\":\"yo\",\"sender\":{\"id\":1,\"username\":\"bo\"}}"}"#;
+    let (pusher, socket) = fake_socket(message, "{");
+    let (mut readers, received) = readers();
+    let mut points = endpoints(&site);
+    points.kick_pusher = pusher;
+    readers.sync(&[target(Platform::Kick)], &points, &|_| String::new());
+    let updates = first_update(&received);
+    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.text == "yo"));
+    assert!(socket.join().unwrap()[0].contains("chatrooms.5.v2"));
+    http.join().unwrap();
+}
+
+#[test]
+fn actions_post_and_moderate_on_each_platform() {
+    let (irc, server) = fake_socket("", "PRIVMSG");
+    let mut actions = ChatActions::default();
+    actions
+        .send(&endpoints(&irc), &target(Platform::Twitch), "tok", "hola")
+        .unwrap();
+    let received = server.join().unwrap();
+    assert!(received.contains(&"PASS oauth:tok".to_string()));
+    assert!(received.contains(&"PRIVMSG #chan :hola".to_string()));
+
+    let broadcasts = r#"{"items":[{"snippet":{"liveChatId":"L"}}]}"#;
+    let (api, http) = http_server(vec![broadcasts, "{}", "{}", "{}"]);
+    let youtube = target(Platform::Youtube);
+    actions
+        .send(&endpoints(&api), &youtube, "tok", "hi")
+        .unwrap();
+    actions
+        .delete(&endpoints(&api), &youtube, "tok", "m")
+        .unwrap();
+    actions
+        .timeout(&endpoints(&api), &youtube, "tok", "UC")
+        .unwrap();
+    assert!(
+        http.join().unwrap()[3]
+            .1
+            .contains(r#""banDurationSeconds":600"#)
+    );
+
+    let channels = r#"{"data":[{"broadcaster_user_id":9}]}"#;
+    let (api, http) = http_server(vec![channels, "{}", "{}", "{}"]);
+    let kick = target(Platform::Kick);
+    actions.send(&endpoints(&api), &kick, "tok", "hi").unwrap();
+    actions.delete(&endpoints(&api), &kick, "tok", "k").unwrap();
+    actions
+        .timeout(&endpoints(&api), &kick, "tok", "7")
+        .unwrap();
+    assert!(http.join().unwrap()[3].1.contains(r#""duration":10"#));
+
+    let custom = target(Platform::Custom);
+    let offline = endpoints("ws://127.0.0.1:1");
+    assert!(actions.send(&offline, &custom, "", "x").is_ok());
+    assert!(actions.delete(&offline, &custom, "", "x").is_ok());
+    assert!(actions.timeout(&offline, &custom, "", "x").is_ok());
+    let mut fresh = ChatActions::default();
+    assert!(
+        fresh
+            .send(&offline, &target(Platform::Twitch), "t", "x")
+            .is_err()
+    );
+    assert!(
+        fresh
+            .delete(&offline, &target(Platform::Twitch), "t", "m")
+            .is_err()
+    );
+}

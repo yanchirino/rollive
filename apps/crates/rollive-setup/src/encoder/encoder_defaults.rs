@@ -1,0 +1,2 @@
+pub const DEFAULT_BITRATE_KBPS: u32 = 6000;
+pub const DEFAULT_KEYINT_S: u32 = 2;

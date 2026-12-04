@@ -1,0 +1,866 @@
+[
+  {
+    "expected": {
+      "content": [640.0, 480.0],
+      "corners": [
+        [100.0, 50.0],
+        [740.0, 50.0],
+        [100.0, 530.0],
+        [740.0, 530.0]
+      ],
+      "frame": [
+        [100.0, 50.0],
+        [740.0, 50.0],
+        [100.0, 530.0],
+        [740.0, 530.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "native size at the top-left anchor",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "none",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 0.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 0.0,
+      "x": 100.0,
+      "y": 50.0
+    }
+  },
+  {
+    "expected": {
+      "content": [200.0, 100.0],
+      "corners": [
+        [898.39697265625, 446.6990051269531],
+        [1071.60302734375, 546.698974609375],
+        [848.39697265625, 533.301025390625],
+        [1021.60302734375, 633.301025390625]
+      ],
+      "frame": [
+        [898.39697265625, 446.6990051269531],
+        [1071.60302734375, 546.698974609375],
+        [848.39697265625, 533.301025390625],
+        [1021.60302734375, 633.301025390625]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "centred anchor turns around its position",
+    "source": [200, 100],
+    "transform": {
+      "bounds": "none",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 0.0,
+      "pending": null,
+      "posAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "rotation": 30.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 0.0,
+      "x": 960.0,
+      "y": 540.0
+    }
+  },
+  {
+    "expected": {
+      "content": [640.0, 480.0],
+      "corners": [
+        [1600.0, 840.0],
+        [1920.0, 840.0],
+        [1600.0, 1080.0],
+        [1920.0, 1080.0]
+      ],
+      "frame": [
+        [1600.0, 840.0],
+        [1920.0, 840.0],
+        [1600.0, 1080.0],
+        [1920.0, 1080.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "bottom-right anchor with scale",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "none",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 0.0,
+      "pending": null,
+      "posAlign": {
+        "x": "end",
+        "y": "end"
+      },
+      "rotation": 0.0,
+      "scaleX": 0.5,
+      "scaleY": 0.5,
+      "width": 0.0,
+      "x": 1920.0,
+      "y": 1080.0
+    }
+  },
+  {
+    "expected": {
+      "content": [640.0, 480.0],
+      "corners": [
+        [240.0, 0.0],
+        [1680.0, 0.0],
+        [240.0, 1080.0],
+        [1680.0, 1080.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [1920.0, 0.0],
+        [0.0, 1080.0],
+        [1920.0, 1080.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "fit centres the picture in the box",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "fit",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 1080.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 1920.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [640.0, 480.0],
+      "corners": [
+        [100.0, 100.0],
+        [477.1239929199219, 477.1239929199219],
+        [-182.84300231933594, 382.8429870605469],
+        [194.281005859375, 759.9660034179688]
+      ],
+      "frame": [
+        [100.0, 100.0],
+        [665.6849975585938, 665.6849975585938],
+        [-182.84300231933594, 382.8429870605469],
+        [382.8429870605469, 948.5280151367188]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "fit aligned left turns with its box",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "fit",
+      "boundsAlign": {
+        "x": "start",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 400.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 45.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 800.0,
+      "x": 100.0,
+      "y": 100.0
+    }
+  },
+  {
+    "expected": {
+      "content": [640.0, 480.0],
+      "corners": [
+        [0.0, -180.0],
+        [1920.0, -180.0],
+        [0.0, 1260.0],
+        [1920.0, 1260.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [1920.0, 0.0],
+        [0.0, 1080.0],
+        [1920.0, 1080.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "fill without cropping overflows",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "fill",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 1080.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 1920.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [640.0, 360.0],
+      "corners": [
+        [0.0, 0.0],
+        [1920.0, 0.0],
+        [0.0, 1080.0],
+        [1920.0, 1080.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [1920.0, 0.0],
+        [0.0, 1080.0],
+        [1920.0, 1080.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 0.75]
+    },
+    "name": "fill cropped to the box keeps the top",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "fill",
+      "boundsAlign": {
+        "x": "center",
+        "y": "start"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": true,
+      "flipX": false,
+      "flipY": false,
+      "height": 1080.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 1920.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [400.0, 400.0],
+      "corners": [
+        [400.0, 0.0],
+        [0.0, 0.0],
+        [400.0, 400.0],
+        [0.0, 400.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [400.0, 0.0],
+        [0.0, 400.0],
+        [400.0, 400.0]
+      ],
+      "uv": [0.5, 0.0, 1.0, 1.0]
+    },
+    "name": "fill cropped to the box and flipped",
+    "source": [800, 400],
+    "transform": {
+      "bounds": "fill",
+      "boundsAlign": {
+        "x": "start",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": true,
+      "flipX": true,
+      "flipY": false,
+      "height": 400.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 400.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [400.0, 100.0],
+      "corners": [
+        [0.0, 100.0],
+        [400.0, 100.0],
+        [0.0, 0.0],
+        [400.0, 0.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [400.0, 0.0],
+        [0.0, 100.0],
+        [400.0, 100.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 0.333333]
+    },
+    "name": "scale to width cropped at the bottom edge",
+    "source": [400, 300],
+    "transform": {
+      "bounds": "scaleToWidth",
+      "boundsAlign": {
+        "x": "center",
+        "y": "end"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": true,
+      "flipX": false,
+      "flipY": true,
+      "height": 100.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 400.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [400.0, 300.0],
+      "corners": [
+        [-216.0, 0.0],
+        [317.3330078125, 0.0],
+        [-216.0, 400.0],
+        [317.3330078125, 400.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [100.0, 0.0],
+        [0.0, 400.0],
+        [100.0, 400.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "scale to height overflows sideways",
+    "source": [400, 300],
+    "transform": {
+      "bounds": "scaleToHeight",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 400.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 100.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [640.0, 480.0],
+      "corners": [
+        [10.0, 20.0],
+        [310.0, 20.0],
+        [10.0, 120.0],
+        [310.0, 120.0]
+      ],
+      "frame": [
+        [10.0, 20.0],
+        [310.0, 20.0],
+        [10.0, 120.0],
+        [310.0, 120.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "stretch fills the box",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "stretch",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 100.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 300.0,
+      "x": 10.0,
+      "y": 20.0
+    }
+  },
+  {
+    "expected": {
+      "content": [640.0, 480.0],
+      "corners": [
+        [640.0, 300.0],
+        [1280.0, 300.0],
+        [640.0, 780.0],
+        [1280.0, 780.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [1920.0, 0.0],
+        [0.0, 1080.0],
+        [1920.0, 1080.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "max size keeps a small picture",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "maxSize",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 1080.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 1920.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [3840.0, 2160.0],
+      "corners": [
+        [0.0, 0.0],
+        [960.0, 0.0],
+        [0.0, 540.0],
+        [960.0, 540.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [960.0, 0.0],
+        [0.0, 540.0],
+        [960.0, 540.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "max size fits a large picture",
+    "source": [3840, 2160],
+    "transform": {
+      "bounds": "maxSize",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 540.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 960.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [640.0, 480.0],
+      "corners": [
+        [320.0, 60.0],
+        [1600.0, 60.0],
+        [320.0, 1020.0],
+        [1600.0, 1020.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [1920.0, 0.0],
+        [0.0, 1080.0],
+        [1920.0, 1080.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "max size starts from the item scale",
+    "source": [640, 480],
+    "transform": {
+      "bounds": "maxSize",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 1080.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 2.0,
+      "scaleY": 2.0,
+      "width": 1920.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [160.0, 40.0],
+      "corners": [
+        [5.0, 0.0],
+        [325.0, 0.0],
+        [5.0, 80.0],
+        [325.0, 80.0]
+      ],
+      "frame": [
+        [5.0, 0.0],
+        [325.0, 0.0],
+        [5.0, 80.0],
+        [325.0, 80.0]
+      ],
+      "uv": [0.05, 0.2, 0.85, 0.6]
+    },
+    "name": "crop in source pixels then scale",
+    "source": [200, 100],
+    "transform": {
+      "bounds": "none",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 40.0,
+        "left": 10.0,
+        "right": 30.0,
+        "top": 20.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 0.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 2.0,
+      "scaleY": 2.0,
+      "width": 0.0,
+      "x": 5.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [2.0, 1080.0],
+      "corners": [
+        [0.0, 0.0],
+        [2.0, 0.0],
+        [0.0, 1080.0],
+        [2.0, 1080.0]
+      ],
+      "frame": [
+        [0.0, 0.0],
+        [2.0, 0.0],
+        [0.0, 1080.0],
+        [2.0, 1080.0]
+      ],
+      "uv": [0.78125, 0.0, 0.782292, 1.0]
+    },
+    "name": "excessive crop leaves two pixels",
+    "source": [1920, 1080],
+    "transform": {
+      "bounds": "none",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 1500.0,
+        "right": 600.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 0.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 0.0,
+      "x": 0.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [100.0, 60.0],
+      "corners": [
+        [150.0, 60.0],
+        [50.0, 60.0],
+        [150.0, 0.0],
+        [50.0, 0.0]
+      ],
+      "frame": [
+        [50.0, 0.0],
+        [150.0, 0.0],
+        [50.0, 60.0],
+        [150.0, 60.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "flip mirrors in place",
+    "source": [100, 60],
+    "transform": {
+      "bounds": "none",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": true,
+      "flipY": true,
+      "height": 0.0,
+      "pending": null,
+      "posAlign": {
+        "x": "start",
+        "y": "start"
+      },
+      "rotation": 0.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 0.0,
+      "x": 50.0,
+      "y": 0.0
+    }
+  },
+  {
+    "expected": {
+      "content": [64.0, 64.0],
+      "corners": [
+        [1060.0, 340.0],
+        [1060.0, 740.0],
+        [860.0, 340.0],
+        [860.0, 740.0]
+      ],
+      "frame": [
+        [1060.0, 340.0],
+        [1060.0, 740.0],
+        [860.0, 340.0],
+        [860.0, 740.0]
+      ],
+      "uv": [0.0, 0.0, 1.0, 1.0]
+    },
+    "name": "rotated box with a centred anchor",
+    "source": [64, 64],
+    "transform": {
+      "bounds": "stretch",
+      "boundsAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "crop": {
+        "bottom": 0.0,
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "cropToBounds": false,
+      "flipX": false,
+      "flipY": false,
+      "height": 200.0,
+      "pending": null,
+      "posAlign": {
+        "x": "center",
+        "y": "center"
+      },
+      "rotation": 90.0,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "width": 400.0,
+      "x": 960.0,
+      "y": 540.0
+    }
+  }
+]

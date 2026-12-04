@@ -408,7 +408,13 @@ fn wide_canvases_feed_deep_and_hdr_formats() {
                 .map(|p| i32::from(u16::from_le_bytes([p[0], p[1]])))
                 .collect()
         };
-        let tolerance = 1 << (format.bit_depth() - 7);
+        // P010 keeps its 10 bits at the top of each 16-bit sample.
+        let stored_bits = if format == ColorFormat::P010 {
+            16
+        } else {
+            format.bit_depth()
+        };
+        let tolerance = 1 << (stored_bits - 7);
         for (g, c) in gpu.planes.iter().zip(&cpu.planes) {
             let (g, c) = (wide(g), wide(c));
             let near = g.iter().zip(&c).all(|(a, b)| (a - b).abs() <= tolerance);

@@ -146,7 +146,7 @@ fn a_long_outage_stops_growing_the_delay() {
 fn a_dead_destination_does_not_stop_a_live_one() {
     let port = free_tcp_port();
     let live = format!("rtmp://127.0.0.1:{port}/live/test");
-    let server = serve(live.clone(), 40);
+    let server = serve(live.clone(), usize::MAX);
     thread::sleep(Duration::from_millis(300));
     let dead = format!("rtmp://127.0.0.1:{}/live/test", free_tcp_port());
     let pool = EncoderPool::default();

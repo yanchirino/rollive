@@ -2,7 +2,7 @@ mod support;
 
 use rollive_output::{EncoderPool, REPLAY_TAG, ReplayBuffer, Track, scan};
 use rollive_setup::RecordingContainer;
-use support::{audio, packets, pump, request, streams, subscribe, track_packet, video, x264};
+use support::{FPS, audio, packets, pump, request, streams, subscribe, track_packet, video, x264};
 
 const SIZE: (u32, u32) = (160, 90);
 
@@ -26,7 +26,8 @@ fn buffer(seconds: u32, megabytes: u32, tracks: usize, frames: u32, kbps: u32) -
 fn keeps_only_the_last_seconds_from_a_keyframe() {
     let replay = buffer(2, 512, 1, 150, 1500);
     let held = replay.held_seconds();
-    assert!((1.9..=3.1).contains(&held), "{held}");
+    // Pruning drops whole one-second GOPs: more than `seconds - 1` survives, never over `seconds`.
+    assert!(held > 1.0 && held <= 2.0 + 1.0 / f64::from(FPS), "{held}");
 }
 
 #[test]

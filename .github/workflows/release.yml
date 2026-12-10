@@ -167,4 +167,12 @@ jobs:
           gh release view "$GITHUB_REF_NAME" --json body --jq .body > notes.md
           bash apps/scripts/updater-manifest.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist \
             notes.md > latest.json
-          find dist -type f -print0 | xargs -0 gh release upload "$GITHUB_REF_NAME" latest.json
+          # Fixed names keep the README download links pointing at the newest release.
+          mkdir stable
+          stable() { find dist -type f -name "$1" -exec cp {} "stable/$2" \; ; }
+          stable '*.dmg' Rollive-macOS.dmg
+          stable '*-setup.exe' Rollive-Windows-setup.exe
+          stable '*.AppImage' Rollive-Linux.AppImage
+          stable '*.deb' Rollive-Linux.deb
+          find dist stable -type f -print0 |
+            xargs -0 gh release upload "$GITHUB_REF_NAME" latest.json

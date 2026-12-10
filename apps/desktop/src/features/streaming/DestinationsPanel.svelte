@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Link2, Plus, TriangleAlert } from '@lucide/svelte';
+  import { Eye, Link2, Plus, Tag, TriangleAlert } from '@lucide/svelte';
   import Pill from '$src/shared/ui/Pill.svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Field from '$src/shared/ui/Field.svelte';
@@ -112,6 +112,7 @@
     {#each platforms as platform (platform)}
       {@const destination = all.find((d) => d.platform === platform)}
       {@const account = destination && accountOf(destination)}
+      {@const category = categoryOf(platform)}
       <li class="row" class:muted={!destination}>
         <div class="head">
           <PlatformLogo {platform} />
@@ -120,6 +121,17 @@
           </span>
           {#if destination}
             {@render status(destination)}
+            {#if signedIn(platform)}
+              <PlatformOptions
+                {platform}
+                account={destination.name}
+                {category}
+                privacy={setup.broadcast.privacy}
+                privacyLocked={streaming.active}
+                oncategory={(next) => setCategory(platform, next)}
+                onprivacy={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
+              />
+            {/if}
           {:else}
             <Button variant="primary" onclick={() => connect(platform)}>
               <Icon icon={Link2} />{t('dest.connectRow')}
@@ -129,22 +141,12 @@
         {#if accounts.failed === platform}
           <span class="failed">{t('dest.connectFailed')}</span>
         {/if}
-        {#if destination && signedIn(platform)}
-          {@const category = categoryOf(platform)}
+        {#if destination && signedIn(platform) && (category || platform === 'youtube')}
           <div class="meta-row">
-            {#if category}<Pill>{category.name}</Pill>{/if}
+            {#if category}<Pill icon={Tag}>{category.name}</Pill>{/if}
             {#if platform === 'youtube'}
-              <Pill>{t(`dest.privacy.${setup.broadcast.privacy}`)}</Pill>
+              <Pill icon={Eye}>{t(`dest.privacy.${setup.broadcast.privacy}`)}</Pill>
             {/if}
-            <PlatformOptions
-              {platform}
-              account={destination.name}
-              {category}
-              privacy={setup.broadcast.privacy}
-              privacyLocked={streaming.active}
-              oncategory={(next) => setCategory(platform, next)}
-              onprivacy={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
-            />
           </div>
         {/if}
       </li>
@@ -238,10 +240,6 @@
     align-items: center;
     gap: var(--space-sm);
     padding-left: 28px;
-  }
-
-  .meta-row > :global(:last-child) {
-    margin-left: auto;
   }
 
   .meta {

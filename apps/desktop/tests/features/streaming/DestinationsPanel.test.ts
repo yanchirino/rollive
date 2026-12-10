@@ -85,7 +85,9 @@ test('toggles pick destinations and the title and category are saved', async () 
   expect(title).toHaveAttribute('maxlength', '100');
   await userEvent.click(screen.getByRole('button', { name: 'Opciones de Twitch' }));
   await userEvent.click(screen.getByRole('button', { name: 'Categoría en Twitch' }));
+  expect(screen.queryByText('Buscando…')).toBeNull();
   await userEvent.type(screen.getByLabelText('Buscar categoría'), 'just');
+  expect(screen.getByText('Buscando…')).toBeInTheDocument();
   await userEvent.click(await screen.findByRole('option', { name: 'Just Chatting' }));
   const saved = sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo;
   expect(saved.categories).toEqual([justChatting]);
@@ -123,6 +125,23 @@ test('without sign-in for the platform, connect opens its stream key editor', as
   expect(studio.settingsPlatform).toBe('kick');
 });
 
+test('category search reports empty and failed results', async () => {
+  mount([twitch], ['tw']);
+  fakeBackend({ ['search_categories']: () => [] });
+  await userEvent.click(screen.getByRole('button', { name: 'Opciones de Twitch' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Categoría en Twitch' }));
+  const search = screen.getByPlaceholderText('Buscar categoría');
+  await userEvent.type(search, 'zzz');
+  expect(await screen.findByText('Sin resultados')).toBeInTheDocument();
+  fakeBackend({
+    ['search_categories']: () => {
+      throw new Error('offline');
+    },
+  });
+  await userEvent.type(search, 'z');
+  expect(await screen.findByText('No se pudo buscar')).toBeInTheDocument();
+});
+
 test('a failed sign-in says so on its row', async () => {
   mount([twitch], ['tw']);
   fakeBackend({
@@ -145,6 +164,9 @@ test('YouTube broadcasts start private and the visibility is saved', async () =>
   expect(within(privacy).getByRole('radio', { name: 'Privada' })).toBeChecked();
   await userEvent.click(within(privacy).getByRole('radio', { name: 'Oculta' }));
   expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).privacy).toBe('unlisted');
+  await userEvent.click(screen.getByRole('button', { name: 'Categoría en YouTube' }));
+  expect(await screen.findByRole('option', { name: 'Just Chatting' })).toBeInTheDocument();
+  expect(sent('search_categories').at(-1)).toEqual({ platform: 'youtube', query: '' });
   await userEvent.keyboard('{Escape}');
   expect(screen.queryByRole('dialog')).toBeNull();
 });

@@ -319,6 +319,8 @@ fn start(cache: &Path, pump: MessagePump) -> bool {
     ) == ENABLED
 }
 
+// The flag constants are `i32` on Windows and `u32` elsewhere.
+#[allow(clippy::unnecessary_cast)]
 fn flags(modifiers: KeyModifiers) -> u32 {
     [
         (modifiers.shift, cef_event_flags_t::EVENTFLAG_SHIFT_DOWN),
@@ -328,7 +330,7 @@ fn flags(modifiers: KeyModifiers) -> u32 {
     ]
     .into_iter()
     .filter(|(held, _)| *held)
-    .fold(0, |all, (_, flag)| all | flag.0)
+    .fold(0, |all, (_, flag)| all | flag.0 as u32)
 }
 
 fn deliver(host: &cef::BrowserHost, event: &BrowserEvent) {

@@ -1,4 +1,7 @@
+use std::collections::HashMap;
+
 use rollive_auth::Provider;
+use rollive_broadcast::BroadcastError;
 use rollive_chat::ChatError;
 use rollive_chat::kick::KickApi;
 use rollive_chat::twitch::{Helix, TwitchChat};
@@ -20,6 +23,8 @@ pub struct ChatActions {
     helix: Option<Helix>,
     youtube: Option<YoutubeChat>,
     kick: Option<KickApi>,
+    /// YouTube lifts a ban by its id, so each one made here is kept by author.
+    bans: HashMap<String, String>,
 }
 
 impl ChatActions {
@@ -111,6 +116,50 @@ impl ChatActions {
             Platform::Custom => Ok(()),
         }
     }
+
+    /// Permanent bans exist only on YouTube.
+    pub fn ban(
+        &mut self,
+        endpoints: &Endpoints,
+        target: &ChatTarget,
+        token: &str,
+        author_id: &str,
+    ) -> Result<(), ChatError> {
+        if target.platform != Platform::Youtube {
+            return Err(BroadcastError::Unsupported.into());
+        }
+        let ban = retry(
+            &mut self.youtube,
+            || youtube(endpoints, token),
+            |c| c.ban(author_id),
+        )?;
+        self.bans.insert(author_id.to_owned(), ban);
+        Ok(())
+    }
+
+    pub fn unban(
+        &mut self,
+        endpoints: &Endpoints,
+        target: &ChatTarget,
+        token: &str,
+        author_id: &str,
+    ) -> Result<(), ChatError> {
+        if target.platform != Platform::Youtube {
+            return Err(BroadcastError::Unsupported.into());
+        }
+        let ban = self
+            .bans
+            .get(author_id)
+            .ok_or(BroadcastError::Missing("ban"))?
+            .clone();
+        retry(
+            &mut self.youtube,
+            || youtube(endpoints, token),
+            |c| c.unban(&ban),
+        )?;
+        self.bans.remove(author_id);
+        Ok(())
+    }
 }
 
 fn helix(endpoints: &Endpoints, target: &ChatTarget, token: &str) -> Result<Helix, ChatError> {
@@ -129,16 +178,16 @@ fn kick(endpoints: &Endpoints, target: &ChatTarget, token: &str) -> Result<KickA
 }
 
 /// Uses the cached client, or opens one, and drops it if the action fails.
-fn retry<C>(
+fn retry<C, T>(
     slot: &mut Option<C>,
     open: impl FnOnce() -> Result<C, ChatError>,
-    act: impl FnOnce(&C) -> Result<(), ChatError>,
-) -> Result<(), ChatError> {
+    act: impl FnOnce(&C) -> Result<T, ChatError>,
+) -> Result<T, ChatError> {
     let client = match slot.take() {
         Some(client) => client,
         None => open()?,
     };
-    act(&client)?;
+    let done = act(&client)?;
     *slot = Some(client);
-    Ok(())
+    Ok(done)
 }

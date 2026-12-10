@@ -4,10 +4,10 @@ use std::time::Duration;
 use reqwest::blocking::{RequestBuilder, Response};
 use reqwest::{Method, StatusCode};
 use rollive_broadcast::{BroadcastError, Data, Session, send};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::page_stream::PageStream;
-use super::payload::{Broadcast, MessagePage};
+use super::payload::{Broadcast, Created, MessagePage};
 use super::updates::to_update;
 use crate::chat_update::ChatUpdate;
 use crate::error::ChatError;
@@ -133,19 +133,38 @@ impl YoutubeChat {
     }
 
     pub fn timeout(&self, channel_id: &str, seconds: u32) -> Result<(), ChatError> {
-        let body = json!({ "snippet": {
-            "liveChatId": self.live_chat_id,
-            "type": "temporary",
-            "banDurationSeconds": seconds,
-            "bannedUserDetails": { "channelId": channel_id },
-        }});
+        self.insert_ban(
+            channel_id,
+            json!({ "type": "temporary", "banDurationSeconds": seconds }),
+        )?;
+        Ok(())
+    }
+
+    /// Bans for good and returns the ban's id, which lifting it needs.
+    pub fn ban(&self, channel_id: &str) -> Result<String, ChatError> {
+        self.insert_ban(channel_id, json!({ "type": "permanent" }))
+    }
+
+    pub fn unban(&self, ban_id: &str) -> Result<(), ChatError> {
         send(
+            self.session
+                .request(Method::DELETE, "/liveChat/bans")
+                .query(&[("id", ban_id)]),
+        )?;
+        Ok(())
+    }
+
+    fn insert_ban(&self, channel_id: &str, mut snippet: Value) -> Result<String, ChatError> {
+        snippet["liveChatId"] = self.live_chat_id.clone().into();
+        snippet["bannedUserDetails"] = json!({ "channelId": channel_id });
+        let ban: Created = send(
             self.session
                 .request(Method::POST, "/liveChat/bans")
                 .query(&[("part", "snippet")])
-                .json(&body),
-        )?;
-        Ok(())
+                .json(&json!({ "snippet": snippet })),
+        )?
+        .json()?;
+        Ok(ban.id)
     }
 }
 

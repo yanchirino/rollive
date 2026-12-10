@@ -35,6 +35,8 @@ pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<crate::chat::operations::SendChat>(),
     Entry::of::<crate::chat::operations::DeleteChatMessage>(),
     Entry::of::<crate::chat::operations::TimeoutChatUser>(),
+    Entry::of::<crate::chat::operations::BanChatUser>(),
+    Entry::of::<crate::chat::operations::UnbanChatUser>(),
     Entry::of::<crate::devices::operations::ListDisplays>(),
     Entry::of::<crate::devices::operations::ListWindows>(),
     Entry::of::<crate::devices::operations::ListApplications>(),

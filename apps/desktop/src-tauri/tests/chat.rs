@@ -239,3 +239,31 @@ fn actions_post_and_moderate_on_each_platform() {
             .is_err()
     );
 }
+
+#[test]
+fn youtube_bans_are_lifted_by_the_id_they_got() {
+    let broadcasts = r#"{"items":[{"snippet":{"liveChatId":"L"}}]}"#;
+    let (api, http) = http_server(vec![broadcasts, r#"{"id":"ban-1"}"#, "{}"]);
+    let youtube = target(Platform::Youtube);
+    let mut actions = ChatActions::default();
+    actions
+        .ban(&endpoints(&api), &youtube, "tok", "UC")
+        .unwrap();
+    actions
+        .unban(&endpoints(&api), &youtube, "tok", "UC")
+        .unwrap();
+    let seen = http.join().unwrap();
+    assert!(seen[1].1.contains(r#""type":"permanent""#));
+    assert_eq!(seen[2].0, "DELETE /liveChat/bans?id=ban-1");
+    assert!(
+        actions
+            .unban(&endpoints(&api), &youtube, "tok", "UC")
+            .is_err()
+    );
+    let offline = endpoints("ws://127.0.0.1:1");
+    assert!(
+        actions
+            .ban(&offline, &target(Platform::Twitch), "tok", "x")
+            .is_err()
+    );
+}

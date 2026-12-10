@@ -12,6 +12,12 @@ pub struct BroadcastSnippet {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct Created {
+    #[serde(default)]
+    pub id: String,
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MessagePage {
     #[serde(default)]

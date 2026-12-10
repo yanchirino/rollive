@@ -14,7 +14,7 @@ apps/desktop/src-tauri/src/preview/capture_manager\.rs
 # Audio engine thread and device streams: need live devices; metering logic is tested in meter.rs.
 apps/desktop/src-tauri/src/audio/(engine|inputs|monitor)\.rs
 # OS credential store: needs a user keychain session that CI runners do not have.
-apps/desktop/src-tauri/src/streaming/keychain\.rs
+apps/desktop/src-tauri/src/keychain/keychain\.rs
 # Chat watcher thread: needs a running Tauri app to read state and emit; reader logic is tested.
 apps/desktop/src-tauri/src/chat/watcher\.rs
 # Remote glue: drives a running Tauri app's state; protocol and state are tested in rollive-remote.

@@ -4,3 +4,5 @@ TS_RS_EXPORT_DIR = { value = "apps/desktop/src/shared/bindings", relative = true
 # ScreenCaptureKit bindings link Swift libraries that live in the OS runtime path.
 [target.'cfg(target_os = "macos")']
 rustflags = ["-C", "link-arg=-Wl,-rpath,/usr/lib/swift"]
+# Keeps dev builds signed with one identity so the keychain does not re-prompt on rebuilds.
+runner = "apps/scripts/dev-sign.sh"

@@ -37,6 +37,8 @@ struct Outbox {
 struct Pending {
     delayed: Option<DelayQueue>,
     packets: PacketQueue,
+    /// Until the first connection nothing is queued, so connecting is not counted as drops.
+    connected: bool,
     reconnecting: bool,
     closed: bool,
 }
@@ -56,6 +58,7 @@ impl Link {
                     .enabled
                     .then(|| DelayQueue::new(options.delay)),
                 packets: PacketQueue::new(options.thresholds),
+                connected: false,
                 reconnecting: false,
                 closed: false,
             }),
@@ -76,9 +79,11 @@ impl Link {
     pub fn send(&self, packet: &TrackPacket) {
         let now = self.queue.now_ms();
         let mut pending = lock(&self.queue.queue);
+        let connected = pending.connected;
         match pending.delayed.as_mut() {
             Some(delayed) => delayed.push(packet.clone(), now),
-            None => pending.packets.push(packet.clone()),
+            None if connected => pending.packets.push(packet.clone()),
+            None => return,
         }
         let mut status = lock(&self.status);
         status.dropped_packets = pending.packets.dropped();
@@ -155,6 +160,7 @@ fn run(
             match connect(endpoint, specs) {
                 Ok(opened) => {
                     muxer = Some(opened);
+                    lock(&outbox.queue).connected = true;
                     reconnect.connected();
                     awaiting_key = has_video;
                 }

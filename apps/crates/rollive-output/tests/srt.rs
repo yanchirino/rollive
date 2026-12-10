@@ -251,3 +251,38 @@ fn a_stalled_srt_peer_backs_up_into_the_priority_drops() {
     assert!(status.dropped_packets > 0, "{status:?}");
     assert_eq!(status.state, LinkState::Live, "{status:?}");
 }
+
+#[test]
+fn frames_made_while_the_first_connection_opens_are_not_drops() {
+    let options = LinkOptions {
+        thresholds: DropThresholds {
+            bframes_ms: 100,
+            pframes_ms: 150,
+        },
+        ..quick_retry()
+    };
+    let port = free_udp_port();
+    let pool = EncoderPool::default();
+    let wanted = request(Some(video(SIZE.0, SIZE.1, x264(800))), vec![audio(0, 128)]);
+    let (subscription, events) = subscribe(&pool, &wanted);
+    let mut srt = endpoint(port, "");
+    srt.passphrase.clear();
+    let targets = vec![LinkTarget {
+        endpoint: LinkEndpoint::Srt(srt),
+        vod: false,
+    }];
+    let mut streamer = Streamer::start(subscription.specs(), targets, options);
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(1) {
+        pump(&pool, SIZE, 1, 1);
+        for packet in packets(&events) {
+            streamer.write(packet);
+        }
+        thread::sleep(FRAME);
+    }
+    let status = streamer.statuses().remove(0);
+    streamer.finish();
+    drop(subscription);
+    assert_ne!(status.state, LinkState::Live, "{status:?}");
+    assert_eq!(status.dropped_packets, 0, "{status:?}");
+}

@@ -13,6 +13,12 @@ Only maintainers can push branches to this repository. `main` is protected: ever
 through a reviewed pull request, squash-merged, with CI green on macOS, Windows and Linux. CI on
 pull requests from first-time and outside contributors runs after a maintainer approves it.
 
+## Running on macOS
+
+Dev builds are signed with your first Apple Development identity (pick another with
+`ROLLIVE_SIGNING_IDENTITY`), so the keychain keeps trusting the app across rebuilds. Without one,
+macOS asks for the keychain password for every saved account after each rebuild.
+
 ## Before opening a pull request
 
 ```sh

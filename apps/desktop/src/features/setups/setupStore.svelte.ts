@@ -124,7 +124,6 @@ export async function setOutput(output: {
   setups.active = await operate('set_output', output);
 }
 
-/** Picks the shared destinations this setup streams to; applies at once while live. */
 let queue: Promise<void> = Promise.resolve();
 
 /** Quick consecutive edits run in order, each on the setup the previous one saved. */
@@ -136,6 +135,7 @@ function serial(task: (setup: Setup) => Promise<Setup>): Promise<void> {
   return run;
 }
 
+/** Picks the shared destinations this setup streams to; applies at once while live. */
 export function setDestinations(change: (current: string[]) => string[]): Promise<void> {
   return serial((setup) =>
     operate('set_streamed_destinations', { destinations: change(setup.destinations) }),

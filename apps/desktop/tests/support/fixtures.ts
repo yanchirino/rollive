@@ -98,6 +98,8 @@ export function setup(name: string, kind: SetupKind = 'stream'): Setup {
         projection: 'rectangular',
         regionRule: 'blocked',
         regions: [],
+        preview: false,
+        delaySeconds: 0,
       },
     },
     guests: guestSettings(),

@@ -9,7 +9,7 @@
     "test": "cargo test --workspace && pnpm -r run test",
     "guardrails": "bash apps/scripts/guardrails.sh",
     "coverage": "bash apps/scripts/coverage.sh",
-    "bindings": "cargo test --features rollive-scene/ts,rollive-setup/ts,rollive-capture/ts,rollive-output/ts,rollive-chat/ts,rollive-guest/ts,rollive-ext/ts,rollive-content/ts,rollive-desktop/ts -p rollive-scene -p rollive-setup -p rollive-capture -p rollive-output -p rollive-chat -p rollive-guest -p rollive-ext -p rollive-content -p rollive-desktop export_bindings && prettier --write apps/desktop/src/shared/bindings apps/guest-web/src/bindings"
+    "bindings": "cargo test --features rollive-scene/ts,rollive-setup/ts,rollive-capture/ts,rollive-output/ts,rollive-chat/ts,rollive-broadcast/ts,rollive-guest/ts,rollive-ext/ts,rollive-content/ts,rollive-desktop/ts -p rollive-scene -p rollive-setup -p rollive-capture -p rollive-output -p rollive-chat -p rollive-broadcast -p rollive-guest -p rollive-ext -p rollive-content -p rollive-desktop export_bindings && prettier --write apps/desktop/src/shared/bindings apps/guest-web/src/bindings"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,3 +1,4 @@
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use rollive_media::{Frame, VideoPlanes};
@@ -10,6 +11,13 @@ use rollive_setup::{ColorFormat, ColorRange, ColorSettings, ColorSpace, Downscal
 
 const BASE: (u32, u32) = (8, 8);
 const SOURCE: SourceId = SourceId(uuid::Uuid::nil());
+/// The tests share one device, and a poll on another test's thread can claim this test's
+/// mapping and run its callback only after this thread's own wait has returned.
+static DEVICE: Mutex<()> = Mutex::new(());
+
+fn exclusive() -> MutexGuard<'static, ()> {
+    DEVICE.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 fn solid(rgba: [u8; 4], size: (u32, u32)) -> Frame {
     Frame {
@@ -189,6 +197,7 @@ fn cpu_conversion_writes_every_format() {
 
 #[test]
 fn the_gpu_mix_matches_the_cpu_reference() {
+    let _device = exclusive();
     let tint = [200, 90, 30, 255];
     for format in [
         ColorFormat::Nv12,
@@ -224,6 +233,7 @@ fn the_gpu_mix_matches_the_cpu_reference() {
 
 #[test]
 fn an_output_at_canvas_size_matches_the_cpu_reference() {
+    let _device = exclusive();
     let tint = [200, 90, 30, 255];
     for format in [ColorFormat::Nv12, ColorFormat::I444, ColorFormat::Rgb] {
         let color = ColorSettings {
@@ -261,6 +271,7 @@ fn an_output_at_canvas_size_matches_the_cpu_reference() {
 
 #[test]
 fn each_frame_arrives_one_tick_later_with_its_render_time() {
+    let _device = exclusive();
     let settings = MixSettings {
         output: (4, 4),
         filter: DownscaleFilter::Bilinear,
@@ -301,6 +312,7 @@ fn each_frame_arrives_one_tick_later_with_its_render_time() {
 
 #[test]
 fn new_settings_or_a_skipped_tick_start_the_ring_over() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let mut compositor = stage([90, 90, 90, 255], &color, &[]);
     let small = MixSettings {
@@ -323,6 +335,7 @@ fn new_settings_or_a_skipped_tick_start_the_ring_over() {
 
 #[test]
 fn held_frames_grow_the_ring_then_skip_until_dropped() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let mut compositor = stage([90, 90, 90, 255], &color, &[]);
     let settings = MixSettings {
@@ -348,6 +361,7 @@ fn held_frames_grow_the_ring_then_skip_until_dropped() {
 
 #[test]
 fn mapped_frames_expose_their_planes_in_place() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let mut compositor = stage([90, 90, 90, 255], &color, &[]);
     let settings = MixSettings {
@@ -381,6 +395,7 @@ fn mapped_frames_expose_their_planes_in_place() {
 
 #[test]
 fn wide_canvases_feed_deep_and_hdr_formats() {
+    let _device = exclusive();
     let tint = [200, 90, 30, 255];
     for (format, space) in [
         (ColorFormat::P010, ColorSpace::Bt709),
@@ -433,6 +448,7 @@ fn wide_canvases_feed_deep_and_hdr_formats() {
 
 #[test]
 fn hdr_filters_run_only_on_the_wide_canvas() {
+    let _device = exclusive();
     let white = [255, 255, 255, 255];
     let tonemap = FilterKind::neutral(FilterType::HdrTonemap);
     let mut narrow = stage(
@@ -493,6 +509,7 @@ fn hdr_filters_run_only_on_the_wide_canvas() {
 
 #[test]
 fn each_output_size_gets_its_own_mix_in_the_same_tick() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let mut compositor = stage([90, 90, 90, 255], &color, &[]);
     let small = MixSettings {

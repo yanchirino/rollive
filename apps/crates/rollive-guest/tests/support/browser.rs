@@ -8,7 +8,10 @@ use str0m::net::{Protocol, Receive};
 use str0m::{Candidate, Event, Input, Output, Rtc, RtcConfig};
 
 pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
-const LIMIT: Duration = Duration::from_secs(10);
+const LIMIT: Duration = Duration::from_secs(30);
+/// One media packet per side per turn, at the real 20 ms audio cadence: writing one on every
+/// loop pass floods both peers faster than they read, starving them on slow runners.
+const TURN: Duration = Duration::from_millis(20);
 
 /// Plays the guest browser: offers audio and video, streams packets and records what returns.
 pub struct Browser {
@@ -63,8 +66,25 @@ impl Browser {
         );
     }
 
-    /// Streams `video` and `audio` packets in a loop once connected, calling `tick` every turn,
-    /// until `done` holds for the codecs received back or time runs out.
+    fn write_turn(&mut self, turn: u64, video: &[Vec<u8>], audio: &[Vec<u8>]) {
+        let index = usize::try_from(turn).unwrap();
+        let (a, v) = (self.audio, self.video);
+        if let Some(packet) = audio.get(index % audio.len().max(1)) {
+            self.write(
+                a,
+                Codec::Opus,
+                Frequency::FORTY_EIGHT_KHZ,
+                packet,
+                turn * 960,
+            );
+        }
+        if let Some(packet) = video.get(index % video.len().max(1)) {
+            self.write(v, Codec::Vp8, Frequency::NINETY_KHZ, packet, turn * 3000);
+        }
+    }
+
+    /// Streams `video` and `audio` packets once connected, calling `tick` every turn, until
+    /// `done` holds for the codecs received back or time runs out.
     pub fn pump(
         &mut self,
         video: &[Vec<u8>],
@@ -75,23 +95,14 @@ impl Browser {
         let mut received = Vec::new();
         let (mut connected, mut turn, mut buffer) = (false, 0_u64, vec![0; 2000]);
         let start = Instant::now();
+        let mut next_turn = start;
         while start.elapsed() < LIMIT && !done(&received) {
-            tick(connected);
-            if connected {
-                turn += 1;
-                let index = usize::try_from(turn).unwrap();
-                let (a, v) = (self.audio, self.video);
-                if let Some(packet) = audio.get(index % audio.len().max(1)) {
-                    self.write(
-                        a,
-                        Codec::Opus,
-                        Frequency::FORTY_EIGHT_KHZ,
-                        packet,
-                        turn * 960,
-                    );
-                }
-                if let Some(packet) = video.get(index % video.len().max(1)) {
-                    self.write(v, Codec::Vp8, Frequency::NINETY_KHZ, packet, turn * 3000);
+            if Instant::now() >= next_turn {
+                next_turn = Instant::now() + TURN;
+                tick(connected);
+                if connected {
+                    turn += 1;
+                    self.write_turn(turn, video, audio);
                 }
             }
             let deadline = match self.rtc.poll_output().unwrap() {

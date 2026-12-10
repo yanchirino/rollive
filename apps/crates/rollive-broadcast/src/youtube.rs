@@ -4,9 +4,12 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::account::Account;
+use crate::broadcast_health::BroadcastHealth;
 use crate::data::Data;
 use crate::error::BroadcastError;
+use crate::health_issue::HealthIssue;
 use crate::session::{Session, send};
+use crate::stream_health::StreamHealth;
 
 pub const API: &str = "https://www.googleapis.com/youtube/v3";
 /// Categories are listed per region; the US list is the complete one.
@@ -95,6 +98,39 @@ struct Lifecycle {
 struct LifecycleStatus {
     #[serde(rename = "lifeCycleStatus")]
     stage: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Watched {
+    #[serde(default)]
+    statistics: Statistics,
+    #[serde(rename = "contentDetails")]
+    details: Bound,
+}
+
+/// YouTube sends counts as decimal strings.
+#[derive(Debug, Default, Deserialize)]
+struct Statistics {
+    #[serde(rename = "concurrentViewers")]
+    viewers: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Monitored {
+    status: MonitoredStatus,
+}
+
+#[derive(Debug, Deserialize)]
+struct MonitoredStatus {
+    #[serde(rename = "healthStatus")]
+    health: Health,
+}
+
+#[derive(Debug, Deserialize)]
+struct Health {
+    status: StreamHealth,
+    #[serde(rename = "configurationIssues", default)]
+    issues: Vec<HealthIssue>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -207,6 +243,29 @@ pub(crate) fn go_live(session: &Session, broadcast: &str) -> Result<(), Broadcas
         let _ = transition(session, broadcast, TESTING);
     }
     live
+}
+
+pub(crate) fn health(
+    session: &Session,
+    broadcast: &str,
+) -> Result<BroadcastHealth, BroadcastError> {
+    let watched = session
+        .get::<Data<Watched>>(
+            "/liveBroadcasts",
+            &[("part", "statistics,contentDetails"), ("id", broadcast)],
+        )?
+        .first("broadcast")?;
+    let monitored = session
+        .get::<Data<Monitored>>(
+            "/liveStreams",
+            &[("part", "status"), ("id", &watched.details.stream)],
+        )?
+        .first("live stream")?;
+    Ok(BroadcastHealth {
+        viewers: watched.statistics.viewers.and_then(|v| v.parse().ok()),
+        health: monitored.status.health.status,
+        issues: monitored.status.health.issues,
+    })
 }
 
 /// Like going live, testing is refused until YouTube sees the stream, so callers retry.

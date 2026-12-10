@@ -9,6 +9,7 @@ import type { ApplySceneCommandArgs } from './ApplySceneCommandArgs';
 import type { AudioDeviceChannelsArgs } from './AudioDeviceChannelsArgs';
 import type { AudioDeviceInfo } from './AudioDeviceInfo';
 import type { BanChatUserArgs } from './BanChatUserArgs';
+import type { BroadcastHealth } from './BroadcastHealth';
 import type { BrowserInteractArgs } from './BrowserInteractArgs';
 import type { BrowserRefreshArgs } from './BrowserRefreshArgs';
 import type { CameraFormats } from './CameraFormats';
@@ -129,6 +130,7 @@ export type OperationMap = {
   search_categories: { args: SearchCategoriesArgs; result: Array<PlatformCategory> };
   apply_broadcast: { args: NoArgs; result: Array<Platform> };
   go_live_broadcast: { args: NoArgs; result: null };
+  youtube_health: { args: NoArgs; result: BroadcastHealth | null };
   set_push: { args: SetPushArgs; result: null };
   nvidia_audio_available: { args: NoArgs; result: boolean };
   browser_available: { args: NoArgs; result: boolean };

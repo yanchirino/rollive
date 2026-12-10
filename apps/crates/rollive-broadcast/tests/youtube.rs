@@ -1,6 +1,6 @@
 mod support;
 
-use rollive_broadcast::{Api, BroadcastError};
+use rollive_broadcast::{Api, BroadcastError, StreamHealth};
 use rollive_setup::{Platform, Privacy, Projection, RegionRule, YoutubeLatency, YoutubeOptions};
 use support::{OK, http_server};
 
@@ -187,6 +187,42 @@ fn a_preview_moves_the_broadcast_to_testing_once() {
     assert_eq!(seen.len(), 3);
     assert!(matches!(
         Api::at(Platform::Kick, &base, "", "tok").preview("b1"),
+        Err(BroadcastError::Unsupported)
+    ));
+}
+
+#[test]
+fn health_reads_viewers_and_the_bound_stream() {
+    let broadcast = r#"{"items":[{"statistics":{"concurrentViewers":"128"},
+        "contentDetails":{"boundStreamId":"s1"}}]}"#;
+    let stream = r#"{"items":[{"status":{"healthStatus":{"status":"bad",
+        "configurationIssues":[{"type":"bitrateLow","severity":"warning",
+        "reason":"Bitrate bajo","description":"Sube el bitrate"}]}}}]}"#;
+    let hidden = r#"{"items":[{"contentDetails":{"boundStreamId":"s1"}}]}"#;
+    let quiet = r#"{"items":[{"status":{"healthStatus":{"status":"noData"}}}]}"#;
+    let (base, server) = http_server(vec![
+        (OK, broadcast),
+        (OK, stream),
+        (OK, hidden),
+        (OK, quiet),
+    ]);
+    let api = Api::at(Platform::Youtube, &base, "", "tok");
+    let health = api.health("b1").unwrap();
+    assert_eq!(health.viewers, Some(128));
+    assert_eq!(health.health, StreamHealth::Bad);
+    assert_eq!(health.issues[0].reason, "Bitrate bajo");
+    let health = api.health("b1").unwrap();
+    assert_eq!(health.viewers, None);
+    assert_eq!(health.health, StreamHealth::NoData);
+    assert_eq!(health.issues.len(), 0);
+    let seen = server.join().unwrap();
+    assert_eq!(
+        seen[0].0,
+        "GET /liveBroadcasts?part=statistics%2CcontentDetails&id=b1"
+    );
+    assert_eq!(seen[1].0, "GET /liveStreams?part=status&id=s1");
+    assert!(matches!(
+        Api::at(Platform::Twitch, &base, "", "tok").health("b1"),
         Err(BroadcastError::Unsupported)
     ));
 }

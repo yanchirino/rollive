@@ -128,6 +128,7 @@ export type OperationMap = {
   disconnect_account: { args: DisconnectAccountArgs; result: AppPrefs };
   search_categories: { args: SearchCategoriesArgs; result: Array<PlatformCategory> };
   apply_broadcast: { args: NoArgs; result: Array<Platform> };
+  go_live_broadcast: { args: NoArgs; result: null };
   set_push: { args: SetPushArgs; result: null };
   nvidia_audio_available: { args: NoArgs; result: boolean };
   browser_available: { args: NoArgs; result: boolean };

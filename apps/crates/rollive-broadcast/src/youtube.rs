@@ -12,6 +12,8 @@ pub const API: &str = "https://www.googleapis.com/youtube/v3";
 /// Categories are listed per region; the US list is the complete one.
 const REGION: &str = "US";
 const LIVE: &str = "live";
+const TESTING: &str = "testing";
+const MS_PER_SECOND: u32 = 1000;
 const CATEGORY: &str = "categoryId";
 /// Snippet fields an update must resend: YouTube clears the description when it is left out and
 /// refuses a snippet without its start time.
@@ -202,9 +204,19 @@ pub(crate) fn go_live(session: &Session, broadcast: &str) -> Result<(), Broadcas
     }
     let live = transition(session, broadcast, LIVE);
     if live.is_err() {
-        let _ = transition(session, broadcast, "testing");
+        let _ = transition(session, broadcast, TESTING);
     }
     live
+}
+
+/// Like going live, testing is refused until YouTube sees the stream, so callers retry.
+pub(crate) fn preview(session: &Session, broadcast: &str) -> Result<(), BroadcastError> {
+    let current: Data<Lifecycle> =
+        session.get("/liveBroadcasts", &[("part", "status"), ("id", broadcast)])?;
+    if [TESTING, LIVE].contains(&current.first("broadcast")?.status.stage.as_str()) {
+        return Ok(());
+    }
+    transition(session, broadcast, TESTING)
 }
 
 fn transition(session: &Session, broadcast: &str, status: &str) -> Result<(), BroadcastError> {
@@ -242,15 +254,19 @@ fn pending(session: &Session, stream: &str) -> Result<Option<String>, BroadcastE
 /// refuses the whole request without it.
 fn content_details(options: &YoutubeOptions) -> serde_json::Value {
     let mut details = json!({
-        "enableAutoStart": true,
+        "enableAutoStart": !options.preview,
         "enableAutoStop": true,
         "latencyPreference": options.latency,
         "enableDvr": options.dvr,
         "enableEmbed": options.embed,
         "recordFromStart": options.record_from_start,
         "projection": options.projection,
-        "monitorStream": { "enableMonitorStream": false },
+        "monitorStream": { "enableMonitorStream": options.preview },
     });
+    if options.preview {
+        details["monitorStream"]["broadcastStreamDelayMs"] =
+            (options.delay_seconds * MS_PER_SECOND).into();
+    }
     if !options.regions.is_empty() {
         details["availabilityConfig"] = match options.region_rule {
             RegionRule::Blocked => {

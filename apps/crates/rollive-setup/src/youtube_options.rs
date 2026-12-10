@@ -8,6 +8,10 @@ use crate::youtube_latency::YoutubeLatency;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each flag is an independent YouTube setting"
+)]
 pub struct YoutubeOptions {
     pub latency: YoutubeLatency,
     pub dvr: bool,
@@ -17,6 +21,10 @@ pub struct YoutubeOptions {
     pub region_rule: RegionRule,
     /// ISO 3166-1 alpha-2 codes; empty leaves every region free.
     pub regions: Vec<String>,
+    /// Holds the broadcast in testing so it can be checked before going public.
+    pub preview: bool,
+    /// Only applies to previews; YouTube refuses a nonzero delay with low latencies.
+    pub delay_seconds: u32,
 }
 
 impl Default for YoutubeOptions {
@@ -29,6 +37,8 @@ impl Default for YoutubeOptions {
             projection: Projection::default(),
             region_rule: RegionRule::default(),
             regions: Vec::new(),
+            preview: false,
+            delay_seconds: 0,
         }
     }
 }

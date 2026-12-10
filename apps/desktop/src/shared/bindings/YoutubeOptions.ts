@@ -17,4 +17,12 @@ export type YoutubeOptions = {
    * ISO 3166-1 alpha-2 codes; empty leaves every region free.
    */
   regions: Array<string>;
+  /**
+   * Holds the broadcast in testing so it can be checked before going public.
+   */
+  preview: boolean;
+  /**
+   * Only applies to previews; YouTube refuses a nonzero delay with low latencies.
+   */
+  delaySeconds: number;
 };

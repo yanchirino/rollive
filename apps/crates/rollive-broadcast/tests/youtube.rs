@@ -122,6 +122,8 @@ fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
         latency: YoutubeLatency::UltraLow,
         projection: Projection::Spherical,
         regions: vec!["ES".into()],
+        preview: true,
+        delay_seconds: 30,
         ..YoutubeOptions::default()
     };
     let id = api.start("Hola", None, Privacy::Public, &options).unwrap();
@@ -134,6 +136,9 @@ fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
     assert!(seen[2].1.contains(r#""latencyPreference":"ultraLow""#));
     assert!(seen[2].1.contains(r#""projection":"360""#));
     assert!(seen[2].1.contains(r#""excludedRegionCodes":["ES"]"#));
+    assert!(seen[2].1.contains(r#""enableAutoStart":false"#));
+    assert!(seen[2].1.contains(r#""broadcastStreamDelayMs":30000"#));
+    assert!(seen[2].1.contains(r#""enableMonitorStream":true"#));
     assert!(seen[2].1.contains(r#""privacyStatus":"public""#));
     assert!(seen[4].1.contains(r#""title":"Hola""#));
 }
@@ -162,6 +167,26 @@ fn a_refused_go_live_moves_the_broadcast_to_testing() {
     assert_eq!(seen.len(), 6);
     assert!(matches!(
         Api::at(Platform::Twitch, &base, "", "tok").go_live("b1"),
+        Err(BroadcastError::Unsupported)
+    ));
+}
+
+#[test]
+fn a_preview_moves_the_broadcast_to_testing_once() {
+    let ready = r#"{"items":[{"status":{"lifeCycleStatus":"ready"}}]}"#;
+    let testing = r#"{"items":[{"status":{"lifeCycleStatus":"testing"}}]}"#;
+    let (base, server) = http_server(vec![(OK, ready), (OK, "{}"), (OK, testing)]);
+    let api = Api::at(Platform::Youtube, &base, "", "tok");
+    api.preview("b1").unwrap();
+    api.preview("b1").unwrap();
+    let seen = server.join().unwrap();
+    assert_eq!(
+        seen[1].0,
+        "POST /liveBroadcasts/transition?part=status&broadcastStatus=testing&id=b1"
+    );
+    assert_eq!(seen.len(), 3);
+    assert!(matches!(
+        Api::at(Platform::Kick, &base, "", "tok").preview("b1"),
         Err(BroadcastError::Unsupported)
     ));
 }

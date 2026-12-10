@@ -26,6 +26,7 @@ pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<crate::accounts::operations::DisconnectAccount>(),
     Entry::of::<crate::accounts::operations::SearchCategories>(),
     Entry::of::<crate::accounts::operations::ApplyBroadcast>(),
+    Entry::of::<crate::accounts::operations::GoLiveBroadcast>(),
     Entry::of::<crate::audio::operations::SetPush>(),
     Entry::of::<crate::audio::operations::NvidiaAudioAvailable>(),
     Entry::of::<crate::browser::operations::BrowserAvailable>(),

@@ -80,6 +80,14 @@ impl Api {
         youtube::go_live(&self.session, broadcast)
     }
 
+    /// Moves a YouTube broadcast to testing; see `youtube::preview` for why callers retry.
+    pub fn preview(&self, broadcast: &str) -> Result<(), BroadcastError> {
+        if self.platform != Platform::Youtube {
+            return Err(BroadcastError::Unsupported);
+        }
+        youtube::preview(&self.session, broadcast)
+    }
+
     pub fn update(
         &self,
         broadcast: Option<&str>,

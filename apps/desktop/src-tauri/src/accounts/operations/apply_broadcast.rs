@@ -56,7 +56,7 @@ fn perform(app: AppHandle) -> Vec<Platform> {
         });
         match result {
             Ok(Some(id)) => {
-                go_live(id.clone());
+                go_live(id.clone(), info.youtube.preview);
                 *youtube = Some(id);
             }
             Ok(None) => {}
@@ -69,12 +69,20 @@ fn perform(app: AppHandle) -> Vec<Platform> {
     failed
 }
 
-/// YouTube only takes a broadcast live once it sees the stream, which can take a few seconds
-/// after binding; the attempts run apart so applying the title does not wait for them.
-fn go_live(broadcast: String) {
+/// YouTube only takes a broadcast live, or to testing for a preview, once it sees the stream,
+/// which can take a few seconds after binding; the attempts run apart so applying the title
+/// does not wait for them.
+fn go_live(broadcast: String, preview: bool) {
     thread::spawn(move || {
         for _ in 0..GO_LIVE_ATTEMPTS {
-            if with_api(Platform::Youtube, |api| api.go_live(&broadcast)).is_ok() {
+            let moved = with_api(Platform::Youtube, |api| {
+                if preview {
+                    api.preview(&broadcast)
+                } else {
+                    api.go_live(&broadcast)
+                }
+            });
+            if moved.is_ok() {
                 return;
             }
             thread::sleep(GO_LIVE_RETRY);

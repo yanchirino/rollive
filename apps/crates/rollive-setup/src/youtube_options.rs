@@ -1,0 +1,34 @@
+use serde::{Deserialize, Serialize};
+
+use crate::projection::Projection;
+use crate::region_rule::RegionRule;
+use crate::youtube_latency::YoutubeLatency;
+
+/// How YouTube runs the broadcasts of a setup; fixed when the broadcast is created.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase", default)]
+pub struct YoutubeOptions {
+    pub latency: YoutubeLatency,
+    pub dvr: bool,
+    pub embed: bool,
+    pub record_from_start: bool,
+    pub projection: Projection,
+    pub region_rule: RegionRule,
+    /// ISO 3166-1 alpha-2 codes; empty leaves every region free.
+    pub regions: Vec<String>,
+}
+
+impl Default for YoutubeOptions {
+    fn default() -> Self {
+        Self {
+            latency: YoutubeLatency::default(),
+            dvr: true,
+            embed: true,
+            record_from_start: true,
+            projection: Projection::default(),
+            region_rule: RegionRule::default(),
+            regions: Vec::new(),
+        }
+    }
+}

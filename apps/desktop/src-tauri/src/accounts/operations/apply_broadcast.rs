@@ -52,7 +52,7 @@ fn perform(app: AppHandle) -> Vec<Platform> {
             Some(id) if platform == Platform::Youtube => {
                 api.update(Some(id), &info.title, category).map(|()| None)
             }
-            _ => api.start(&info.title, category, info.privacy),
+            _ => api.start(&info.title, category, info.privacy, &info.youtube),
         });
         match result {
             Ok(Some(id)) => {

@@ -1,7 +1,7 @@
 mod support;
 
 use rollive_broadcast::{Api, BroadcastError};
-use rollive_setup::{Platform, PlatformCategory, Privacy};
+use rollive_setup::{Platform, PlatformCategory, Privacy, YoutubeOptions};
 use support::{OK, http_server};
 
 const USER: &str = r#"{"data":[{"id":"7","login":"janedoe","display_name":"Jane Doe"}]}"#;
@@ -44,7 +44,13 @@ fn categories_and_update() {
         }]
     );
     assert_eq!(
-        api.start("Hola", Some("509658"), Privacy::Public).unwrap(),
+        api.start(
+            "Hola",
+            Some("509658"),
+            Privacy::Public,
+            &YoutubeOptions::default()
+        )
+        .unwrap(),
         None
     );
     let seen = server.join().unwrap();

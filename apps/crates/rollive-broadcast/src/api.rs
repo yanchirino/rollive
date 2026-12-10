@@ -1,4 +1,4 @@
-use rollive_setup::{Platform, PlatformCategory, Privacy};
+use rollive_setup::{Platform, PlatformCategory, Privacy, YoutubeOptions};
 
 use crate::account::Account;
 use crate::error::BroadcastError;
@@ -64,9 +64,10 @@ impl Api {
         title: &str,
         category: Option<&str>,
         privacy: Privacy,
+        options: &YoutubeOptions,
     ) -> Result<Option<String>, BroadcastError> {
         if self.platform == Platform::Youtube {
-            return youtube::start(&self.session, title, category, privacy).map(Some);
+            return youtube::start(&self.session, title, category, privacy, options).map(Some);
         }
         self.update(None, title, category).map(|()| None)
     }

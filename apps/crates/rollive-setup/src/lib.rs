@@ -28,6 +28,7 @@ mod platform;
 mod platform_category;
 mod prefs_store;
 mod privacy;
+mod projection;
 mod projector;
 mod projector_kind;
 mod projector_placement;
@@ -36,6 +37,7 @@ mod push_to_talk;
 mod quick_transition;
 mod quick_transition_id;
 mod recording;
+mod region_rule;
 mod remote_settings;
 mod room_settings;
 mod setup;
@@ -54,6 +56,8 @@ mod video;
 mod virtual_camera_output;
 mod window_geometry;
 mod write_atomic;
+mod youtube_latency;
+mod youtube_options;
 
 pub use accessibility::Accessibility;
 pub use adopt_destinations::adopt_destinations;
@@ -92,6 +96,7 @@ pub use platform::Platform;
 pub use platform_category::PlatformCategory;
 pub use prefs_store::PrefsStore;
 pub use privacy::Privacy;
+pub use projection::Projection;
 pub use projector::Projector;
 pub use projector_kind::ProjectorKind;
 pub use projector_placement::ProjectorPlacement;
@@ -103,6 +108,7 @@ pub use recording::{
     DEFAULT_FILENAME_FORMAT, RecordingContainer, RecordingQuality, RecordingSettings,
     ReplaySettings,
 };
+pub use region_rule::RegionRule;
 pub use remote_settings::RemoteSettings;
 pub use rollive_scene::{Monitoring, TransitionKind};
 pub use room_settings::RoomSettings;
@@ -122,3 +128,5 @@ pub use update_prefs::UpdatePrefs;
 pub use video::{COMMON_FRAME_RATES, DownscaleFilter, FrameRate, VideoSettings};
 pub use virtual_camera_output::VirtualCameraOutput;
 pub use window_geometry::WindowGeometry;
+pub use youtube_latency::YoutubeLatency;
+pub use youtube_options::YoutubeOptions;

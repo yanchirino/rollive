@@ -1,7 +1,7 @@
 mod support;
 
 use rollive_broadcast::{Api, BroadcastError};
-use rollive_setup::{Platform, Privacy};
+use rollive_setup::{Platform, Privacy, Projection, RegionRule, YoutubeLatency, YoutubeOptions};
 use support::{OK, http_server};
 
 const STREAMS: &str = r#"{"items":[
@@ -61,8 +61,13 @@ fn start_creates_and_binds_a_broadcast_then_updates_it() {
         (OK, "{}"),
     ]);
     let api = Api::at(Platform::Youtube, &base, "", "tok");
+    let options = YoutubeOptions {
+        region_rule: RegionRule::Allowed,
+        regions: vec!["MX".into()],
+        ..YoutubeOptions::default()
+    };
     assert_eq!(
-        api.start("Hola", Some("22"), Privacy::Private)
+        api.start("Hola", Some("22"), Privacy::Private, &options)
             .unwrap()
             .as_deref(),
         Some("b1")
@@ -76,6 +81,12 @@ fn start_creates_and_binds_a_broadcast_then_updates_it() {
     assert!(seen[1].0.contains("broadcastStatus=upcoming"));
     assert!(seen[2].1.contains(r#""enableAutoStart":true"#));
     assert!(seen[2].1.contains(r#""latencyPreference":"low""#));
+    assert!(seen[2].1.contains(r#""enableDvr":true"#));
+    assert!(
+        seen[2]
+            .1
+            .contains(r#""regionIntervals":[{"regionCode":"MX"}]"#)
+    );
     assert!(seen[2].1.contains(r#""privacyStatus":"private""#));
     assert_eq!(
         seen[3].0,
@@ -107,10 +118,22 @@ fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
         (OK, "{}"),
     ]);
     let api = Api::at(Platform::Youtube, &base, "", "tok");
-    let id = api.start("Hola", None, Privacy::Public).unwrap();
+    let options = YoutubeOptions {
+        latency: YoutubeLatency::UltraLow,
+        projection: Projection::Spherical,
+        regions: vec!["ES".into()],
+        ..YoutubeOptions::default()
+    };
+    let id = api.start("Hola", None, Privacy::Public, &options).unwrap();
     assert_eq!(id.as_deref(), Some("studio"));
     let seen = server.join().unwrap();
-    assert_eq!(seen[2].0, "PUT /liveBroadcasts?part=status");
+    assert_eq!(
+        seen[2].0,
+        "PUT /liveBroadcasts?part=status%2CcontentDetails"
+    );
+    assert!(seen[2].1.contains(r#""latencyPreference":"ultraLow""#));
+    assert!(seen[2].1.contains(r#""projection":"360""#));
+    assert!(seen[2].1.contains(r#""excludedRegionCodes":["ES"]"#));
     assert!(seen[2].1.contains(r#""privacyStatus":"public""#));
     assert!(seen[4].1.contains(r#""title":"Hola""#));
 }

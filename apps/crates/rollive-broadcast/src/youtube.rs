@@ -1,5 +1,5 @@
 use reqwest::Method;
-use rollive_setup::Privacy;
+use rollive_setup::{Privacy, RegionRule, YoutubeOptions};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -11,8 +11,6 @@ use crate::session::{Session, send};
 pub const API: &str = "https://www.googleapis.com/youtube/v3";
 /// Categories are listed per region; the US list is the complete one.
 const REGION: &str = "US";
-/// `ultraLow` would cap resolution below 1440p and drop captions.
-const LATENCY: &str = "low";
 const LIVE: &str = "live";
 const CATEGORY: &str = "categoryId";
 /// Snippet fields an update must resend: YouTube clears the description when it is left out and
@@ -152,14 +150,19 @@ pub(crate) fn start(
     title: &str,
     category: Option<&str>,
     privacy: Privacy,
+    options: &YoutubeOptions,
 ) -> Result<String, BroadcastError> {
     let stream = stream(session)?;
     if let Some(id) = pending(session, &stream.id)? {
         send(
             session
                 .request(Method::PUT, "/liveBroadcasts")
-                .query(&[("part", "status")])
-                .json(&json!({ "id": id, "status": status(privacy) })),
+                .query(&[("part", "status,contentDetails")])
+                .json(&json!({
+                    "id": id,
+                    "status": status(privacy),
+                    "contentDetails": content_details(options),
+                })),
         )?;
         update(session, &id, title, category)?;
         return Ok(id);
@@ -171,12 +174,7 @@ pub(crate) fn start(
             .json(&json!({
                 "snippet": snippet(title, category, json!({ "scheduledStartTime": now() })),
                 "status": status(privacy),
-                "contentDetails": {
-                    "enableAutoStart": true,
-                    "enableAutoStop": true,
-                    "latencyPreference": LATENCY,
-                    "monitorStream": { "enableMonitorStream": false },
-                },
+                "contentDetails": content_details(options),
             })),
     )?
     .json()?;
@@ -238,6 +236,37 @@ fn pending(session: &Session, stream: &str) -> Result<Option<String>, BroadcastE
         .into_iter()
         .find(|b| b.details.stream == stream)
         .map(|b| b.id))
+}
+
+/// Region limits are only sent when set: they need geo-restriction eligibility, and YouTube
+/// refuses the whole request without it.
+fn content_details(options: &YoutubeOptions) -> serde_json::Value {
+    let mut details = json!({
+        "enableAutoStart": true,
+        "enableAutoStop": true,
+        "latencyPreference": options.latency,
+        "enableDvr": options.dvr,
+        "enableEmbed": options.embed,
+        "recordFromStart": options.record_from_start,
+        "projection": options.projection,
+        "monitorStream": { "enableMonitorStream": false },
+    });
+    if !options.regions.is_empty() {
+        details["availabilityConfig"] = match options.region_rule {
+            RegionRule::Blocked => {
+                json!({ "globalConfig": { "excludedRegionCodes": options.regions } })
+            }
+            RegionRule::Allowed => {
+                let intervals: Vec<_> = options
+                    .regions
+                    .iter()
+                    .map(|code| json!({ "regionCode": code }))
+                    .collect();
+                json!({ "regionsConfig": { "regionIntervals": intervals } })
+            }
+        };
+    }
+    details
 }
 
 fn status(privacy: Privacy) -> serde_json::Value {

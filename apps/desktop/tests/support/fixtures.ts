@@ -86,7 +86,20 @@ export function setup(name: string, kind: SetupKind = 'stream'): Setup {
       dynamicBitrate: false,
     },
     destinations: [],
-    broadcast: { title: '', categories: [], privacy: 'private' },
+    broadcast: {
+      title: '',
+      categories: [],
+      privacy: 'private',
+      youtube: {
+        latency: 'low',
+        dvr: true,
+        embed: true,
+        recordFromStart: true,
+        projection: 'rectangular',
+        regionRule: 'blocked',
+        regions: [],
+      },
+    },
     guests: guestSettings(),
     transitions: {
       list: [

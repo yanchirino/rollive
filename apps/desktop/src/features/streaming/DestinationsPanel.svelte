@@ -220,9 +220,11 @@
     {/each}
   </ul>
   {#if streaming.active}
-    {#if editable}<Button variant="primary" onclick={applyBroadcast}>
-        {t('dest.applyLive')}
-      </Button>{/if}
+    {#if editable}
+      <div class="apply">
+        <Button variant="primary" onclick={applyBroadcast}>{t('dest.applyLive')}</Button>
+      </div>
+    {/if}
   {:else}
     <div>
       <Button variant="ghost" onclick={() => openSettings(SettingsSection.Accounts)}>
@@ -238,6 +240,17 @@
     flex-direction: column;
     gap: var(--space-md);
     padding: var(--space-lg);
+  }
+
+  /* The panel scrolls, so applying stays reachable below a long destination list. */
+  .apply {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    bottom: 0;
+    margin-bottom: calc(var(--space-lg) * -1);
+    padding: var(--space-md) 0 var(--space-lg);
+    background: var(--color-bg-surface);
   }
 
   .list {

@@ -762,6 +762,8 @@ export const en: Dictionary = {
   'settings.accept': 'OK',
   'settings.accounts': 'Accounts & destinations',
   'stream.stop': 'Stop streaming',
+  'stream.starting': 'Connecting…',
+  'stream.stopping': 'Stopping…',
   'stream.badge': 'LIVE {time}',
   'link.connecting': 'Connecting',
   'link.live': 'Sending',

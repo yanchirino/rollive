@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Radio } from '@lucide/svelte';
+  import { LoaderCircle, Radio } from '@lucide/svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
@@ -10,7 +10,7 @@
   import { setups } from '../setups/setupStore.svelte';
   import { View } from '../studio/View';
   import { openView } from '../studio/studioStore.svelte';
-  import { startStreaming, stopStreaming, streaming } from './streamingStore.svelte';
+  import { startStreaming, stopStreaming, streaming, switching } from './streamingStore.svelte';
   import { streamed } from './streamed';
 
   const hasTargets = $derived(
@@ -25,15 +25,28 @@
 
 {#if streaming.active}
   <Tooltip text={t('stream.stop')}>
-    <button class="live" aria-label={t('stream.stop')} onclick={stopStreaming}>
-      <Icon icon={Radio} size={14} />{t('stream.badge', {
-        time: elapsed(streaming.startedAt ?? now(), now()),
-      })}
+    <button
+      class="live"
+      aria-label={t('stream.stop')}
+      disabled={switching.busy}
+      onclick={stopStreaming}
+    >
+      {#if switching.busy}
+        <span class="spin"><Icon icon={LoaderCircle} size={14} /></span>{t('stream.stopping')}
+      {:else}
+        <Icon icon={Radio} size={14} />{t('stream.badge', {
+          time: elapsed(streaming.startedAt ?? now(), now()),
+        })}
+      {/if}
     </button>
   </Tooltip>
 {:else}
-  <Button variant="primary" disabled={!setups.active} onclick={transmit}>
-    <Icon icon={Radio} />{t('header.transmit')}
+  <Button variant="primary" disabled={!setups.active || switching.busy} onclick={transmit}>
+    {#if switching.busy}
+      <span class="spin"><Icon icon={LoaderCircle} /></span>{t('stream.starting')}
+    {:else}
+      <Icon icon={Radio} />{t('header.transmit')}
+    {/if}
   </Button>
 {/if}
 
@@ -51,5 +64,15 @@
     font: var(--text-mono);
     font-weight: 600;
     cursor: pointer;
+  }
+
+  .live:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+
+  .spin {
+    display: inline-flex;
+    animation: spin 1s linear infinite;
   }
 </style>

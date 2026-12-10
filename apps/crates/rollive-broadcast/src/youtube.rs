@@ -19,6 +19,10 @@ pub const API: &str = "https://www.googleapis.com/youtube/v3";
 const REGION: &str = "US";
 const LIVE: &str = "live";
 const TESTING: &str = "testing";
+const COMPLETE: &str = "complete";
+const EMBED_REFUSED: &str = "invalidEmbedSetting";
+/// Stages from which a broadcast has been on air, including the moves into testing and live.
+const ON_AIR: [&str; 4] = ["testStarting", TESTING, "liveStarting", LIVE];
 const MS_PER_SECOND: u32 = 1000;
 const CATEGORY: &str = "categoryId";
 /// Snippet fields an update must resend: YouTube clears the description when it is left out and
@@ -84,6 +88,7 @@ struct Upcoming {
     id: String,
     #[serde(rename = "contentDetails")]
     details: Bound,
+    status: LifecycleStatus,
 }
 
 #[derive(Debug, Deserialize)]
@@ -196,29 +201,33 @@ pub(crate) fn start(
 ) -> Result<String, BroadcastError> {
     let stream = stream(session)?;
     if let Some(id) = pending(session, &stream.id)? {
-        send(
-            session
-                .request(Method::PUT, "/liveBroadcasts")
-                .query(&[("part", "status,contentDetails")])
-                .json(&json!({
-                    "id": id,
-                    "status": status(privacy),
-                    "contentDetails": content_details(options, privacy),
-                })),
-        )?;
+        embed_optional(content_details(options, privacy), |details| {
+            send(
+                session
+                    .request(Method::PUT, "/liveBroadcasts")
+                    .query(&[("part", "status,contentDetails")])
+                    .json(&json!({
+                        "id": id,
+                        "status": status(privacy),
+                        "contentDetails": details,
+                    })),
+            )
+        })?;
         write_snippet(session, &id, title, category, Some(now()))?;
         return Ok(id);
     }
-    let created: Created = send(
-        session
-            .request(Method::POST, "/liveBroadcasts")
-            .query(&[("part", "snippet,status,contentDetails")])
-            .json(&json!({
-                "snippet": snippet(title, category, json!({ "scheduledStartTime": now() })),
-                "status": status(privacy),
-                "contentDetails": content_details(options, privacy),
-            })),
-    )?
+    let created: Created = embed_optional(content_details(options, privacy), |details| {
+        send(
+            session
+                .request(Method::POST, "/liveBroadcasts")
+                .query(&[("part", "snippet,status,contentDetails")])
+                .json(&json!({
+                    "snippet": snippet(title, category, json!({ "scheduledStartTime": now() })),
+                    "status": status(privacy),
+                    "contentDetails": details,
+                })),
+        )
+    })?
     .json()?;
     send(
         session
@@ -301,6 +310,17 @@ pub(crate) fn preview(session: &Session, broadcast: &str) -> Result<(), Broadcas
     transition(session, broadcast, TESTING)
 }
 
+/// A broadcast that never started stays upcoming so the next session takes it over; one that
+/// did is closed, otherwise it keeps waiting on the stream and the next session's data revives it.
+pub(crate) fn end(session: &Session, broadcast: &str) -> Result<(), BroadcastError> {
+    let current: Data<Lifecycle> =
+        session.get("/liveBroadcasts", &[("part", "status"), ("id", broadcast)])?;
+    if ON_AIR.contains(&current.first("broadcast")?.status.stage.as_str()) {
+        transition(session, broadcast, COMPLETE)?;
+    }
+    Ok(())
+}
+
 fn transition(session: &Session, broadcast: &str, status: &str) -> Result<(), BroadcastError> {
     send(
         session
@@ -316,20 +336,29 @@ fn transition(session: &Session, broadcast: &str, status: &str) -> Result<(), Br
 
 /// Two broadcasts waiting on the same stream keep each other from auto-starting, so one that
 /// YouTube Studio or an earlier session left there is taken over instead of adding another.
+/// One left in testing was on air and can no longer change its settings, so it is closed.
 fn pending(session: &Session, stream: &str) -> Result<Option<String>, BroadcastError> {
     let upcoming: Data<Upcoming> = session.get(
         "/liveBroadcasts",
         &[
-            ("part", "id,contentDetails"),
+            ("part", "id,contentDetails,status"),
             ("broadcastStatus", "upcoming"),
             ("broadcastType", "all"),
         ],
     )?;
-    Ok(upcoming
+    let mut waiting = None;
+    for broadcast in upcoming
         .data
         .into_iter()
-        .find(|b| b.details.stream == stream)
-        .map(|b| b.id))
+        .filter(|b| b.details.stream == stream)
+    {
+        if ON_AIR.contains(&broadcast.status.stage.as_str()) {
+            let _ = transition(session, &broadcast.id, COMPLETE);
+        } else if waiting.is_none() {
+            waiting = Some(broadcast.id);
+        }
+    }
+    Ok(waiting)
 }
 
 /// Region limits are only sent when set: they need geo-restriction eligibility, and YouTube
@@ -371,6 +400,23 @@ fn content_details(options: &YoutubeOptions, privacy: Privacy) -> serde_json::Va
         };
     }
     details
+}
+
+/// Channels YouTube does not let embed live streams get the whole request refused over the embed
+/// setting, so it is sent once more without it.
+fn embed_optional<T>(
+    mut details: serde_json::Value,
+    request: impl Fn(&serde_json::Value) -> Result<T, BroadcastError>,
+) -> Result<T, BroadcastError> {
+    match request(&details) {
+        Err(BroadcastError::Refused { reason, .. }) if reason.contains(EMBED_REFUSED) => {
+            details
+                .as_object_mut()
+                .map(|fields| fields.remove("enableEmbed"));
+            request(&details)
+        }
+        result => result,
+    }
 }
 
 fn status(privacy: Privacy) -> serde_json::Value {

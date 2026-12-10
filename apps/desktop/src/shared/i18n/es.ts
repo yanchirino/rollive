@@ -761,6 +761,8 @@ export const es = {
   'settings.accept': 'Aceptar',
   'settings.accounts': 'Cuentas y destinos',
   'stream.stop': 'Detener emisión',
+  'stream.starting': 'Conectando…',
+  'stream.stopping': 'Deteniendo…',
   'stream.badge': 'EN VIVO {time}',
   'link.connecting': 'Conectando',
   'link.live': 'Enviando',

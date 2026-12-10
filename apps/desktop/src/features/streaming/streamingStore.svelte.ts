@@ -12,6 +12,9 @@ export const streaming = $state<StreamingStatus>({
   fallback: false,
 });
 
+/** Starting or stopping takes seconds while links open and platforms answer. */
+export const switching = $state({ busy: false });
+
 /** Current kbit/s per destination id, derived from consecutive status events. */
 export const bitrates = $state<Record<string, number>>({});
 let previous = { at: 0, bytes: new Map<string, number>() };
@@ -27,13 +30,23 @@ function apply(status: StreamingStatus): void {
   Object.assign(streaming, status);
 }
 
+async function switchStreaming(run: () => Promise<StreamingStatus>): Promise<void> {
+  if (switching.busy) return;
+  switching.busy = true;
+  try {
+    apply(await run());
+  } finally {
+    switching.busy = false;
+  }
+}
+
 export async function startStreaming(): Promise<void> {
-  apply(await operate('start_streaming', {}));
-  void beginBroadcast().catch(() => undefined);
+  await switchStreaming(() => operate('start_streaming', {}));
+  if (streaming.active) void beginBroadcast().catch(() => undefined);
 }
 
 export async function stopStreaming(): Promise<void> {
-  apply(await operate('stop_streaming', {}));
+  await switchStreaming(() => operate('stop_streaming', {}));
 }
 
 export function linkOf(id: string) {

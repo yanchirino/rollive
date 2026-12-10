@@ -51,3 +51,20 @@ test('starts and stops the stream', async () => {
   ]);
   expect(broadcast.failed).toEqual(['twitch']);
 });
+
+test('while connecting the button waits and ignores more clicks', async () => {
+  let finish: (status: typeof IDLE_STREAMING) => void = () => {};
+  const { calls } = fakeBackend({
+    ['start_streaming']: () => new Promise((resolve) => (finish = resolve)),
+  });
+  prefs.value = { ...DEFAULT_PREFS, destinations: [twitch] };
+  setups.active = { ...setup('A'), destinations: [twitch.id] };
+  render(TransmitButton);
+  await userEvent.click(screen.getByRole('button', { name: 'Transmitir' }));
+  const waiting = await screen.findByRole('button', { name: 'Conectando…' });
+  expect(waiting).toBeDisabled();
+  await userEvent.click(waiting);
+  expect(calls.filter((c) => c.command === 'start_streaming')).toHaveLength(1);
+  finish(IDLE_STREAMING);
+  expect(await screen.findByRole('button', { name: 'Transmitir' })).toBeEnabled();
+});

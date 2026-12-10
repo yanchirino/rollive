@@ -106,14 +106,41 @@ fn start_creates_and_binds_a_broadcast_then_updates_it() {
 }
 
 #[test]
+fn a_channel_that_may_not_embed_gets_the_broadcast_without_it() {
+    let refused = r#"{"error":{"code":400,"errors":[{"reason":"invalidEmbedSetting"}]}}"#;
+    let (base, server) = http_server(vec![
+        (OK, STREAMS),
+        (OK, r#"{"items":[]}"#),
+        (400, refused),
+        (OK, r#"{"id":"b1"}"#),
+        (OK, "{}"),
+    ]);
+    let api = Api::at(Platform::Youtube, &base, "", "tok");
+    let id = api
+        .start("Hola", None, Privacy::Unlisted, &YoutubeOptions::default())
+        .unwrap();
+    assert_eq!(id.as_deref(), Some("b1"));
+    let seen = server.join().unwrap();
+    assert!(seen[2].1.contains("enableEmbed"));
+    assert!(!seen[3].1.contains("enableEmbed"));
+    assert!(seen[4].0.starts_with("POST /liveBroadcasts/bind"));
+}
+
+#[test]
 fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
     let (base, server) = http_server(vec![
         (OK, STREAMS),
         (
             OK,
-            r#"{"items":[{"id":"other","contentDetails":{"boundStreamId":"s1"}},
-                {"id":"studio","contentDetails":{"boundStreamId":"s2"}}]}"#,
+            r#"{"items":[
+                {"id":"other","contentDetails":{"boundStreamId":"s1"},
+                    "status":{"lifeCycleStatus":"ready"}},
+                {"id":"left","contentDetails":{"boundStreamId":"s2"},
+                    "status":{"lifeCycleStatus":"testing"}},
+                {"id":"studio","contentDetails":{"boundStreamId":"s2"},
+                    "status":{"lifeCycleStatus":"ready"}}]}"#,
         ),
+        (OK, "{}"),
         (OK, "{}"),
         (OK, BROADCAST),
         (OK, "{}"),
@@ -132,19 +159,23 @@ fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
     let seen = server.join().unwrap();
     assert_eq!(
         seen[2].0,
+        "POST /liveBroadcasts/transition?part=status&broadcastStatus=complete&id=left"
+    );
+    assert_eq!(
+        seen[3].0,
         "PUT /liveBroadcasts?part=status%2CcontentDetails"
     );
-    assert!(seen[2].1.contains(r#""latencyPreference":"ultraLow""#));
-    assert!(seen[2].1.contains(r#""enableEmbed":true"#));
-    assert!(seen[2].1.contains(r#""projection":"360""#));
-    assert!(seen[2].1.contains(r#""excludedRegionCodes":["ES"]"#));
-    assert!(seen[2].1.contains(r#""enableAutoStart":false"#));
-    assert!(seen[2].1.contains(r#""broadcastStreamDelayMs":30000"#));
-    assert!(seen[2].1.contains(r#""enableMonitorStream":true"#));
-    assert!(seen[2].1.contains(r#""privacyStatus":"public""#));
-    assert!(seen[4].1.contains(r#""title":"Hola""#));
-    assert!(!seen[4].1.contains("2026-01-01T00:00:00Z"));
-    assert!(seen[4].1.contains("scheduledStartTime"));
+    assert!(seen[3].1.contains(r#""latencyPreference":"ultraLow""#));
+    assert!(seen[3].1.contains(r#""enableEmbed":true"#));
+    assert!(seen[3].1.contains(r#""projection":"360""#));
+    assert!(seen[3].1.contains(r#""excludedRegionCodes":["ES"]"#));
+    assert!(seen[3].1.contains(r#""enableAutoStart":false"#));
+    assert!(seen[3].1.contains(r#""broadcastStreamDelayMs":30000"#));
+    assert!(seen[3].1.contains(r#""enableMonitorStream":true"#));
+    assert!(seen[3].1.contains(r#""privacyStatus":"public""#));
+    assert!(seen[5].1.contains(r#""title":"Hola""#));
+    assert!(!seen[5].1.contains("2026-01-01T00:00:00Z"));
+    assert!(seen[5].1.contains("scheduledStartTime"));
 }
 
 #[test]
@@ -171,6 +202,26 @@ fn a_refused_go_live_moves_the_broadcast_to_testing() {
     assert_eq!(seen.len(), 6);
     assert!(matches!(
         Api::at(Platform::Twitch, &base, "", "tok").go_live("b1"),
+        Err(BroadcastError::Unsupported)
+    ));
+}
+
+#[test]
+fn ending_closes_only_a_broadcast_that_went_on_air() {
+    let live = r#"{"items":[{"status":{"lifeCycleStatus":"live"}}]}"#;
+    let ready = r#"{"items":[{"status":{"lifeCycleStatus":"ready"}}]}"#;
+    let (base, server) = http_server(vec![(OK, live), (OK, "{}"), (OK, ready)]);
+    let api = Api::at(Platform::Youtube, &base, "", "tok");
+    api.end("b1").unwrap();
+    api.end("b2").unwrap();
+    let seen = server.join().unwrap();
+    assert_eq!(
+        seen[1].0,
+        "POST /liveBroadcasts/transition?part=status&broadcastStatus=complete&id=b1"
+    );
+    assert_eq!(seen.len(), 3);
+    assert!(matches!(
+        Api::at(Platform::Twitch, &base, "", "tok").end("b1"),
         Err(BroadcastError::Unsupported)
     ));
 }

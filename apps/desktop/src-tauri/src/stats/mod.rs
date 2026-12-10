@@ -1,8 +1,9 @@
-pub mod commands;
 mod disk_estimate;
 mod disk_free_cache;
+pub mod operations;
 mod probe;
 mod stats_sources;
+pub mod support;
 mod system_stats;
 
 pub use disk_estimate::{estimate_kbps, seconds_left};

@@ -5,7 +5,6 @@ import SourcesPanel from '$src/features/sources/SourcesPanel.svelte';
 import { select, selection } from '$src/features/transform/selection.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import type { Setup } from '$src/shared/bindings/Setup';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -33,7 +32,7 @@ function grouped(): Setup {
 
 function mount(current = grouped()) {
   setups.active = current;
-  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const backend = fakeBackend({ ['apply_scene_command']: () => current });
   render(ContextMenu);
   render(SourcesPanel, {
     scene: at(current.scenes.scenes, 0),

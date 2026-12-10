@@ -5,7 +5,7 @@ use crate::clamp_to::clamp_to;
 use crate::page_permission::PagePermission;
 
 /// A web page rendered off screen with a transparent background at `width`×`height`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 #[allow(

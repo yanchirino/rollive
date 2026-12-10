@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { LayoutGrid, Maximize, X } from '@lucide/svelte';
@@ -9,8 +10,6 @@
   import { PERCENT } from '$src/shared/units/units';
   import { openContextMenu } from '$src/shared/ui/contextMenuStore.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import type { MultiviewCell } from '$src/shared/bindings/MultiviewCell';
   import type { Scene } from '$src/shared/bindings/Scene';
   import type { Setup } from '$src/shared/bindings/Setup';
@@ -66,7 +65,7 @@
   $effect(() => {
     const layout = options.layout;
     let current = true;
-    void call(Command.MultiviewLayoutCells, { layout }).then((next) => {
+    void operate('multiview_layout_cells', { layout }).then((next) => {
       if (current) cells = next;
     });
     return () => {

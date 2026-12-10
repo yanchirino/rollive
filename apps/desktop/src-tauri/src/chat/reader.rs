@@ -4,6 +4,7 @@ use std::sync::mpsc::Sender;
 use std::thread;
 use std::time::Duration;
 
+use rollive_broadcast::BroadcastError;
 use rollive_chat::kick::KickChat;
 use rollive_chat::twitch::TwitchChat;
 use rollive_chat::youtube::YoutubeChat;
@@ -26,6 +27,7 @@ impl Reader {
         endpoints: Endpoints,
         target: ChatTarget,
         token_of: impl Fn(Platform) -> String + Send + 'static,
+        renew: impl Fn(Platform) -> Option<String> + Send + 'static,
         sender: Sender<ChatUpdate>,
     ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
@@ -33,13 +35,14 @@ impl Reader {
         thread::spawn(move || {
             while !stopped.load(Ordering::Relaxed) {
                 let session = Session {
+                    platform: target.platform,
                     sender: &sender,
                     stop: &stopped,
                 };
                 let ended = match target.platform {
                     Platform::Twitch => session.twitch(&endpoints, &target.channel),
                     Platform::Kick => session.kick(&endpoints, &target.channel),
-                    Platform::Youtube => session.youtube(&endpoints, &token_of(Platform::Youtube)),
+                    Platform::Youtube => session.youtube(&endpoints, &token_of, &renew),
                     Platform::Custom => return,
                 };
                 if ended {
@@ -60,13 +63,14 @@ impl Drop for Reader {
 
 /// One connection attempt; each method returns `true` when the reader should stop for good.
 struct Session<'a> {
+    platform: Platform,
     sender: &'a Sender<ChatUpdate>,
     stop: &'a AtomicBool,
 }
 
 impl Session<'_> {
     fn forward(&self, batch: Result<Vec<ChatUpdate>, ChatError>) -> Option<bool> {
-        let batch = batch.ok()?;
+        let batch = self.connected(batch)?;
         // Checked before sending: the channel outlives this reader once it is unfollowed.
         if self.stop.load(Ordering::Relaxed) {
             return Some(true);
@@ -74,8 +78,23 @@ impl Session<'_> {
         Some(batch.into_iter().any(|u| self.sender.send(u).is_err()))
     }
 
+    fn connected<T>(&self, result: Result<T, ChatError>) -> Option<T> {
+        result
+            .inspect_err(|error| {
+                // The normal state until the platform marks the broadcast live.
+                if matches!(error, ChatError::NoLiveChat) {
+                    tracing::debug!(platform = ?self.platform, %error);
+                } else {
+                    tracing::warn!(platform = ?self.platform, %error, "chat unavailable");
+                }
+            })
+            .ok()
+    }
+
     fn twitch(&self, endpoints: &Endpoints, channel: &str) -> bool {
-        let Ok(mut chat) = TwitchChat::connect(&endpoints.twitch_irc, channel, None) else {
+        let Some(mut chat) =
+            self.connected(TwitchChat::connect(&endpoints.twitch_irc, channel, None))
+        else {
             return false;
         };
         self.pump(|| chat.read())
@@ -83,17 +102,31 @@ impl Session<'_> {
 
     fn kick(&self, endpoints: &Endpoints, slug: &str) -> bool {
         let connected = KickChat::connect(&endpoints.kick_pusher, &endpoints.kick_site, slug);
-        let Ok(mut chat) = connected else {
+        let Some(mut chat) = self.connected(connected) else {
             return false;
         };
         self.pump(|| chat.read())
     }
 
-    fn youtube(&self, endpoints: &Endpoints, token: &str) -> bool {
+    fn youtube(
+        &self,
+        endpoints: &Endpoints,
+        token_of: &impl Fn(Platform) -> String,
+        renew: &impl Fn(Platform) -> Option<String>,
+    ) -> bool {
+        let token = token_of(Platform::Youtube);
         if token.is_empty() {
+            tracing::debug!(platform = ?self.platform, "no account connected");
             return false;
         }
-        let Ok(mut chat) = YoutubeChat::connect(&endpoints.youtube, token) else {
+        let connected = match YoutubeChat::connect(&endpoints.youtube, &token) {
+            Err(ChatError::Api(BroadcastError::Unauthorized)) => match renew(Platform::Youtube) {
+                Some(token) => YoutubeChat::connect(&endpoints.youtube, &token),
+                None => Err(ChatError::Api(BroadcastError::Unauthorized)),
+            },
+            other => other,
+        };
+        let Some(mut chat) = self.connected(connected) else {
             return false;
         };
         loop {

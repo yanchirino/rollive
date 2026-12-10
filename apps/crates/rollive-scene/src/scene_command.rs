@@ -21,7 +21,7 @@ use crate::source_size::SourceSize;
 use crate::transform::Transform;
 
 /// Every edit the UI can make to a scene collection.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SceneCommand {

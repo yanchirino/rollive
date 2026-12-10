@@ -1,6 +1,5 @@
 import { appHotkey, bindGlobalHotkeys, globalCombos } from '$src/features/hotkeys/bindHotkeys';
 import type { HotkeyTarget } from '$src/shared/bindings/HotkeyTarget';
-import { Command } from '$src/shared/ipc/Command';
 import { keydown as key } from '$tests/features/hotkeys/keydown';
 import {
   hotkeys,
@@ -43,7 +42,7 @@ test('push keys follow the key down and up; a shared global combination runs all
       registered.push(args as unknown as (typeof registered)[number]);
       return null;
     },
-    [Command.SetPush]: () => null,
+    ['set_push']: () => null,
   });
   const run = vi.fn();
   const talk: HotkeyTarget = { type: 'source', source: 'mic', action: 'pushToTalk' };
@@ -56,7 +55,7 @@ test('push keys follow the key down and up; a shared global combination runs all
   record?.handler.onmessage({ shortcut: 'CmdOrCtrl+Shift+R', id: 2, state: 'Pressed' });
   f13?.handler.onmessage({ shortcut: 'F13', id: 3, state: 'Pressed' });
   await Promise.resolve();
-  const pushes = argsOf(calls, Command.SetPush);
+  const pushes = argsOf(calls, 'set_push');
   expect(pushes).toEqual([
     { push: 'talk', source: 'mic', held: true },
     { push: 'talk', source: 'mic', held: false },

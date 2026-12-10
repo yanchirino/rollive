@@ -1,7 +1,6 @@
 import { HISTORY_LENGTH, pushSample } from '$src/features/stats/history';
 import { recordingHours } from '$src/features/stats/recordingHours';
 import { stats, statsHistory, watchStats } from '$src/features/stats/statsStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 import { systemStats } from '$tests/support/systemStats';
 
@@ -10,7 +9,7 @@ const sample = (cpuPercent: number) => systemStats({ cpuPercent });
 test('polls system stats until stopped and keeps their history', async () => {
   vi.useFakeTimers();
   let cpu = 0;
-  const { calls } = fakeBackend({ [Command.SystemStats]: () => sample(++cpu) });
+  const { calls } = fakeBackend({ ['system_stats']: () => sample(++cpu) });
   const stop = watchStats();
   await vi.advanceTimersByTimeAsync(2000);
   stop();
@@ -36,7 +35,7 @@ test('recording hours follow free space and bitrate', () => {
 
 test('polls while any stats view is open and skips a hidden window', async () => {
   vi.useFakeTimers();
-  const { calls } = fakeBackend({ [Command.SystemStats]: () => sample(1) });
+  const { calls } = fakeBackend({ ['system_stats']: () => sample(1) });
   const header = watchStats();
   const window = watchStats();
   expect(calls).toHaveLength(1);

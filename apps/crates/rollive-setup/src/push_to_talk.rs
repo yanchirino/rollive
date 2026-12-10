@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// The app-wide push-to-talk older versions saved in the preferences; it now lives on each
 /// microphone as a [`crate::PushKey`] and is only read to carry it over.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PushToTalk {
     pub enabled: bool,

@@ -4,7 +4,9 @@ use crate::easing_function::EasingFunction;
 use crate::easing_kind::EasingKind;
 
 /// How a motion's progress accelerates and slows down.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct Easing {

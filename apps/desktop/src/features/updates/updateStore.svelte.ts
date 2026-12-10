@@ -1,7 +1,6 @@
+import { operate } from '$src/shared/ipc/operate';
 import { AppEvent } from '$src/shared/bindings/AppEvent';
 import { listen } from '@tauri-apps/api/event';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import type { CheckState } from './CheckState';
 import type { UpdateInfo } from '$src/shared/bindings/UpdateInfo';
 import type { UpdateOverview } from '$src/shared/bindings/UpdateOverview';
@@ -25,14 +24,14 @@ export const updates = $state<UpdateState>({
 });
 
 export async function loadUpdateOverview(): Promise<void> {
-  updates.overview = await call(Command.UpdateOverview, {});
+  updates.overview = await operate('update_overview', {});
   if (!updates.overview.configured) updates.check = 'disabled';
 }
 
 /** Looks for a new version; when one exists the dialog opens. */
 export async function checkForUpdate(): Promise<void> {
   updates.check = 'checking';
-  const status = await call(Command.CheckForUpdate, {});
+  const status = await operate('check_for_update', {});
   updates.check = status.state;
   if (status.state === 'available') {
     const { version, currentVersion, notes } = status;
@@ -54,7 +53,7 @@ export async function installUpdate(): Promise<void> {
     if (updates.progress) updates.progress = event.payload;
   });
   try {
-    await call(Command.InstallUpdate, {});
+    await operate('install_update', {});
   } catch {
     updates.error = updates.progress !== null;
     updates.progress = null;
@@ -65,7 +64,7 @@ export async function installUpdate(): Promise<void> {
 
 export async function cancelUpdate(): Promise<void> {
   updates.progress = null;
-  await call(Command.CancelUpdate, {});
+  await operate('cancel_update', {});
 }
 
 export function dismissUpdate(): void {

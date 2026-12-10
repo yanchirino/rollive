@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import AdvancedSection from '$src/features/settings/advanced/AdvancedSection.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 import { draftOf } from '$tests/support/draft';
@@ -13,9 +12,9 @@ const camera = source('cam', 'Cámara', { type: 'color', rgba: 0, width: 1920, h
 
 function backend(state: string) {
   return fakeBackend({
-    [Command.Plugins]: () => [],
-    [Command.OpenCameraExtensionSettings]: () => null,
-    [Command.VirtualCameraStatus]: () => ({
+    ['plugins']: () => [],
+    ['open_camera_extension_settings']: () => null,
+    ['virtual_camera_status']: () => ({
       available: false,
       active: false,
       state,
@@ -61,7 +60,7 @@ test('the virtual camera output is a scene, a source, program or preview', async
   await userEvent.selectOptions(screen.getByLabelText('Salida'), 'preview');
   expect(props.draft.virtualCamera).toEqual({ type: 'preview' });
   await userEvent.click(await screen.findByRole('button', { name: /Abrir Ajustes del Sistema/ }));
-  expect(calls.some((c) => c.command === Command.OpenCameraExtensionSettings)).toBe(true);
+  expect(calls.some((c) => c.command === 'open_camera_extension_settings')).toBe(true);
 });
 
 test('scene and source outputs are only offered when there is one', async () => {
@@ -78,8 +77,8 @@ test('scene and source outputs are only offered when there is one', async () => 
 
 test('the tunnel help lists the steps and opens the official links', async () => {
   const { calls } = fakeBackend({
-    [Command.Plugins]: () => [],
-    [Command.VirtualCameraStatus]: () => ({
+    ['plugins']: () => [],
+    ['virtual_camera_status']: () => ({
       available: false,
       active: false,
       state: 'requiresSigning',

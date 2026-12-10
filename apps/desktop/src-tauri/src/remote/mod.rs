@@ -2,6 +2,7 @@ mod action;
 pub mod commands;
 mod connection;
 mod hub;
+pub mod operations;
 mod qr;
 mod service;
 mod state;

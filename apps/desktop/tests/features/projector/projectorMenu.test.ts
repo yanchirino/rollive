@@ -1,7 +1,6 @@
 import { projectorMenu, projectorTargets } from '$src/features/projector/projectorMenu';
 import { loadMonitors, projectorMonitors } from '$src/features/projector/projectorMonitors.svelte';
 import { projectorsMenu } from '$src/features/projector/projectorsMenu';
-import { Command } from '$src/shared/ipc/Command';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 import { labels } from '$tests/support/labels';
@@ -17,15 +16,15 @@ afterEach(() => {
 
 test('opens full screen on a listed display or in a window', async () => {
   const { calls } = fakeBackend({
-    [Command.ListMonitors]: () => MONITORS,
-    [Command.OpenProjector]: () => 'projector-1',
+    ['list_monitors']: () => MONITORS,
+    ['open_projector']: () => 'projector-1',
   });
   await loadMonitors();
   const [fullscreen, windowed] = projectorTargets({ type: 'program' });
   expect(labels(fullscreen?.children)).toEqual(['Pantalla 1 · Studio Display', 'Pantalla 2']);
   fullscreen?.children?.[1]?.onselect?.();
   windowed?.onselect?.();
-  const opened = argsOf(calls, Command.OpenProjector);
+  const opened = argsOf(calls, 'open_projector');
   expect(opened).toEqual([
     { kind: { type: 'program' }, monitor: MONITORS[1], window: null },
     { kind: { type: 'program' }, monitor: null, window: null },

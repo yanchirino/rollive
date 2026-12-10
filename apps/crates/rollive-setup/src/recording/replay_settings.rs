@@ -4,7 +4,7 @@ const DEFAULT_REPLAY_PREFIX: &str = "Repetición";
 
 /// Keeps the last `seconds` (1…21 600) of encoded program, at most `megabytes` (1…65 536), ready
 /// to save as `prefix <file name> suffix`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct ReplaySettings {

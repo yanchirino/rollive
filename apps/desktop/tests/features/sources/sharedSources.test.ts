@@ -8,7 +8,6 @@ import { select } from '$src/features/transform/selection.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import type { Scene } from '$src/shared/bindings/Scene';
 import type { Setup } from '$src/shared/bindings/Setup';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -29,9 +28,9 @@ function shared(): Setup {
 function mount(current: Setup, scene: Scene) {
   setups.active = current;
   const backend = fakeBackend({
-    [Command.ApplySceneCommand]: () => current,
-    [Command.CameraFormats]: () => ({ presets: [], modes: [] }),
-    [Command.ListCameras]: () => [],
+    ['apply_scene_command']: () => current,
+    ['camera_formats']: () => ({ presets: [], modes: [] }),
+    ['list_cameras']: () => [],
   });
   render(ContextMenu);
   const panel = render(SourcesPanel, { scene, collection: current.scenes, canvas, onadd: vi.fn() });

@@ -1,6 +1,5 @@
+import { operate } from '$src/shared/ipc/operate';
 import { MS_PER_SECOND } from '$src/shared/units/units';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import { pushSample } from './history';
 import type { SystemStats } from '$src/shared/bindings/SystemStats';
 
@@ -41,7 +40,7 @@ export const statsHistory = $state<Record<HistoryKey, number[]>>({
 });
 
 export async function sampleStats(): Promise<void> {
-  const sample = await call(Command.SystemStats, {});
+  const sample = await operate('system_stats', {});
   Object.assign(stats, sample);
   for (const key of Object.keys(statsHistory) as HistoryKey[]) {
     statsHistory[key] = pushSample(statsHistory[key], sample[key]);

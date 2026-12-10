@@ -11,6 +11,7 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
+schemars.workspace = true
 
 ts-rs = { workspace = true, optional = true }
 

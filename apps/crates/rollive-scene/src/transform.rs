@@ -6,7 +6,7 @@ use crate::crop::Crop;
 use crate::legacy_layout::LegacyLayout;
 
 /// Where an item sits on its scene's canvas and how its source is laid out.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Transform {

@@ -11,6 +11,7 @@ pub enum SecretName {
     RefreshToken(Platform),
     CloudflareTunnel,
     RemotePassword,
+    McpToken,
 }
 
 impl fmt::Display for SecretName {
@@ -21,6 +22,7 @@ impl fmt::Display for SecretName {
             Self::RefreshToken(platform) => write!(f, "oauth-{}-refresh", platform.slug()),
             Self::CloudflareTunnel => f.write_str("cloudflare-tunnel"),
             Self::RemotePassword => f.write_str("remote-password"),
+            Self::McpToken => f.write_str("mcp-token"),
         }
     }
 }

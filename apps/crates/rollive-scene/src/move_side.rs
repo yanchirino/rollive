@@ -7,7 +7,7 @@ pub const ZOOM_PERCENT_RANGE: std::ops::RangeInclusive<u32> = 0..=200;
 const NO_ZOOM: u32 = 0;
 
 /// How items only in one of the two scenes come in or go out.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MoveSide {

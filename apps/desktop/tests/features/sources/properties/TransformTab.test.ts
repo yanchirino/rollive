@@ -9,7 +9,6 @@ import type { SceneCommand } from '$src/shared/bindings/SceneCommand';
 import type { SceneItem } from '$src/shared/bindings/SceneItem';
 import type { Setup } from '$src/shared/bindings/Setup';
 import type { Transform } from '$src/shared/bindings/Transform';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -20,7 +19,7 @@ const canvas = { width: 1920, height: 1080 };
 
 function mount(transform: Transform, scene = 's1', current: Setup = richSetup()) {
   setups.active = current;
-  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const backend = fakeBackend({ ['apply_scene_command']: () => current });
   const item: SceneItem = sceneItem('cam', transform);
   render(TransformTab, { scene, item, sources: current.scenes.sources, canvas });
   return () => sceneCommands(backend.calls);
@@ -111,7 +110,7 @@ test('scale is edited in percent and crop per side; reset clears everything', as
 
 test('a locked item is not edited', async () => {
   const current = richSetup();
-  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const backend = fakeBackend({ ['apply_scene_command']: () => current });
   render(TransformTab, {
     scene: 's1',
     item: sceneItem('cam', boxTransform(0, 0, 100, 100), { locked: true }),

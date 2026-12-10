@@ -7,7 +7,7 @@ use super::error::Result;
 use super::monitor_choice::monitor_choice;
 use super::projector_hub::ProjectorHub;
 use super::projector_label::PROJECTOR_LABEL_PREFIX;
-use crate::setups::commands::SetupState;
+use crate::setups::support::SetupState;
 use crate::shared::lock;
 
 const APP_PAGE: &str = "index.html";

@@ -4,7 +4,6 @@ import WizardWindow from '$src/features/wizard/WizardWindow.svelte';
 import type { Recommendation } from '$src/shared/bindings/Recommendation';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import { prefs } from '$src/features/settings/prefs/prefsStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { argsOf, DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
 import { destination, setup } from '$tests/support/fixtures';
 
@@ -26,8 +25,8 @@ test('walks usage, video and test steps and applies the result', async () => {
   const applied = { ...setup('A'), destinations: [twitch.id] };
   prefs.value = { ...DEFAULT_PREFS, destinations: [twitch] };
   const { calls } = fakeBackend({
-    [Command.RunWizard]: () => recommendation,
-    [Command.ApplyRecommendation]: () => applied,
+    ['run_wizard']: () => recommendation,
+    ['apply_recommendation']: () => applied,
   });
   const onclose = vi.fn();
   render(WizardWindow, { setup: { ...setup('A'), destinations: [twitch.id] }, onclose });
@@ -43,7 +42,7 @@ test('walks usage, video and test steps and applies the result', async () => {
   await userEvent.click(screen.getByRole('radio', { name: '30 fps' }));
   await userEvent.click(screen.getByRole('button', { name: 'Probar' }));
   expect(await screen.findByText('1280×720')).toBeInTheDocument();
-  expect(argsOf(calls, Command.RunWizard)[0]).toEqual({
+  expect(argsOf(calls, 'run_wizard')[0]).toEqual({
     request: { usage: 'stream', maxHeight: 1440, fps: 30 },
   });
   expect(screen.getByText('3750 kbps')).toBeInTheDocument();
@@ -62,7 +61,7 @@ test('walks usage, video and test steps and applies the result', async () => {
 test('a failed test can be retried; record-only shows recording bitrate', async () => {
   let attempts = 0;
   fakeBackend({
-    [Command.RunWizard]: () => {
+    ['run_wizard']: () => {
       attempts += 1;
       if (attempts === 1) throw new Error('offline');
       return { ...recommendation, hardwareEncoder: false, probes: [] };

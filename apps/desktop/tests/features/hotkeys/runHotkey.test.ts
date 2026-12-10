@@ -7,7 +7,6 @@ import { studio } from '$src/features/studio/studioStore.svelte';
 import { camera } from '$src/features/virtualCamera/virtualCameraStore.svelte';
 import type { FrontendAction } from '$src/shared/bindings/FrontendAction';
 import type { HotkeyTarget } from '$src/shared/bindings/HotkeyTarget';
-import { Command } from '$src/shared/ipc/Command';
 import { argsOf, fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 import { IDLE_RECORDING, IDLE_STREAMING, READY_CAMERA } from '$tests/support/statuses';
@@ -17,23 +16,23 @@ const live = { ...IDLE_RECORDING, active: true, startedAt: 1 };
 function backend() {
   const current = richSetup();
   return fakeBackend({
-    [Command.StartRecording]: () => live,
-    [Command.StopRecording]: () => IDLE_RECORDING,
-    [Command.SetRecordingPaused]: (args) => ({ ...live, paused: args.paused }),
-    [Command.AddMarker]: () => null,
-    [Command.SplitRecording]: () => null,
-    [Command.StartStreaming]: () => ({ ...IDLE_STREAMING, active: true, startedAt: 1 }),
-    [Command.StopStreaming]: () => IDLE_STREAMING,
-    [Command.StartVirtualCamera]: () => ({ ...READY_CAMERA, active: true, state: 'active' }),
-    [Command.StopVirtualCamera]: () => READY_CAMERA,
-    [Command.ApplySceneCommand]: () => current,
-    [Command.SetSourceAudio]: () => current,
-    [Command.RunQuickTransition]: () => current,
-    [Command.MediaHotkey]: () => null,
-    [Command.StartReplayBuffer]: () => null,
-    [Command.StopReplayBuffer]: () => null,
-    [Command.SaveReplay]: () => 'clip.mp4',
-    [Command.SetPreviewEnabled]: () => null,
+    ['start_recording']: () => live,
+    ['stop_recording']: () => IDLE_RECORDING,
+    ['set_recording_paused']: (args) => ({ ...live, paused: args.paused }),
+    ['add_marker']: () => null,
+    ['split_recording']: () => null,
+    ['start_streaming']: () => ({ ...IDLE_STREAMING, active: true, startedAt: 1 }),
+    ['stop_streaming']: () => IDLE_STREAMING,
+    ['start_virtual_camera']: () => ({ ...READY_CAMERA, active: true, state: 'active' }),
+    ['stop_virtual_camera']: () => READY_CAMERA,
+    ['apply_scene_command']: () => current,
+    ['set_source_audio']: () => current,
+    ['run_quick_transition']: () => current,
+    ['media_hotkey']: () => null,
+    ['start_replay_buffer']: () => null,
+    ['stop_replay_buffer']: () => null,
+    ['save_replay']: () => 'clip.mp4',
+    ['set_preview_enabled']: () => null,
   });
 }
 
@@ -59,17 +58,17 @@ test('a pair sharing one combination runs only the half that applies', async () 
   await runHotkeys([front('startVirtualCamera'), front('stopVirtualCamera')], setup);
   await runHotkeys([front('stopVirtualCamera')], setup);
   expect(sent(calls)).toEqual([
-    Command.StartRecording,
-    Command.SetRecordingPaused,
-    Command.SetRecordingPaused,
-    Command.AddMarker,
-    Command.SplitRecording,
-    Command.StopRecording,
-    Command.StartStreaming,
-    Command.ApplyBroadcast,
-    Command.StopStreaming,
-    Command.StartVirtualCamera,
-    Command.StopVirtualCamera,
+    'start_recording',
+    'set_recording_paused',
+    'set_recording_paused',
+    'add_marker',
+    'split_recording',
+    'stop_recording',
+    'start_streaming',
+    'apply_broadcast',
+    'stop_streaming',
+    'start_virtual_camera',
+    'stop_virtual_camera',
   ]);
   expect(camera.status.active).toBe(false);
 });
@@ -99,19 +98,19 @@ test('scenes, items, sources, quick transitions and studio mode act on their own
     { op: 'setVisible', scene: 's1', item: 'cam-item', visible: false },
     { op: 'setProgram', scene: 's1' },
   ]);
-  expect(argsOf(calls, Command.SetSourceAudio)[0]).toMatchObject({
+  expect(argsOf(calls, 'set_source_audio')[0]).toMatchObject({
     source: 'mic',
     audio: { muted: true },
   });
-  expect(argsOf(calls, Command.SetSourceAudio)).toHaveLength(1);
-  expect(argsOf(calls, Command.MediaHotkey)[0]).toEqual({
+  expect(argsOf(calls, 'set_source_audio')).toHaveLength(1);
+  expect(argsOf(calls, 'media_hotkey')[0]).toEqual({
     source: 'clip',
     action: 'mediaRestart',
   });
-  expect(argsOf(calls, Command.RunQuickTransition)[0]).toEqual({
+  expect(argsOf(calls, 'run_quick_transition')[0]).toEqual({
     id: 'quick-black',
   });
-  expect(argsOf(calls, Command.SetStudioMode)).toEqual([{ enabled: false }, { enabled: true }]);
+  expect(argsOf(calls, 'set_studio_mode')).toEqual([{ enabled: false }, { enabled: true }]);
 });
 
 test('the replay buffer and the preview start and stop as pairs', async () => {
@@ -135,11 +134,11 @@ test('the replay buffer and the preview start and stop as pairs', async () => {
   await runHotkeys(preview, enabled);
   expect(previewDisplay.enabled).toBe(true);
   expect(sent(calls)).toEqual([
-    Command.StopReplayBuffer,
-    Command.StartReplayBuffer,
-    Command.SaveReplay,
-    Command.SetPreviewEnabled,
-    Command.SetPreviewEnabled,
+    'stop_replay_buffer',
+    'start_replay_buffer',
+    'save_replay',
+    'set_preview_enabled',
+    'set_preview_enabled',
   ]);
-  expect(argsOf(calls, Command.SetPreviewEnabled)).toEqual([{ enabled: false }, { enabled: true }]);
+  expect(argsOf(calls, 'set_preview_enabled')).toEqual([{ enabled: false }, { enabled: true }]);
 });

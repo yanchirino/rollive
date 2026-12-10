@@ -1,9 +1,8 @@
+import { operate } from '$src/shared/ipc/operate';
 import { AppEvent } from '$src/shared/bindings/AppEvent';
 import { listen } from '@tauri-apps/api/event';
 import type { GuestSettings } from '$src/shared/bindings/GuestSettings';
 import type { Room } from '$src/shared/bindings/Room';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import { hasSidePanel } from '../setups/setupKinds';
 import { setups } from '../setups/setupStore.svelte';
 import type { Invite } from '$src/shared/bindings/Invite';
@@ -31,29 +30,29 @@ export const inSlot = (slot: number) => admitted().find((g) => g.slot === slot);
 export async function openGuests(): Promise<void> {
   guests.failed = false;
   try {
-    guests.room = await call(Command.GuestRoom, {});
-    guests.invite = await call(Command.OpenGuests, {});
+    guests.room = await operate('guest_room', {});
+    guests.invite = await operate('open_guests', {});
   } catch {
     guests.failed = true;
   }
 }
 
 export async function closeGuests(): Promise<void> {
-  await call(Command.CloseGuests, {});
+  await operate('close_guests', {});
   guests.room = { ...guests.room, guests: [] };
   guests.invite = null;
 }
 
 export async function admitGuest(id: string): Promise<void> {
-  await call(Command.AdmitGuest, { id });
+  await operate('admit_guest', { id });
 }
 
 export async function removeGuest(id: string): Promise<void> {
-  await call(Command.RemoveGuest, { id });
+  await operate('remove_guest', { id });
 }
 
 export async function setGuestSettings(settings: GuestSettings): Promise<void> {
-  setups.active = await call(Command.SetGuestSettings, { settings });
+  setups.active = await operate('set_guest_settings', { settings });
 }
 
 /** Runs the guest server exactly while the active setup takes guests; returns the stop function. */

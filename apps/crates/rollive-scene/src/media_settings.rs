@@ -5,7 +5,7 @@ use crate::media_input::MediaInput;
 
 /// A media file or stream. One playback clock drives its video and audio; it is active while on
 /// air. Looping and speed only apply to local files.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 #[allow(

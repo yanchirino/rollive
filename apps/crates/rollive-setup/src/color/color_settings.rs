@@ -6,7 +6,7 @@ use super::color_range::ColorRange;
 use super::color_space::ColorSpace;
 
 /// How the program is converted for the encoders. Nits: SDR white 80…480, HDR peak 400…10000.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct ColorSettings {

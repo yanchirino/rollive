@@ -5,7 +5,7 @@ use crate::key_modifiers::KeyModifiers;
 use crate::mouse_button::MouseButton;
 
 /// Mouse and keyboard input for a browser source's page, in page pixels.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(
     tag = "type",

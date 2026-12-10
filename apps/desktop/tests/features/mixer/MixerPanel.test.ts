@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import MixerPanel from '$src/features/mixer/MixerPanel.svelte';
 import { applyLevels } from '$src/features/mixer/levels.svelte';
 import { DEFAULT_SOURCE_AUDIO } from '$src/features/mixer/DEFAULT_SOURCE_AUDIO';
-import { Command } from '$src/shared/ipc/Command';
 import { View } from '$src/features/studio/View';
 import { studio } from '$src/features/studio/studioStore.svelte';
 import { argsOf, fakeBackend, sceneCommands } from '$tests/support/backend';
@@ -12,11 +11,11 @@ import { richSetup } from '$tests/support/collection';
 function setup() {
   const current = richSetup();
   const backend = fakeBackend({
-    [Command.SetSourceAudio]: () => current,
-    [Command.ApplySceneCommand]: () => current,
+    ['set_source_audio']: () => current,
+    ['apply_scene_command']: () => current,
   });
   render(MixerPanel, { setup: current });
-  const sent = () => argsOf(backend.calls, Command.SetSourceAudio);
+  const sent = () => argsOf(backend.calls, 'set_source_audio');
   const scene = () => sceneCommands(backend.calls);
   return { sent, scene };
 }

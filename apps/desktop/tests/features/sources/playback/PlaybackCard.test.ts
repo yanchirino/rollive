@@ -7,7 +7,6 @@ import {
   watchMediaStatuses,
 } from '$src/features/sources/playback/mediaStatuses.svelte';
 import type { MediaStatus } from '$src/shared/bindings/MediaStatus';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { fakeBackend } from '$tests/support/backend';
 import { emitEvent } from '$tests/support/emit';
@@ -28,16 +27,16 @@ function backend(statuses: MediaStatus[]) {
       listener = Number(args.handler);
       return 1;
     },
-    [Command.MediaStatuses]: () => statuses,
-    [Command.MediaPlayPause]: () => null,
-    [Command.MediaRestart]: () => null,
-    [Command.MediaStop]: () => null,
-    [Command.MediaSeek]: () => null,
-    [Command.MediaNext]: () => null,
-    [Command.MediaPrevious]: () => null,
+    ['media_statuses']: () => statuses,
+    ['media_play_pause']: () => null,
+    ['media_restart']: () => null,
+    ['media_stop']: () => null,
+    ['media_seek']: () => null,
+    ['media_next']: () => null,
+    ['media_previous']: () => null,
   });
   return () =>
-    all.calls.filter((c) => c.command.startsWith('media_') && c.command !== Command.MediaStatuses);
+    all.calls.filter((c) => c.command.startsWith('media_') && c.command !== 'media_statuses');
 }
 
 afterEach(() => mediaStatuses.clear());
@@ -57,10 +56,10 @@ test('media reports its state and position and drives its player', async () => {
   expect(screen.getByRole('slider', { name: 'Posición' })).toHaveValue('90000');
   await fireEvent.change(seek, { target: { value: '90000' } });
   expect(sent().map((c) => [c.command, c.args])).toEqual([
-    [Command.MediaPlayPause, { source: 'clip', pause: true }],
-    [Command.MediaRestart, { source: 'clip' }],
-    [Command.MediaStop, { source: 'clip' }],
-    [Command.MediaSeek, { source: 'clip', ms: 90_000 }],
+    ['media_play_pause', { source: 'clip', pause: true }],
+    ['media_restart', { source: 'clip' }],
+    ['media_stop', { source: 'clip' }],
+    ['media_seek', { source: 'clip', ms: 90_000 }],
   ]);
 });
 
@@ -87,8 +86,8 @@ test('slideshows show their slide and step through it', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Diapositiva siguiente' }));
   await userEvent.click(screen.getByRole('button', { name: 'Diapositiva anterior' }));
   expect(sent().map((c) => [c.command, c.args])).toEqual([
-    [Command.MediaPlayPause, { source: 'slides', pause: false }],
-    [Command.MediaNext, { source: 'slides' }],
-    [Command.MediaPrevious, { source: 'slides' }],
+    ['media_play_pause', { source: 'slides', pause: false }],
+    ['media_next', { source: 'slides' }],
+    ['media_previous', { source: 'slides' }],
   ]);
 });

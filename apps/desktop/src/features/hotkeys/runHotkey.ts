@@ -1,8 +1,7 @@
+import { operate } from '$src/shared/ipc/operate';
 import type { FrontendAction } from '$src/shared/bindings/FrontendAction';
 import type { HotkeyTarget } from '$src/shared/bindings/HotkeyTarget';
 import type { Setup } from '$src/shared/bindings/Setup';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import { DEFAULT_SOURCE_AUDIO } from '../mixer/DEFAULT_SOURCE_AUDIO';
 import {
   addMarker,
@@ -117,7 +116,7 @@ async function runTarget(target: HotkeyTarget, setup: Setup, was: Snapshot): Pro
     case 'scene':
       return selectScene(target.scene);
     case 'quickTransition':
-      setups.active = await call(Command.RunQuickTransition, { id: target.quick });
+      setups.active = await operate('run_quick_transition', { id: target.quick });
       return;
     case 'item': {
       const item = setup.scenes.scenes
@@ -137,7 +136,7 @@ async function runTarget(target: HotkeyTarget, setup: Setup, was: Snapshot): Pro
         return;
       }
       if (action === 'pushToTalk' || action === 'pushToMute') return;
-      await call(Command.MediaHotkey, { source, action });
+      await operate('media_hotkey', { source, action });
       return;
     }
   }

@@ -2,7 +2,7 @@ use rollive_setup::MultiviewTile;
 use serde::Deserialize;
 
 /// The names the multiview prints under the preview and program cells, in the interface language.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct TileLabels {
     pub preview: String,

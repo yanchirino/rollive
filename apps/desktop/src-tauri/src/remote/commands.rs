@@ -1,35 +1,17 @@
-#![allow(
-    clippy::needless_pass_by_value,
-    reason = "Tauri deserializes command arguments by value"
-)]
-
 use rollive_guest::media::host_address;
-use tauri::{AppHandle, State};
+use tauri::State;
 
 use super::connection::Connection;
 use super::hub::RemoteHub;
 use super::qr::connection_qr;
-use super::service::configure;
 use crate::keychain::{Keychain, SecretName};
-use crate::setups::commands::SetupState;
-use crate::shared::lock;
 
-/// Stores the password in the keychain and restarts the server with it.
+/// Kept out of the catalog: the QR carries the remote password, which agents never read.
 #[tauri::command]
-pub fn set_remote_password(
-    app: AppHandle,
-    setups: State<'_, SetupState>,
-    password: String,
-) -> Result<(), String> {
-    Keychain
-        .set_secret(SecretName::RemotePassword, &password)
-        .map_err(|e| e.to_string())?;
-    let settings = lock(&setups).prefs().remote;
-    configure(&app, settings);
-    Ok(())
-}
-
-#[tauri::command]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Tauri passes managed state by value"
+)]
 pub fn remote_connection(hub: State<'_, RemoteHub>) -> Result<Option<Connection>, String> {
     let Some(port) = hub.port() else {
         return Ok(None);

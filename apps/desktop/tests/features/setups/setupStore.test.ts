@@ -1,4 +1,3 @@
-import { Command } from '$src/shared/ipc/Command';
 import {
   activateSetup,
   applySceneCommand,
@@ -19,16 +18,16 @@ const podcast = setup('Podcast');
 
 function backend() {
   return fakeBackend({
-    [Command.ActiveSetup]: () => podcast,
-    [Command.ListSetups]: () => [summary('Podcast'), summary('Nuevo setup')],
-    [Command.CreateSetup]: (args) => setup(String(args.name)),
-    [Command.DuplicateSetup]: () => setup('Podcast copia'),
-    [Command.ActivateSetup]: (args) => setup(String(args.name)),
-    [Command.ImportSetup]: () => setup('Importado'),
-    [Command.ExportSetup]: () => null,
-    [Command.ApplySceneCommand]: () => podcast,
-    [Command.Undo]: () => podcast,
-    [Command.Redo]: () => podcast,
+    active_setup: () => podcast,
+    list_setups: () => [summary('Podcast'), summary('Nuevo setup')],
+    create_setup: (args) => setup(String(args.name)),
+    duplicate_setup: () => setup('Podcast copia'),
+    activate_setup: (args) => setup(String(args.name)),
+    import_setup: () => setup('Importado'),
+    export_setup: () => null,
+    ['apply_scene_command']: () => podcast,
+    ['undo']: () => podcast,
+    ['redo']: () => podcast,
   });
 }
 
@@ -44,7 +43,7 @@ test('creates with trimmed name, kind and localized first scene', async () => {
   await loadSetups();
   expect(isNameTaken(' Podcast ')).toBe(true);
   await createSetup(' Charla ', 'call');
-  expect(argsOf(calls, Command.CreateSetup)[0]).toEqual({
+  expect(argsOf(calls, 'create_setup')[0]).toEqual({
     name: 'Charla',
     kind: 'call',
     firstScene: 'Escena',
@@ -62,15 +61,15 @@ test('forwards every setup action', async () => {
   await undo();
   await redo();
   expect(calls.map((c) => c.command)).toEqual([
-    Command.DuplicateSetup,
-    Command.ListSetups,
-    Command.ActivateSetup,
-    Command.ImportSetup,
-    Command.ListSetups,
-    Command.ExportSetup,
-    Command.ApplySceneCommand,
-    Command.Undo,
-    Command.Redo,
+    'duplicate_setup',
+    'list_setups',
+    'activate_setup',
+    'import_setup',
+    'list_setups',
+    'export_setup',
+    'apply_scene_command',
+    'undo',
+    'redo',
   ]);
   expect(calls[0]?.args).toEqual({ name: 'Podcast', copyName: 'Podcast copia' });
 });

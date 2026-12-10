@@ -51,7 +51,8 @@ fn polls_pages_and_maps_events() {
     chat.delete("m1").unwrap();
     chat.timeout("UC1", 300).unwrap();
     let seen = server.join().unwrap();
-    assert!(seen[0].0.contains("mine=true"));
+    // The API accepts exactly one filter; `mine` next to `broadcastStatus` is rejected.
+    assert!(seen[0].0.contains("broadcastStatus=active") && !seen[0].0.contains("mine"));
     assert!(seen[2].0.contains("pageToken=P2"));
     assert!(seen[3].1.contains(r#""messageText":"hi""#));
     assert_eq!(seen[4].0, "DELETE /liveChat/messages?id=m1");

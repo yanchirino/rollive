@@ -1,12 +1,11 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { Pause, Play, RotateCcw, SkipBack, SkipForward, Square } from '@lucide/svelte';
   import type { LucideIcon } from '@lucide/svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { MediaStatus } from '$src/shared/bindings/MediaStatus';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import type { PlayableKind } from './PlayableKind';
 
   interface Props {
@@ -31,32 +30,32 @@
     id: 'restart',
     icon: RotateCcw,
     label: t('hotkeys.mediaRestart'),
-    run: () => call(Command.MediaRestart, { source }),
+    run: () => operate('media_restart', { source }),
   });
   const previous: Control = $derived({
     id: 'previous',
     icon: SkipBack,
     label: t('hotkeys.slidePrevious'),
-    run: () => call(Command.MediaPrevious, { source }),
+    run: () => operate('media_previous', { source }),
   });
   const playPause: Control = $derived({
     id: 'playPause',
     icon: playing ? Pause : Play,
     label: t(playing ? 'hotkeys.mediaPause' : 'hotkeys.mediaPlay'),
     primary: true,
-    run: () => call(Command.MediaPlayPause, { source, pause: playing }),
+    run: () => operate('media_play_pause', { source, pause: playing }),
   });
   const next: Control = $derived({
     id: 'next',
     icon: SkipForward,
     label: t('hotkeys.slideNext'),
-    run: () => call(Command.MediaNext, { source }),
+    run: () => operate('media_next', { source }),
   });
   const stop: Control = $derived({
     id: 'stop',
     icon: Square,
     label: t('hotkeys.mediaStop'),
-    run: () => call(Command.MediaStop, { source }),
+    run: () => operate('media_stop', { source }),
   });
   const controls = $derived(
     kind === 'slideshow' ? [restart, previous, playPause, next, stop] : [restart, playPause, stop],

@@ -1,6 +1,5 @@
+import { operate } from '$src/shared/ipc/operate';
 import type { RecordingInfo } from '$src/shared/bindings/RecordingInfo';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import type { StorageInfo } from '$src/shared/bindings/StorageInfo';
 
 interface LibraryState {
@@ -12,22 +11,22 @@ export const library = $state<LibraryState>({ list: [], storage: { freeBytes: 0,
 
 export async function loadLibrary(): Promise<void> {
   const [list, storage] = await Promise.all([
-    call(Command.ListRecordings, {}),
-    call(Command.RecordingsStorage, {}),
+    operate('list_recordings', {}),
+    operate('recordings_storage', {}),
   ]);
   library.list = list;
   library.storage = storage;
 }
 
 export function thumbnailOf(info: RecordingInfo): Promise<string> {
-  return call(Command.RecordingThumbnail, { path: info.path, modifiedMs: info.modifiedMs });
+  return operate('recording_thumbnail', { path: info.path, modifiedMs: info.modifiedMs });
 }
 
 export async function deleteRecording(info: RecordingInfo): Promise<void> {
-  await call(Command.DeleteRecording, { info: { path: info.path, folder: info.folder } });
+  await operate('delete_recording', { info: { path: info.path, folder: info.folder } });
   await loadLibrary();
 }
 
 export function exportRecording(info: RecordingInfo, destination: string): Promise<null> {
-  return call(Command.ExportRecording, { path: info.path, destination });
+  return operate('export_recording', { path: info.path, destination });
 }

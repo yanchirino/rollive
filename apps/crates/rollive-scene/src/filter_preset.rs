@@ -4,7 +4,7 @@ use crate::filter_kind::FilterKind;
 use crate::filter_type::FilterType;
 
 /// A ready-made chain of filters added in one step.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum FilterPreset {

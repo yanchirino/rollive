@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { clickOutside } from '$src/shared/ui/clickOutside';
   import { Check, ChevronDown } from '@lucide/svelte';
   import Field from '$src/shared/ui/Field.svelte';
@@ -6,8 +7,6 @@
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { Platform } from '$src/shared/bindings/Platform';
   import type { PlatformCategory } from '$src/shared/bindings/PlatformCategory';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import { platformNames } from './platforms';
 
   interface Props {
@@ -27,7 +26,7 @@
     const text = query.trim();
     if (!open || !text) return;
     const timer = setTimeout(() => {
-      void call(Command.SearchCategories, { platform, query: text }).then((list) => (found = list));
+      void operate('search_categories', { platform, query: text }).then((list) => (found = list));
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   });

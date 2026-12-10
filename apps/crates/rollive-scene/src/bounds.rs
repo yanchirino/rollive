@@ -3,7 +3,9 @@ use serde::{Deserialize, Serialize};
 /// How a source fills its item. `None` sizes the item by scale; the
 /// rest place the source inside the item's box. Fit is what items saved before `None` existed
 /// used, so it stays the value assumed when the field is missing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum Bounds {

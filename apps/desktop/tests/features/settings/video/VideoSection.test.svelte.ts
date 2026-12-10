@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import VideoSection from '$src/features/settings/video/VideoSection.svelte';
 import type { SettingsDraft } from '$src/features/settings/SettingsDraft';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 import { draftOf } from '$tests/support/draft';
 import { setup } from '$tests/support/fixtures';
@@ -29,7 +28,7 @@ test('resolutions are free and the output may exceed the base', async () => {
 });
 
 test('the frame rate is chosen as common, integer or fraction', async () => {
-  fakeBackend({ [Command.CommonFrameRates]: () => [{ num: 30000, den: 1001 }] });
+  fakeBackend({ ['common_frame_rates']: () => [{ num: 30000, den: 1001 }] });
   const props = $state({ draft: draft(48, 1) });
   render(VideoSection, { props });
   const integer = await screen.findByRole('radio', { name: 'Entero' });

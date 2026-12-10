@@ -6,7 +6,7 @@ const MAX_FRACTION: f32 = 0.999;
 const NS_PER_MS: f64 = 1_000_000.0;
 
 /// When a stinger swaps the scenes, counted in clip time.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "unit", content = "value", rename_all = "camelCase")]
 pub enum TransitionPoint {

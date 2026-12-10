@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import AddSourceDialog from '$src/features/sources/add/AddSourceDialog.svelte';
 import { devicesFor, windowOptions } from '$src/features/sources/add/devices';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -16,12 +15,12 @@ const windows = [{ id: '7', title: 'Doc', app: 'Pages' }];
 function setup() {
   const current = richSetup();
   const backend = fakeBackend({
-    [Command.ApplySceneCommand]: () => current,
-    [Command.ListDisplays]: () => displays,
-    [Command.ListWindows]: () => windows,
-    [Command.CameraFormats]: () => ({ presets: [], modes: [] }),
-    [Command.ListCameras]: () => [{ id: '0', name: 'FaceTime' }],
-    [Command.ListAudioInputs]: () => [{ id: 'm', name: 'Shure' }],
+    ['apply_scene_command']: () => current,
+    ['list_displays']: () => displays,
+    ['list_windows']: () => windows,
+    ['camera_formats']: () => ({ presets: [], modes: [] }),
+    ['list_cameras']: () => [{ id: '0', name: 'FaceTime' }],
+    ['list_audio_inputs']: () => [{ id: 'm', name: 'Shure' }],
   });
   const onclose = vi.fn();
   const target = at(current.scenes.scenes, 0);
@@ -110,7 +109,7 @@ test('scenes that would end up inside themselves are never offered', async () =>
   const [a, b] = current.scenes.scenes;
   current.scenes.sources.push(source('show-b', 'Escena B', { type: 'scene', scene: 's2' }));
   a?.items.push(sceneItem('show-b', FULL_FRAME));
-  fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  fakeBackend({ ['apply_scene_command']: () => current });
   render(AddSourceDialog, {
     props: { collection: current.scenes, target: b as never, onclose: vi.fn() },
   });

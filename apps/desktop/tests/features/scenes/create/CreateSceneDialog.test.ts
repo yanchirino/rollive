@@ -5,7 +5,6 @@ import CreateSceneDialog from '$src/features/scenes/create/CreateSceneDialog.sve
 import { placeSources } from '$src/features/scenes/create/placeSources';
 import { sceneTemplates } from '$src/features/scenes/create/sceneTemplates';
 import type { Setup } from '$src/shared/bindings/Setup';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 import { source } from '$tests/support/source';
@@ -25,7 +24,7 @@ function withScreen(): Setup {
 
 test('screen + camera puts the screen full and the camera in a corner', async () => {
   const current = withScreen();
-  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
   const onclose = vi.fn();
   render(CreateSceneDialog, { setup: current, onclose });
   await userEvent.click(screen.getByRole('button', { name: /Pantalla \+ cámara/ }));

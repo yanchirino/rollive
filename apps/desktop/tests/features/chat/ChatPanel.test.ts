@@ -4,8 +4,7 @@ import ChatPanel from '$src/features/chat/ChatPanel.svelte';
 import { applyUpdate, chat, watchChat } from '$src/features/chat/chatStore.svelte';
 import { message } from '$tests/features/chat/chatMessage';
 import { destination } from '$tests/support/fixtures';
-import { Command } from '$src/shared/ipc/Command';
-import { argsOf, DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
+import { argsOf, fakeBackend } from '$tests/support/backend';
 
 const twitch = destination({ id: 't', platform: 'twitch', name: 'Twitch', channel: 'chan' });
 
@@ -14,30 +13,26 @@ beforeEach(() => {
   chat.accounts = [];
 });
 
-test('connects the account, then sends to the shown platforms', async () => {
-  let accounts: string[] = [];
+test('reads without an account and sends only where signed in', async () => {
+  const youtube = destination({ id: 'y', platform: 'youtube', name: 'YouTube' });
   const { calls } = fakeBackend({
-    [Command.ChatAccounts]: () => accounts,
-    [Command.ConnectAccount]: () => {
-      accounts = ['twitch'];
-      return { ...DEFAULT_PREFS, destinations: [twitch] };
-    },
-    [Command.SendChat]: () => null,
-    [Command.DeleteChatMessage]: () => null,
-    [Command.TimeoutChatUser]: () => null,
+    ['chat_accounts']: () => ['twitch'],
+    ['send_chat']: () => null,
+    ['delete_chat_message']: () => null,
+    ['timeout_chat_user']: () => null,
   });
   await watchChat();
   applyUpdate(message('1'));
   applyUpdate({ ...message('2', 'bob', 'bob se suscribió'), kind: 'event' });
-  render(ChatPanel, { destinations: [twitch] });
+  render(ChatPanel, { destinations: [youtube, twitch] });
   expect(screen.getByText('hola')).toBeInTheDocument();
   expect(screen.getByText('bob se suscribió').closest('li')).toHaveClass('event');
-  await userEvent.click(screen.getByRole('button', { name: 'Conectar con Twitch' }));
+  expect(screen.queryByRole('button', { name: /Conectar/ })).not.toBeInTheDocument();
   const input = await screen.findByLabelText('Escribe un mensaje…');
   await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
   await userEvent.type(input, 'saludos');
   await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
-  expect(argsOf(calls, Command.SendChat)[0]).toEqual({
+  expect(argsOf(calls, 'send_chat')[0]).toEqual({
     text: 'saludos',
     platforms: ['twitch'],
   });
@@ -45,11 +40,8 @@ test('connects the account, then sends to the shown platforms', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Borrar mensaje' }));
   await userEvent.click(screen.getByRole('button', { name: 'Silenciar a ana 10 min' }));
   const sent = calls.map((c) => [c.command, c.args]);
-  expect(sent).toContainEqual([Command.DeleteChatMessage, { platform: 'twitch', id: '1' }]);
-  expect(sent).toContainEqual([
-    Command.TimeoutChatUser,
-    { platform: 'twitch', authorId: 'ana-id' },
-  ]);
+  expect(sent).toContainEqual(['delete_chat_message', { platform: 'twitch', id: '1' }]);
+  expect(sent).toContainEqual(['timeout_chat_user', { platform: 'twitch', authorId: 'ana-id' }]);
 });
 
 test('chips filter the platforms shown', async () => {

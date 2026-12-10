@@ -10,7 +10,7 @@ use super::videotoolbox_settings::VideoToolboxSettings;
 use super::x264_settings::X264Settings;
 
 /// One concrete video encoder the user can pick.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum EncoderId {

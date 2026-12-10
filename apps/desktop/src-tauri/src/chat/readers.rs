@@ -52,6 +52,7 @@ impl Readers {
         targets: &[ChatTarget],
         endpoints: &Endpoints,
         token_of: &(impl Fn(Platform) -> String + Clone + Send + 'static),
+        renew: &(impl Fn(Platform) -> Option<String> + Clone + Send + 'static),
     ) {
         self.running.retain(|target, _| targets.contains(target));
         for target in targets {
@@ -60,6 +61,7 @@ impl Readers {
                     endpoints.clone(),
                     target.clone(),
                     token_of.clone(),
+                    renew.clone(),
                     self.updates.clone(),
                 )
             });

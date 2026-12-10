@@ -5,7 +5,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use super::endpoints::Endpoints;
 use super::readers::{Readers, chat_targets};
-use crate::accounts::account_token;
+use crate::accounts::{account_token, renew_token};
 use crate::setups::SetupFeed;
 use crate::shared::AppEvent;
 
@@ -27,7 +27,12 @@ pub fn start(app: &AppHandle) {
         loop {
             let (setup, prefs) = feed.snapshot();
             let streamed = setup.map_or_else(Vec::new, |s| s.streamed(&prefs.destinations));
-            readers.sync(&chat_targets(&streamed), &endpoints, &account_token);
+            readers.sync(
+                &chat_targets(&streamed),
+                &endpoints,
+                &account_token,
+                &|platform| renew_token(platform).map(|t| t.access_token),
+            );
             if changes.recv().is_err() {
                 return;
             }

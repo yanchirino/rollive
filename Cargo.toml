@@ -72,6 +72,14 @@ hyper-util = { version = "=0.1.21", features = ["server-auto", "tokio", "service
 futures-util = "=0.3.34"
 str0m = { version = "=0.26.0", default-features = false, features = ["aws-lc-rs"] }
 ts-rs = { version = "=11.1.0", features = ["uuid-impl", "serde-json-impl"] }
+schemars = { version = "=1.2.3", features = ["uuid1"] }
+rmcp = { version = "=3.12.1", features = [
+    "server",
+    "client",
+    "transport-io",
+    "transport-streamable-http-server",
+    "transport-streamable-http-client-reqwest",
+] }
 rollive-scene = { path = "apps/crates/rollive-scene" }
 rollive-setup = { path = "apps/crates/rollive-setup" }
 rollive-render = { path = "apps/crates/rollive-render" }
@@ -88,6 +96,7 @@ rollive-remote = { path = "apps/crates/rollive-remote" }
 rollive-ext = { path = "apps/crates/rollive-ext" }
 rollive-http = { path = "apps/crates/rollive-http" }
 rollive-auth = { path = "apps/crates/rollive-auth" }
+rollive-mcp = { path = "apps/crates/rollive-mcp" }
 
 # Camera colour conversion, image decoding and wgpu are per-pixel hot loops; unoptimized they
 # cannot keep up with a live camera even in development.

@@ -20,7 +20,7 @@ const SCROLL_LIMIT: u32 = 100;
 const NVIDIA_INTENSITY: f32 = 0.5;
 
 /// One video or audio effect; numbers are in the units the properties panel shows.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(
     tag = "type",

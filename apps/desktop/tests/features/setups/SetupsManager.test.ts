@@ -2,27 +2,26 @@ import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SetupsManager from '$src/features/setups/SetupsManager.svelte';
 import { loadSetups } from '$src/features/setups/setupStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 import { guestSettings, setup, summary } from '$tests/support/fixtures';
 
 function backend(confirmDelete = true) {
   return fakeBackend({
-    [Command.ActiveSetup]: () => setup('Podcast'),
-    [Command.ListSetups]: () => [summary('Podcast'), summary('Tutorial')],
-    [Command.ActivateSetup]: (args) => setup(String(args.name)),
-    [Command.CreateSetup]: (args) => setup(String(args.name)),
-    [Command.DuplicateSetup]: () => setup('Podcast copia'),
-    [Command.ImportSetup]: () => setup('Importado'),
-    [Command.ExportSetup]: () => null,
+    active_setup: () => setup('Podcast'),
+    list_setups: () => [summary('Podcast'), summary('Tutorial')],
+    activate_setup: (args) => setup(String(args.name)),
+    create_setup: (args) => setup(String(args.name)),
+    duplicate_setup: () => setup('Podcast copia'),
+    import_setup: () => setup('Importado'),
+    export_setup: () => null,
     [PluginCommand.DialogOpen]: () => '/tmp/in.rollive',
     [PluginCommand.DialogSave]: () => '/tmp/out.rollive',
     [PluginCommand.DialogMessage]: () => (confirmDelete ? 'Borrar' : 'Cancelar'),
-    [Command.SetSetupKind]: (args) => ({ ...setup('Podcast'), kind: args.kind }),
-    [Command.RenameSetup]: (args) => setup(String(args.to)),
-    [Command.DeleteSetup]: () => null,
-    [Command.SetGuestSettings]: (args) => ({ ...setup('Podcast'), guests: args.settings }),
+    set_setup_kind: (args) => ({ ...setup('Podcast'), kind: args.kind }),
+    rename_setup: (args) => setup(String(args.to)),
+    delete_setup: () => null,
+    ['set_guest_settings']: (args) => ({ ...setup('Podcast'), guests: args.settings }),
   });
 }
 
@@ -47,7 +46,7 @@ test('clicking a setup activates it', async () => {
   const { calls } = backend();
   await renderManager();
   await userEvent.click(screen.getByRole('button', { name: /Tutorial/ }));
-  expect(calls.at(-1)).toEqual({ command: Command.ActivateSetup, args: { name: 'Tutorial' } });
+  expect(calls.at(-1)).toEqual({ command: 'activate_setup', args: { name: 'Tutorial' } });
   expect(screen.getByRole('heading', { name: 'Tutorial' })).toBeInTheDocument();
 });
 
@@ -69,7 +68,7 @@ test('new setup requires a name and a kind before creating', async () => {
   await userEvent.click(within(form).getByRole('radio', { name: 'Videollamada' }));
   expect(create).toBeEnabled();
   await userEvent.click(create);
-  expect(argsOf(calls, Command.CreateSetup)[0]).toEqual({
+  expect(argsOf(calls, 'create_setup')[0]).toEqual({
     name: 'Charla',
     kind: 'call',
     firstScene: 'Escena',
@@ -83,7 +82,7 @@ test('new setup form can be cancelled and import uses the header icon', async ()
   await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
   expect(screen.queryByRole('textbox', { name: 'Nombre del setup' })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Importar setup .rollive' }));
-  expect(argsOf(calls, Command.ImportSetup)[0]).toEqual({
+  expect(argsOf(calls, 'import_setup')[0]).toEqual({
     file: '/tmp/in.rollive',
   });
 });
@@ -94,11 +93,11 @@ test('duplicate, export and close from detail', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Duplicar' }));
   await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
   await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
-  expect(argsOf(calls, Command.ExportSetup)[0]).toEqual({
+  expect(argsOf(calls, 'export_setup')[0]).toEqual({
     name: 'Podcast',
     file: '/tmp/out.rollive',
   });
-  expect(calls.some((c) => c.command === Command.DuplicateSetup)).toBe(true);
+  expect(calls.some((c) => c.command === 'duplicate_setup')).toBe(true);
   expect(onclose).toHaveBeenCalledOnce();
 });
 
@@ -106,14 +105,14 @@ test('changes the kind of the active setup', async () => {
   const { calls } = backend();
   await renderManager();
   await userEvent.click(screen.getAllByRole('radio', { name: 'Grabación' })[0] as HTMLElement);
-  expect(argsOf(calls, Command.SetSetupKind)[0]).toEqual({ kind: 'record' });
+  expect(argsOf(calls, 'set_setup_kind')[0]).toEqual({ kind: 'record' });
 });
 
 test('remote guests are an option of stream and record setups', async () => {
   const { calls } = backend();
   await renderManager();
   await userEvent.click(screen.getByRole('switch', { name: 'Invitados remotos' }));
-  expect(argsOf(calls, Command.SetGuestSettings)[0]).toEqual({
+  expect(argsOf(calls, 'set_guest_settings')[0]).toEqual({
     settings: guestSettings(true),
   });
   await userEvent.click(screen.getAllByRole('radio', { name: 'Videollamada' })[0] as HTMLElement);
@@ -127,7 +126,7 @@ test('renames inline', async () => {
   const field = screen.getByRole('textbox', { name: 'Renombrar' });
   await userEvent.clear(field);
   await userEvent.type(field, 'Radio{Enter}');
-  expect(argsOf(calls, Command.RenameSetup)[0]).toEqual({
+  expect(argsOf(calls, 'rename_setup')[0]).toEqual({
     from: 'Podcast',
     to: 'Radio',
   });
@@ -137,12 +136,12 @@ test('delete asks first and respects cancel', async () => {
   const cancelled = backend(false);
   await renderManager();
   await userEvent.click(screen.getByRole('button', { name: 'Borrar' }));
-  expect(cancelled.calls.some((c) => c.command === Command.DeleteSetup)).toBe(false);
+  expect(cancelled.calls.some((c) => c.command === 'delete_setup')).toBe(false);
 });
 
 test('delete removes after confirmation', async () => {
   const { calls } = backend(true);
   await renderManager();
   await userEvent.click(screen.getByRole('button', { name: 'Borrar' }));
-  expect(argsOf(calls, Command.DeleteSetup)[0]).toEqual({ name: 'Podcast' });
+  expect(argsOf(calls, 'delete_setup')[0]).toEqual({ name: 'Podcast' });
 });

@@ -10,7 +10,7 @@ fail() {
   failed=1
 }
 
-files() { git ls-files -co --exclude-standard -- "$@"; }
+files() { git ls-files -co --exclude-standard -- "$@" | grep -vxFf <(git ls-files -d); }
 
 name="o""bs"
 hits=$(files | xargs grep -IlwiE "$name" 2>/dev/null)
@@ -32,5 +32,11 @@ hits=$(files 'apps/desktop/src/*' 'apps/guest-web/src/*' | grep -E '\.(test|spec
 
 hits=$(files 'apps/*.ts' 'apps/*.svelte' | grep -v '/bindings/' | xargs grep -nE ':\s*any\b|as any\b' 2>/dev/null)
 [ -n "$hits" ] && fail "no any" "$hits"
+
+# Commands not yet moved to the operation catalog; lower it as each group migrates.
+legacy_commands=3
+count=$(files 'apps/desktop/src-tauri/src/*.rs' | grep -v '/catalog/' | xargs grep -ho '#\[tauri::command' | wc -l)
+[ "$count" -gt "$legacy_commands" ] && fail "new operations go in the catalog, not #[tauri::command]" \
+  "$count commands outside src/catalog/, at most $legacy_commands"
 
 exit $failed

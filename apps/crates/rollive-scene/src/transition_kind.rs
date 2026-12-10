@@ -8,7 +8,7 @@ use crate::stinger_settings::StingerSettings;
 use crate::swipe_settings::SwipeSettings;
 
 /// Each kind of transition with its own settings.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum TransitionKind {

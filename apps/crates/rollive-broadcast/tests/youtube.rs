@@ -70,6 +70,7 @@ fn start_creates_and_binds_a_broadcast_then_updates_it() {
     ));
     let seen = server.join().unwrap();
     assert!(seen[1].1.contains(r#""enableAutoStart":true"#));
+    assert!(seen[1].1.contains(r#""latencyPreference":"low""#));
     assert!(seen[1].1.contains(r#""privacyStatus":"private""#));
     assert_eq!(
         seen[2].0,

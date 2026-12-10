@@ -1,9 +1,8 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { onMount } from 'svelte';
   import Select from '$src/shared/ui/Select.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import type { EncoderId } from '$src/shared/bindings/EncoderId';
   import type { VideoEncoderSettings } from '$src/shared/bindings/VideoEncoderSettings';
   import SettingGroup from '../../SettingGroup.svelte';
@@ -27,13 +26,13 @@
   const ids = $derived([...new Set([...available, current])]);
 
   onMount(() => {
-    void call(Command.VideoEncoders, {}).then((list) => {
+    void operate('video_encoders', {}).then((list) => {
       available = streaming ? list.filter(isStreamable) : list;
     });
   });
 
   async function choose(id: EncoderId) {
-    encoder = await call(Command.EncoderDefaults, { id });
+    encoder = await operate('encoder_defaults', { id });
   }
 </script>
 

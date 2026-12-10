@@ -1,7 +1,11 @@
 #[path = "support/http.rs"]
 mod http;
+#[path = "../../../crates/rollive-broadcast/tests/support/mod.rs"]
+mod replies;
 
 use std::net::TcpListener;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
 use std::time::Duration;
@@ -59,6 +63,10 @@ fn fake_socket(
     (url, server)
 }
 
+fn no_renew(_: Platform) -> Option<String> {
+    None
+}
+
 fn readers() -> (Readers, Receiver<ChatUpdate>) {
     let (updates, received) = mpsc::channel();
     (Readers::new(updates), received)
@@ -99,11 +107,11 @@ fn twitch_reader_forwards_messages_until_unfollowed() {
     let (mut readers, received) = readers();
     let token_of = |_| String::new();
     let targets = [target(Platform::Twitch)];
-    readers.sync(&targets, &endpoints(&url), &token_of);
-    readers.sync(&targets, &endpoints(&url), &token_of);
+    readers.sync(&targets, &endpoints(&url), &token_of, &no_renew);
+    readers.sync(&targets, &endpoints(&url), &token_of, &no_renew);
     let updates = first_update(&received);
     assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.text == "hola"));
-    readers.sync(&[], &endpoints(&url), &token_of);
+    readers.sync(&[], &endpoints(&url), &token_of, &no_renew);
     assert_eq!(received.try_iter().count(), 0);
     assert!(server.join().unwrap().contains(&"JOIN #chan".to_string()));
 }
@@ -115,11 +123,43 @@ fn youtube_reader_polls_with_the_account_token() {
         "authorDetails":{"channelId":"UC","displayName":"Ana"}}]}"#;
     let (api, server) = http_server(vec![r#"{"items":[{"snippet":{"liveChatId":"L"}}]}"#, page]);
     let (mut readers, received) = readers();
-    readers.sync(&[target(Platform::Youtube)], &endpoints(&api), &|_| {
-        "tok".to_string()
-    });
+    let token_of = |_| "tok".to_string();
+    readers.sync(
+        &[target(Platform::Youtube)],
+        &endpoints(&api),
+        &token_of,
+        &no_renew,
+    );
     let updates = first_update(&received);
     assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.author == "Ana"));
+    server.join().unwrap();
+}
+
+#[test]
+fn youtube_reader_renews_an_expired_token() {
+    let page = r#"{"pollingIntervalMillis":60000,"items":[{"id":"m","snippet":
+        {"type":"textMessageEvent","displayMessage":"hi"},
+        "authorDetails":{"channelId":"UC","displayName":"Ana"}}]}"#;
+    let live = r#"{"items":[{"snippet":{"liveChatId":"L"}}]}"#;
+    let (api, server) =
+        replies::http_server(vec![(401, "{}"), (replies::OK, live), (replies::OK, page)]);
+    let renewed = Arc::new(AtomicBool::new(false));
+    let flag = Arc::clone(&renewed);
+    let renew = move |_| {
+        flag.store(true, Ordering::Relaxed);
+        Some("fresh".to_string())
+    };
+    let (mut readers, received) = readers();
+    let token_of = |_| "expired".to_string();
+    readers.sync(
+        &[target(Platform::Youtube)],
+        &endpoints(&api),
+        &token_of,
+        &renew,
+    );
+    let updates = first_update(&received);
+    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.author == "Ana"));
+    assert!(renewed.load(Ordering::Relaxed));
     server.join().unwrap();
 }
 
@@ -131,7 +171,12 @@ fn kick_reader_subscribes_to_the_chatroom() {
     let (mut readers, received) = readers();
     let mut points = endpoints(&site);
     points.kick_pusher = pusher;
-    readers.sync(&[target(Platform::Kick)], &points, &|_| String::new());
+    readers.sync(
+        &[target(Platform::Kick)],
+        &points,
+        &|_| String::new(),
+        &no_renew,
+    );
     let updates = first_update(&received);
     assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.text == "yo"));
     assert!(socket.join().unwrap()[0].contains("chatrooms.5.v2"));

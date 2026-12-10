@@ -14,8 +14,7 @@ import type { SetupKind } from '$src/shared/bindings/SetupKind';
 import type { SourceAudio } from '$src/shared/bindings/SourceAudio';
 import type { SourceId } from '$src/shared/bindings/SourceId';
 import { listen } from '@tauri-apps/api/event';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
+import { operate } from '$src/shared/ipc/operate';
 import { t } from '$src/shared/i18n/translator.svelte';
 
 interface SetupState {
@@ -26,12 +25,12 @@ interface SetupState {
 export const setups = $state<SetupState>({ list: [], active: null });
 
 async function refreshList(): Promise<void> {
-  setups.list = await call(Command.ListSetups, {});
+  setups.list = await operate('list_setups', {});
 }
 
 /** Loads the last active setup; returns whether one exists. */
 export async function loadSetups(): Promise<boolean> {
-  setups.active = await call(Command.ActiveSetup, {});
+  setups.active = await operate('active_setup', {});
   await refreshList();
   return setups.active !== null;
 }
@@ -41,7 +40,7 @@ export function isNameTaken(name: string): boolean {
 }
 
 export async function createSetup(name: string, kind: SetupKind): Promise<void> {
-  setups.active = await call(Command.CreateSetup, {
+  setups.active = await operate('create_setup', {
     name: name.trim(),
     kind,
     firstScene: t('setups.defaultScene'),
@@ -50,70 +49,70 @@ export async function createSetup(name: string, kind: SetupKind): Promise<void> 
 }
 
 export async function duplicateSetup(name: string): Promise<void> {
-  await call(Command.DuplicateSetup, { name, copyName: t('setups.copyName', { name }) });
+  await operate('duplicate_setup', { name, copyName: t('setups.copyName', { name }) });
   await refreshList();
 }
 
 export async function activateSetup(name: string): Promise<void> {
-  setups.active = await call(Command.ActivateSetup, { name });
+  setups.active = await operate('activate_setup', { name });
 }
 
 export async function renameSetup(from: string, to: string): Promise<void> {
-  const renamed = await call(Command.RenameSetup, { from, to });
+  const renamed = await operate('rename_setup', { from, to });
   if (setups.active?.name === from) setups.active = renamed;
   await refreshList();
 }
 
 export async function deleteSetup(name: string): Promise<void> {
-  await call(Command.DeleteSetup, { name });
+  await operate('delete_setup', { name });
   if (setups.active?.name === name) setups.active = null;
   await refreshList();
 }
 
 export async function setSetupKind(kind: SetupKind): Promise<void> {
-  setups.active = await call(Command.SetSetupKind, { kind });
+  setups.active = await operate('set_setup_kind', { kind });
   await refreshList();
 }
 
 export async function importSetup(file: string): Promise<void> {
-  await call(Command.ImportSetup, { file });
+  await operate('import_setup', { file });
   await refreshList();
 }
 
 export async function exportSetup(name: string, file: string): Promise<void> {
-  await call(Command.ExportSetup, { name, file });
+  await operate('export_setup', { name, file });
 }
 
 export async function applySceneCommand(command: SceneCommand): Promise<void> {
-  setups.active = await call(Command.ApplySceneCommand, { command });
+  setups.active = await operate('apply_scene_command', { command });
 }
 
 export async function undo(): Promise<void> {
-  setups.active = await call(Command.Undo, {});
+  setups.active = await operate('undo', {});
 }
 
 export async function redo(): Promise<void> {
-  setups.active = await call(Command.Redo, {});
+  setups.active = await operate('redo', {});
 }
 
 export async function setSourceAudio(source: SourceId, audio: SourceAudio): Promise<void> {
-  setups.active = await call(Command.SetSourceAudio, { source, audio });
+  setups.active = await operate('set_source_audio', { source, audio });
 }
 
 export async function setTrackNames(names: AudioSettings['trackNames']): Promise<void> {
-  setups.active = await call(Command.SetTrackNames, { names });
+  setups.active = await operate('set_track_names', { names });
 }
 
 export async function setCurrentTransition(id: TransitionId): Promise<void> {
-  setups.active = await call(Command.SetCurrentTransition, { id });
+  setups.active = await operate('set_current_transition', { id });
 }
 
 export async function setTransitionDuration(ms: number): Promise<void> {
-  setups.active = await call(Command.SetTransitionDuration, { ms });
+  setups.active = await operate('set_transition_duration', { ms });
 }
 
 export async function setHotkeys(hotkeys: Hotkey[]): Promise<void> {
-  setups.active = await call(Command.SetHotkeys, { hotkeys });
+  setups.active = await operate('set_hotkeys', { hotkeys });
 }
 
 export async function setOutput(output: {
@@ -122,16 +121,16 @@ export async function setOutput(output: {
   stream: StreamSettings;
   audio: AudioOptions;
 }): Promise<void> {
-  setups.active = await call(Command.SetOutput, output);
+  setups.active = await operate('set_output', output);
 }
 
 /** Picks the shared destinations this setup streams to; applies at once while live. */
 export async function setDestinations(destinations: string[]): Promise<void> {
-  setups.active = await call(Command.SetStreamedDestinations, { destinations });
+  setups.active = await operate('set_streamed_destinations', { destinations });
 }
 
 export async function setBroadcast(broadcast: BroadcastInfo): Promise<void> {
-  setups.active = await call(Command.SetBroadcast, { broadcast });
+  setups.active = await operate('set_broadcast', { broadcast });
 }
 
 /** Follows setup changes made outside the webview, such as a remote control panel. */

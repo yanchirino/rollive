@@ -8,7 +8,7 @@ use crate::track_matte::TrackMatte;
 use crate::transition_point::TransitionPoint;
 
 /// A video played over the switch, with its own sound; the scenes swap at `point`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct StingerSettings {

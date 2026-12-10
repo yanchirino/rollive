@@ -770,7 +770,6 @@ export const es = {
   'dest.custom': 'Destinos personalizados',
   'dest.notConnected': 'No conectada',
   'dest.connectRow': 'Conectar',
-  'dest.connect': 'Conectar con {name}',
   'dest.disconnect': 'Desconectar',
   'dest.edit': 'Editar',
   'dest.remove': 'Eliminar destino',

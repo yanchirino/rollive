@@ -1,10 +1,11 @@
 mod cloudflared;
-pub mod commands;
 mod guest_names;
 mod guest_sources;
 mod hub;
 mod invite;
 mod mix_minus;
+pub mod operations;
+pub mod support;
 mod sync_on_air;
 
 pub use cloudflared::find_cloudflared;

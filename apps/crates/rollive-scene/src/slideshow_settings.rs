@@ -8,7 +8,7 @@ use crate::slideshow_behavior::SlideshowBehavior;
 
 /// Images shown one after another inside `width`×`height`; a folder in `files` stands for every
 /// image in it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct SlideshowSettings {

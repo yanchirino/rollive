@@ -1,3 +1,5 @@
+import { Command } from '$src/shared/ipc/Command';
+import type { Operation } from '$src/shared/bindings/OperationMap';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SettingsWindow from '$src/features/settings/SettingsWindow.svelte';
@@ -7,7 +9,6 @@ import { accounts } from '$src/features/streaming/accountStore.svelte';
 import { openSettings, studio } from '$src/features/studio/studioStore.svelte';
 import type { AppPrefs } from '$src/shared/bindings/AppPrefs';
 import type { Destination } from '$src/shared/bindings/Destination';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { argsOf, type Call, DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
 import { destination, encoder, setup } from '$tests/support/fixtures';
@@ -24,18 +25,18 @@ function backend(destinations: Destination[] = []) {
   prefs.value = stored;
   accounts.oauth = ['twitch', 'youtube', 'kick'];
   return fakeBackend({
-    [Command.AppPrefs]: () => stored,
-    [Command.SetStreamKey]: () => null,
-    [Command.ConnectAccount]: () => ({
+    ['app_prefs']: () => stored,
+    ['set_stream_key']: () => null,
+    ['connect_account']: () => ({
       ...stored,
       destinations: [...destinations, youtube],
     }),
-    [Command.DisconnectAccount]: () => ({ ...stored, destinations: [] }),
+    ['disconnect_account']: () => ({ ...stored, destinations: [] }),
   });
 }
 
 const saved = (calls: readonly Call[]) =>
-  (argsOf(calls, Command.SetAppPrefs).at(-1)?.prefs as AppPrefs).destinations;
+  (argsOf(calls, 'set_app_prefs').at(-1)?.prefs as AppPrefs).destinations;
 
 afterEach(() => openSettings(SettingsSection.General));
 
@@ -59,7 +60,7 @@ test('platforms connect by signing in or with a pasted key', async () => {
   const [, twitch] = saved(calls);
   expect(saved(calls)[0]).toEqual(youtube);
   expect(twitch).toMatchObject({ platform: 'twitch', channel: 'mi_canal' });
-  expect(argsOf(calls, Command.SetStreamKey)[0]).toEqual({
+  expect(argsOf(calls, 'set_stream_key')[0]).toEqual({
     id: twitch?.id,
     key: 'live_123',
   });
@@ -88,10 +89,10 @@ test('custom destinations are added, edited and removed; platforms disconnect', 
   expect(saved(calls)).toMatchObject([kick, { name: 'Estudio' }]);
   await userEvent.click(screen.getByRole('button', { name: 'Eliminar destino' }));
   await userEvent.click(screen.getByRole('button', { name: 'Desconectar' }));
-  expect(calls.some((c) => c.command === Command.DisconnectAccount)).toBe(true);
+  expect(calls.some((c) => c.command === 'disconnect_account')).toBe(true);
   await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
   expect(saved(calls)).toEqual([]);
-  const cleared = argsOf(calls, Command.SetStreamKey);
+  const cleared = argsOf(calls, 'set_stream_key');
   expect(cleared).toContainEqual({ id: 'k1', key: '' });
 });
 
@@ -101,14 +102,14 @@ test('cancel closes without saving', async () => {
   render(SettingsWindow, { setup: setup('A'), onclose });
   await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
   expect(onclose).toHaveBeenCalled();
-  expect(calls.map((c) => c.command)).toEqual([Command.DefaultHotkeys, Command.AppPrefs]);
+  expect(calls.map((c) => c.command)).toEqual(['default_hotkeys', 'app_prefs']);
 });
 
 test('hotkeys can be filtered, re-recorded, flagged, reset and applied', async () => {
   const defaults = setup('A').hotkeys;
   const { calls } = fakeBackend({
-    [Command.DefaultHotkeys]: () => defaults,
-    [Command.SetHotkeys]: (args) => ({ ...setup('A'), hotkeys: args.hotkeys }),
+    ['default_hotkeys']: () => defaults,
+    ['set_hotkeys']: (args) => ({ ...setup('A'), hotkeys: args.hotkeys }),
   });
   render(SettingsWindow, { setup: setup('A'), onclose: vi.fn() });
   await userEvent.click(screen.getByRole('button', { name: /Atajos de teclado/ }));
@@ -134,7 +135,7 @@ test('hotkeys can be filtered, re-recorded, flagged, reset and applied', async (
   );
   await userEvent.keyboard('{Alt>}5{/Alt}');
   await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
-  const sent = argsOf(calls, Command.SetHotkeys)[0]?.hotkeys;
+  const sent = argsOf(calls, 'set_hotkeys')[0]?.hotkeys;
   expect(sent).toContainEqual({
     target: { type: 'frontend', action: 'transition' },
     bindings: ['CmdOrCtrl+1'],
@@ -149,29 +150,29 @@ test('hotkeys can be filtered, re-recorded, flagged, reset and applied', async (
 
 test('the virtual camera output is saved on apply only when it changed', async () => {
   const { calls } = fakeBackend({
-    [Command.Plugins]: () => [],
-    [Command.SetVirtualCameraOutput]: (args) => ({ ...setup('A'), virtualCamera: args.output }),
+    ['plugins']: () => [],
+    ['set_virtual_camera_output']: (args) => ({ ...setup('A'), virtualCamera: args.output }),
   });
   render(SettingsWindow, { setup: setup('A'), onclose: vi.fn() });
   await userEvent.click(screen.getByRole('button', { name: /Avanzado/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
-  expect(calls.some((c) => c.command === Command.SetVirtualCameraOutput)).toBe(false);
+  expect(calls.some((c) => c.command === 'set_virtual_camera_output')).toBe(false);
   await userEvent.selectOptions(await screen.findByLabelText('Salida'), 'preview');
   await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
-  expect(argsOf(calls, Command.SetVirtualCameraOutput)).toEqual([{ output: { type: 'preview' } }]);
+  expect(argsOf(calls, 'set_virtual_camera_output')).toEqual([{ output: { type: 'preview' } }]);
 });
 
 test('a color change alone is saved with the video settings', async () => {
   const original = setup('A');
   const { calls } = fakeBackend({
-    [Command.Plugins]: () => [],
-    [Command.SetOutput]: (args) => ({ ...original, ...args }),
+    ['plugins']: () => [],
+    ['set_output']: (args) => ({ ...original, ...args }),
   });
   render(SettingsWindow, { setup: original, onclose: vi.fn() });
   await userEvent.click(screen.getByRole('button', { name: /Avanzado/ }));
   await userEvent.selectOptions(await screen.findByLabelText('Formato de color'), 'p010');
   await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
-  const output = argsOf(calls, Command.SetOutput).at(-1);
+  const output = argsOf(calls, 'set_output').at(-1);
   expect(output?.video).toEqual({
     ...original.video,
     color: { ...original.video.color, format: 'p010' },
@@ -210,24 +211,24 @@ test('each platform says where its stream key is and opens the official help', a
 
 function sectionsBackend() {
   return fakeBackend({
-    [Command.SetOutput]: (args) => ({ ...setup('A'), ...args }),
-    [Command.SetTunnelToken]: () => null,
-    [Command.OpenLogs]: () => null,
-    [Command.Plugins]: () => ['auto'],
-    [Command.ReloadPlugins]: () => ['auto', 'chapters'],
-    [Command.OpenPlugins]: () => null,
-    [Command.SetRemotePassword]: () => null,
+    ['set_output']: (args) => ({ ...setup('A'), ...args }),
+    ['set_tunnel_token']: () => null,
+    ['open_logs']: () => null,
+    ['plugins']: () => ['auto'],
+    ['reload_plugins']: () => ['auto', 'chapters'],
+    ['open_plugins']: () => null,
+    ['set_remote_password']: () => null,
     [Command.RemoteConnection]: () => ({
       url: 'ws://10.0.0.2:4455/',
       qr: 'data:image/svg+xml;utf8,<svg/>',
     }),
-    [Command.RecordingsStorage]: () => ({ freeBytes: 412 * 1024 ** 3, totalBytes: 1024 ** 4 }),
+    ['recordings_storage']: () => ({ freeBytes: 412 * 1024 ** 3, totalBytes: 1024 ** 4 }),
     [PluginCommand.DialogOpen]: () => '/Volumes/Media/Rollive',
   });
 }
 
 const nav = (name: RegExp) => userEvent.click(screen.getByRole('button', { name }));
-const lastArgs = (calls: readonly Call[], command: Command | PluginCommand) =>
+const lastArgs = (calls: readonly Call[], command: Operation | PluginCommand) =>
   argsOf(calls, command).at(-1);
 
 // Drives every settings section through real typing, which is slow under parallel load.
@@ -290,12 +291,12 @@ test('every section edits its settings and apply saves them', async () => {
   await userEvent.click(screen.getByRole('button', { name: /Recargar/ }));
   expect(screen.getByText('2')).toBeInTheDocument();
   await userEvent.click(screen.getAllByRole('button', { name: /Abrir/ })[0] as HTMLElement);
-  expect(calls.some((c) => c.command === Command.OpenPlugins)).toBe(true);
+  expect(calls.some((c) => c.command === 'open_plugins')).toBe(true);
   await userEvent.selectOptions(screen.getByLabelText('Nivel de log'), 'debug');
   await userEvent.click(screen.getAllByRole('button', { name: /Abrir/ })[1] as HTMLElement);
-  expect(calls.some((c) => c.command === Command.OpenLogs)).toBe(true);
+  expect(calls.some((c) => c.command === 'open_logs')).toBe(true);
   await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
-  expect(lastArgs(calls, Command.SetAppPrefs)).toEqual({
+  expect(lastArgs(calls, 'set_app_prefs')).toEqual({
     prefs: {
       ...DEFAULT_PREFS,
       locale: 'en',
@@ -312,7 +313,7 @@ test('every section edits its settings and apply saves them', async () => {
     },
   });
   const original = setup('A');
-  expect(lastArgs(calls, Command.SetOutput)).toEqual({
+  expect(lastArgs(calls, 'set_output')).toEqual({
     video: {
       ...original.video,
       baseWidth: 1280,
@@ -338,15 +339,15 @@ test('every section edits its settings and apply saves them', async () => {
     },
     audio: { lowLatency: true, peakMeter: 'truePeak', meterDecay: 'slow' },
   });
-  expect(lastArgs(calls, Command.SetTunnelToken)).toEqual({ token: 'secreto' });
-  expect(lastArgs(calls, Command.SetRemotePassword)).toEqual({ password: 'clave' });
+  expect(lastArgs(calls, 'set_tunnel_token')).toEqual({ token: 'secreto' });
+  expect(lastArgs(calls, 'set_remote_password')).toEqual({ password: 'clave' });
   setLocale('es');
 }, 20_000);
 
 test('record setups only show the recording tab; prefs load at startup', async () => {
   fakeBackend({
-    [Command.AppPrefs]: () => ({ ...DEFAULT_PREFS, locale: 'en', studioMode: true }),
-    [Command.RecordingsStorage]: () => ({ freeBytes: 0, totalBytes: 0 }),
+    ['app_prefs']: () => ({ ...DEFAULT_PREFS, locale: 'en', studioMode: true }),
+    ['recordings_storage']: () => ({ freeBytes: 0, totalBytes: 0 }),
   });
   await loadPrefs();
   expect(locale()).toBe('en');

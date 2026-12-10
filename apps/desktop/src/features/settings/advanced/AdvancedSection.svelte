@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
+  import { call } from '$src/shared/ipc/call';
+  import { Command } from '$src/shared/ipc/Command';
   import SectionTitle from '$src/shared/ui/SectionTitle.svelte';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import SettingGroups from '../SettingGroups.svelte';
@@ -11,8 +14,6 @@
   import Select from '$src/shared/ui/Select.svelte';
   import type { LogLevel } from '$src/shared/bindings/LogLevel';
   import type { MessageKey } from '$src/shared/i18n/types';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { SettingsDraft } from '../SettingsDraft';
   import SettingGroup from '../SettingGroup.svelte';
@@ -49,11 +50,11 @@
   ];
 
   onMount(() => {
-    void call(Command.Plugins, {}).then((names) => (plugins = names));
+    void operate('plugins', {}).then((names) => (plugins = names));
   });
 
   async function reloadPlugins() {
-    plugins = await call(Command.ReloadPlugins, {});
+    plugins = await operate('reload_plugins', {});
   }
 
   async function showConnection() {
@@ -132,7 +133,7 @@
   <ExtensionsGroup bind:disabled={draft.prefs.disabledExtensions} />
   <SettingGroup title={t('advanced.plugins')}>
     <FormRow layout={FormRowLayout.Setting} label={t('advanced.pluginFolder')}>
-      <Button onclick={() => call(Command.OpenPlugins, {})}>
+      <Button onclick={() => operate('open_plugins', {})}>
         <Icon icon={FolderOpen} />{t('advanced.open')}
       </Button>
     </FormRow>
@@ -150,7 +151,7 @@
       />
     </FormRow>
     <FormRow layout={FormRowLayout.Setting} label={t('advanced.logFolder')}>
-      <Button onclick={() => call(Command.OpenLogs, {})}>
+      <Button onclick={() => operate('open_logs', {})}>
         <Icon icon={FolderOpen} />{t('advanced.open')}
       </Button>
     </FormRow>

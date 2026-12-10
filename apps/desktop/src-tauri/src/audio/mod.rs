@@ -1,6 +1,5 @@
 mod bus;
 mod chains;
-pub mod commands;
 mod engine;
 mod filter_monitors;
 mod input_target;
@@ -11,6 +10,7 @@ mod monitor;
 mod monitor_echo;
 mod on_air;
 mod open_retry;
+pub mod operations;
 mod push;
 mod routing;
 mod source_level;

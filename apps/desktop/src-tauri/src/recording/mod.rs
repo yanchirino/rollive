@@ -1,13 +1,14 @@
 mod active_recordings_dir;
-pub mod commands;
 mod handle;
 mod iso;
 mod naming;
+pub mod operations;
 mod recording_job;
 mod safe_name;
 mod session;
 mod session_stats;
 mod status;
+pub mod support;
 mod target;
 
 pub use active_recordings_dir::active_recordings_dir;

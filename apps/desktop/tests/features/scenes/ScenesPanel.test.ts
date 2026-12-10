@@ -8,7 +8,6 @@ import {
   closeSceneTransition,
   sceneTransitionDialog,
 } from '$src/features/transition/sceneTransitionState.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { dataTransfer } from '$tests/support/dataTransfer';
@@ -16,7 +15,7 @@ import { richSetup } from '$tests/support/collection';
 
 function backend() {
   const current = richSetup();
-  return fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  return fakeBackend({ ['apply_scene_command']: () => current });
 }
 
 test('marks program and preview and shows shortcuts', () => {

@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import EncoderEditor from '$src/features/settings/output/encoder/EncoderEditor.svelte';
 import type { VideoEncoderSettings } from '$src/shared/bindings/VideoEncoderSettings';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 import { encoder, hardwareEncoder } from '$tests/support/fixtures';
 import { typeInto } from '$tests/support/typeInto';
@@ -55,13 +54,13 @@ test('x264 edits rate control, CRF, buffer, preset, profile, tune and options', 
 });
 
 test('switching encoder loads its defaults and shows its own settings', async () => {
-  const { calls } = fakeBackend({ [Command.EncoderDefaults]: () => toolbox });
+  const { calls } = fakeBackend({ ['encoder_defaults']: () => toolbox });
   const props = $state({ encoder: { ...encoder } as VideoEncoderSettings, streaming: false });
   render(EncoderEditor, { props });
   await vi.waitFor(() => expect(options('Codificador de vídeo')).toContain('proRes'));
   await userEvent.selectOptions(screen.getByLabelText('Codificador de vídeo'), 'videoToolboxH264');
   expect(calls.at(-1)).toEqual({
-    command: Command.EncoderDefaults,
+    command: 'encoder_defaults',
     args: { id: 'videoToolboxH264' },
   });
   await userEvent.click(await screen.findByRole('radio', { name: 'CRF' }));

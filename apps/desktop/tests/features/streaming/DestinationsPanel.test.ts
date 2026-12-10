@@ -1,3 +1,4 @@
+import type { Operation } from '$src/shared/bindings/OperationMap';
 import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { chat } from '$src/features/chat/chatStore.svelte';
@@ -12,7 +13,6 @@ import { closeView, studio } from '$src/features/studio/studioStore.svelte';
 import type { BroadcastInfo } from '$src/shared/bindings/BroadcastInfo';
 import type { Destination } from '$src/shared/bindings/Destination';
 import type { Setup } from '$src/shared/bindings/Setup';
-import { Command } from '$src/shared/ipc/Command';
 import { argsOf, DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
 import { destination, setup } from '$tests/support/fixtures';
 import { IDLE_STREAMING } from '$tests/support/statuses';
@@ -26,19 +26,19 @@ const justChatting = { platform: 'twitch' as const, id: '509658', name: 'Just Ch
 function mount(all: Destination[], on: string[], live = false) {
   const current: Setup = { ...setup('A'), destinations: on };
   const backend = fakeBackend({
-    [Command.StreamingStatus]: () => ({ ...IDLE_STREAMING, active: live }),
-    [Command.SetStreamedDestinations]: (args) => ({
+    ['streaming_status']: () => ({ ...IDLE_STREAMING, active: live }),
+    ['set_streamed_destinations']: (args) => ({
       ...current,
       destinations: args.destinations,
     }),
-    [Command.SetBroadcast]: (args) => ({ ...current, broadcast: args.broadcast }),
-    [Command.ConnectAccount]: () => ({ ...DEFAULT_PREFS, destinations: [...all, kick] }),
-    [Command.ChatAccounts]: () => ['twitch', 'kick'],
-    [Command.SearchCategories]: () => [justChatting],
+    set_broadcast: (args) => ({ ...current, broadcast: args.broadcast }),
+    ['connect_account']: () => ({ ...DEFAULT_PREFS, destinations: [...all, kick] }),
+    ['chat_accounts']: () => ['twitch', 'kick'],
+    ['search_categories']: () => [justChatting],
   });
   prefs.value = { ...DEFAULT_PREFS, destinations: all };
   render(DestinationsPanel, { setup: current, all });
-  const sent = (command: Command) => argsOf(backend.calls, command);
+  const sent = (command: Operation) => argsOf(backend.calls, command);
   return sent;
 }
 
@@ -56,7 +56,7 @@ test('every platform is listed; unconnected ones offer to connect and join the s
   const row = screen.getByText('Kick').closest('li') as HTMLElement;
   await userEvent.click(within(row).getByRole('button', { name: 'Conectar' }));
   await vi.waitFor(() =>
-    expect(sent(Command.SetStreamedDestinations).at(-1)).toEqual({ destinations: ['tw', 'kk'] }),
+    expect(sent('set_streamed_destinations').at(-1)).toEqual({ destinations: ['tw', 'kk'] }),
   );
   expect(prefs.value?.destinations.map((d) => d.id)).toEqual(['tw', 'home', 'kk']);
   expect(screen.getAllByRole('switch')).toHaveLength(2);
@@ -65,19 +65,19 @@ test('every platform is listed; unconnected ones offer to connect and join the s
 test('toggles pick destinations and the title and category are saved', async () => {
   const sent = mount([twitch, home], ['tw']);
   await userEvent.click(screen.getByRole('switch', { name: 'Emitir a janedoe' }));
-  expect(sent(Command.SetStreamedDestinations).at(-1)).toEqual({ destinations: [] });
+  expect(sent('set_streamed_destinations').at(-1)).toEqual({ destinations: [] });
   const title = screen.getByLabelText('Título de la emisión');
   await userEvent.type(title, 'Ep. 42');
   title.blur();
-  expect((sent(Command.SetBroadcast).at(-1)?.broadcast as BroadcastInfo).title).toBe('Ep. 42');
+  expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).title).toBe('Ep. 42');
   await userEvent.click(screen.getByRole('button', { name: 'Categoría en Twitch' }));
   await userEvent.type(screen.getByLabelText('Buscar categoría'), 'just');
   await userEvent.click(await screen.findByRole('option', { name: 'Just Chatting' }));
-  const saved = sent(Command.SetBroadcast).at(-1)?.broadcast as BroadcastInfo;
+  const saved = sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo;
   expect(saved.categories).toEqual([justChatting]);
   await userEvent.click(screen.getByRole('button', { name: 'Categoría en Twitch' }));
   await userEvent.click(screen.getByRole('option', { name: 'Sin categoría' }));
-  expect((sent(Command.SetBroadcast).at(-1)?.broadcast as BroadcastInfo).categories).toEqual([]);
+  expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).categories).toEqual([]);
   await userEvent.click(screen.getByRole('button', { name: 'Destino personalizado' }));
   expect(studio.view).toBe(View.Settings);
   expect(studio.settingsSection).toBe(SettingsSection.Accounts);
@@ -87,15 +87,15 @@ test('while live: link state, rejected platforms, apply and no WHIP without Opus
   const links = [{ id: 'tw', state: 'live', bytesSent: 2048, droppedPackets: 0, attempt: 1 }];
   const sent = mount([twitch, whip], ['tw'], true);
   fakeBackend({
-    [Command.StreamingStatus]: () => ({ ...IDLE_STREAMING, active: true, startedAt: 1, links }),
-    [Command.ApplyBroadcast]: () => ['twitch'],
+    ['streaming_status']: () => ({ ...IDLE_STREAMING, active: true, startedAt: 1, links }),
+    ['apply_broadcast']: () => ['twitch'],
   });
   await watchStreaming();
   expect(await screen.findByText('2.0 KB')).toBeInTheDocument();
   expect(screen.getByRole('switch', { name: 'Emitir a Sala' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: 'Aplicar título y categoría' }));
   await vi.waitFor(() => expect(broadcast.failed).toEqual(['twitch']));
-  expect(sent(Command.SetStreamedDestinations)).toEqual([]);
+  expect(sent('set_streamed_destinations')).toEqual([]);
 });
 
 test('without sign-in for the platform, connect opens its stream key editor', async () => {
@@ -103,7 +103,7 @@ test('without sign-in for the platform, connect opens its stream key editor', as
   const sent = mount([twitch], ['tw']);
   const row = screen.getByText('Kick').closest('li') as HTMLElement;
   await userEvent.click(within(row).getByRole('button', { name: 'Conectar' }));
-  expect(sent(Command.ConnectAccount)).toEqual([]);
+  expect(sent('connect_account')).toEqual([]);
   expect(studio.view).toBe(View.Settings);
   expect(studio.settingsSection).toBe(SettingsSection.Accounts);
   expect(studio.settingsPlatform).toBe('kick');
@@ -112,7 +112,7 @@ test('without sign-in for the platform, connect opens its stream key editor', as
 test('a failed sign-in says so on its row', async () => {
   mount([twitch], ['tw']);
   fakeBackend({
-    [Command.ConnectAccount]: () => {
+    ['connect_account']: () => {
       throw new Error('denied');
     },
   });
@@ -128,7 +128,7 @@ test('YouTube broadcasts start private and the visibility is saved', async () =>
   const privacy = screen.getByLabelText('Visibilidad');
   expect(privacy).toHaveValue('private');
   await userEvent.selectOptions(privacy, 'unlisted');
-  expect((sent(Command.SetBroadcast).at(-1)?.broadcast as BroadcastInfo).privacy).toBe('unlisted');
+  expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).privacy).toBe('unlisted');
 });
 
 test('with a stream key only, the YouTube visibility shows but waits for an account', () => {

@@ -11,6 +11,8 @@ use crate::session::{Session, send};
 pub const API: &str = "https://www.googleapis.com/youtube/v3";
 /// Categories are listed per region; the US list is the complete one.
 const REGION: &str = "US";
+/// `ultraLow` would cap resolution below 1440p and drop captions.
+const LATENCY: &str = "low";
 
 #[derive(Debug, Deserialize)]
 struct Channel {
@@ -128,7 +130,11 @@ pub(crate) fn start(
                     "scheduledStartTime": now(),
                 },
                 "status": { "privacyStatus": privacy, "selfDeclaredMadeForKids": false },
-                "contentDetails": { "enableAutoStart": true, "enableAutoStop": true },
+                "contentDetails": {
+                    "enableAutoStart": true,
+                    "enableAutoStop": true,
+                    "latencyPreference": LATENCY,
+                },
             })),
     )?
     .json()?;

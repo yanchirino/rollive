@@ -6,7 +6,7 @@ const NANOS_PER_SECOND: u128 = 1_000_000_000;
 const NTSC_DEN: u32 = 1001;
 
 /// Frames per second as an exact fraction, e.g. 30000/1001 for 29.97.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct FrameRate {

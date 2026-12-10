@@ -10,7 +10,6 @@ import StudioShell from '$src/features/studio/StudioShell.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import type { Guest } from '$src/shared/bindings/Guest';
 import type { GuestSettings } from '$src/shared/bindings/GuestSettings';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 import { guestSettings } from '$tests/support/fixtures';
@@ -52,7 +51,7 @@ test('room and slot options are saved in the setup', async () => {
   const saved: GuestSettings[] = [];
   const current = richSetup();
   fakeBackend({
-    [Command.SetGuestSettings]: (args) => {
+    ['set_guest_settings']: (args) => {
       saved.push(args.settings as GuestSettings);
       return current;
     },
@@ -69,8 +68,8 @@ test('room and slot options are saved in the setup', async () => {
 
 test('waiting guests are admitted or rejected', async () => {
   const { calls } = fakeBackend({
-    [Command.AdmitGuest]: () => null,
-    [Command.RemoveGuest]: () => null,
+    ['admit_guest']: () => null,
+    ['remove_guest']: () => null,
   });
   room([guest('Marta', null), guest('Leo', 1)]);
   render(GuestsPanel, { settings: guestSettings(true) });
@@ -78,9 +77,9 @@ test('waiting guests are admitted or rejected', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Rechazar' }));
   await userEvent.click(screen.getByRole('button', { name: 'Quitar' }));
   expect(calls.map((c) => [c.command, c.args.id])).toEqual([
-    [Command.AdmitGuest, 'Marta'],
-    [Command.RemoveGuest, 'Marta'],
-    [Command.RemoveGuest, 'Leo'],
+    ['admit_guest', 'Marta'],
+    ['remove_guest', 'Marta'],
+    ['remove_guest', 'Leo'],
   ]);
   expect(screen.getByText('1 de 6')).toBeInTheDocument();
 });
@@ -101,8 +100,8 @@ test('the room runs and the tab shows only while the setup has guests', async ()
   const current = { ...richSetup(), guests: guestSettings(true) };
   setups.active = current;
   const { calls } = fakeBackend({
-    [Command.GuestRoom]: () => guests.room,
-    [Command.OpenGuests]: () => ({ url: 'http://192.168.1.4:8080', tunneled: false }),
+    ['guest_room']: () => guests.room,
+    ['open_guests']: () => ({ url: 'http://192.168.1.4:8080', tunneled: false }),
   });
   const stop = syncGuestServer();
   const shell = render(StudioShell, { setup: current, onaddsource: vi.fn() });
@@ -110,13 +109,13 @@ test('the room runs and the tab shows only while the setup has guests', async ()
   await userEvent.click(side().getByRole('button', { name: /Invitados/ }));
   expect(await screen.findByText('Solo en tu red local')).toBeInTheDocument();
   expect(screen.getByLabelText('Escribe un mensaje…')).toBeInTheDocument();
-  expect(calls.some((c) => c.command === Command.OpenGuests)).toBe(true);
+  expect(calls.some((c) => c.command === 'open_guests')).toBe(true);
   shell.unmount();
   setups.active = richSetup();
   render(StudioShell, { setup: setups.active, onaddsource: vi.fn() });
   expect(side().queryByRole('button', { name: /Invitados/ })).not.toBeInTheDocument();
   await vi.waitFor(() => expect(guests.invite).toBeNull());
-  expect(calls.some((c) => c.command === Command.CloseGuests)).toBe(true);
+  expect(calls.some((c) => c.command === 'close_guests')).toBe(true);
   stop();
 });
 
@@ -124,8 +123,8 @@ test('a room that fails to open says so and can be retried', async () => {
   let fail = true;
   guests.invite = null;
   fakeBackend({
-    [Command.GuestRoom]: () => guests.room,
-    [Command.OpenGuests]: () => {
+    ['guest_room']: () => guests.room,
+    ['open_guests']: () => {
       if (fail) throw new Error('no server');
       return { url: 'https://sala.trycloudflare.com', tunneled: true };
     },
@@ -149,7 +148,7 @@ test('copying the link confirms it on the button', async () => {
 
 test('an admitted guest can be added to the edited scene once', async () => {
   const current = richSetup();
-  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const backend = fakeBackend({ ['apply_scene_command']: () => current });
   setups.active = current;
   room([guest('Yan', 1)]);
   render(GuestsPanel, { settings: guestSettings(true) });

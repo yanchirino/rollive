@@ -5,7 +5,6 @@ import { View } from '$src/features/studio/View';
 import { editedSceneId } from '$src/features/studio/editedSceneId';
 import { closeView, studio } from '$src/features/studio/studioStore.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 
@@ -17,7 +16,7 @@ beforeEach(() => {
 test('studio mode shows preview and program', async () => {
   const current = richSetup();
   setups.active = current;
-  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
   render(StudioShell, { setup: current, onaddsource: vi.fn() });
   expect(screen.getByText('Vista previa')).toBeInTheDocument();
   expect(screen.getByText('Programa', { selector: 'strong' })).toBeInTheDocument();
@@ -64,7 +63,7 @@ test('edited scene follows preview only in studio mode', () => {
 
 test('side panel follows the setup kind', async () => {
   const stream = richSetup();
-  const { calls } = fakeBackend({ [Command.SendGuestChat]: () => null });
+  const { calls } = fakeBackend({ ['send_guest_chat']: () => null });
   const first = render(StudioShell, { setup: stream, onaddsource: vi.fn() });
   const side = () => screen.getByRole('navigation', { name: 'Panel lateral' });
   expect(within(side()).getByText('Chat')).toBeInTheDocument();
@@ -77,7 +76,7 @@ test('side panel follows the setup kind', async () => {
   expect(within(side()).queryByText('Destinos')).not.toBeInTheDocument();
   const box = screen.getByLabelText('Escribe un mensaje…');
   await userEvent.type(box, 'hola{Enter}');
-  expect(calls.at(-1)).toEqual({ command: Command.SendGuestChat, args: { text: 'hola' } });
+  expect(calls.at(-1)).toEqual({ command: 'send_guest_chat', args: { text: 'hola' } });
   expect(screen.getByText('hola').closest('li')).toHaveClass('mine');
   second.unmount();
   setups.active = { ...stream, kind: 'call' };

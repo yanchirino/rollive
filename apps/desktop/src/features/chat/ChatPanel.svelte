@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Clock, Link2, MessageSquare, Send, Trash2 } from '@lucide/svelte';
-  import Button from '$src/shared/ui/Button.svelte';
+  import { Clock, MessageSquare, Send, Trash2 } from '@lucide/svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import IconButton from '$src/shared/ui/IconButton.svelte';
@@ -10,7 +9,7 @@
   import PlatformLogo from '../streaming/PlatformLogo.svelte';
   import { platformNames } from '../streaming/platforms';
   import { chatPlatforms } from './chatPlatforms';
-  import { chat, connectChat, deleteMessage, sendChat, timeoutAuthor } from './chatStore.svelte';
+  import { chat, deleteMessage, sendChat, timeoutAuthor } from './chatStore.svelte';
 
   interface Props {
     destinations: Destination[];
@@ -23,7 +22,7 @@
   const followed = $derived(chatPlatforms(destinations));
   const shown = $derived(followed.filter((p) => !hidden.includes(p)));
   const visible = $derived(chat.messages.filter((m) => shown.includes(m.platform)));
-  const missing = $derived(shown.find((p) => !chat.accounts.includes(p)));
+  const writable = $derived(shown.filter((p) => chat.accounts.includes(p)));
 
   function toggle(platform: Platform) {
     hidden = hidden.includes(platform)
@@ -35,7 +34,7 @@
     event.preventDefault();
     const message = text.trim();
     if (!message) return;
-    await sendChat(message, shown);
+    await sendChat(message, writable);
     text = '';
   }
 </script>
@@ -81,13 +80,7 @@
       </li>
     {/each}
   </ol>
-  {#if missing}
-    <div class="compose">
-      <Button variant="primary" onclick={() => connectChat(missing)}>
-        <Icon icon={Link2} />{t('dest.connect', { name: platformNames[missing] })}
-      </Button>
-    </div>
-  {:else if shown.length > 0}
+  {#if writable.length > 0}
     <form class="compose" onsubmit={submit}>
       <Field bind:value={text} label={t('chat.message')} placeholder={t('chat.message')} />
       <IconButton icon={Send} label={t('chat.send')} submit />

@@ -5,7 +5,6 @@ import { stats } from '$src/features/stats/statsStore.svelte';
 import { recording } from '$src/features/recording/recordingStore.svelte';
 import { streaming, watchStreaming } from '$src/features/streaming/streamingStore.svelte';
 import { prefs } from '$src/features/settings/prefs/prefsStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
 import { destination, setup } from '$tests/support/fixtures';
 import { IDLE_STREAMING } from '$tests/support/statuses';
@@ -16,7 +15,7 @@ const kick = destination({ id: 'k', platform: 'kick', name: 'Kick' });
 test('shows system cards and one row per active output', async () => {
   let bytes = 0;
   fakeBackend({
-    [Command.StreamingStatus]: () => {
+    ['streaming_status']: () => {
       bytes += 750_000;
       return {
         active: true,

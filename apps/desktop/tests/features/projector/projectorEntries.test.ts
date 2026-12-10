@@ -6,7 +6,6 @@ import StudioShell from '$src/features/studio/StudioShell.svelte';
 import { studio } from '$src/features/studio/studioStore.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import { contextMenu } from '$src/shared/ui/contextMenuStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 import { labels } from '$tests/support/labels';
@@ -18,14 +17,14 @@ afterEach(() => {
 });
 
 test('a scene opens a projector of itself from its context menu', async () => {
-  const { calls } = fakeBackend({ [Command.OpenProjector]: () => 'projector-1' });
+  const { calls } = fakeBackend({ ['open_projector']: () => 'projector-1' });
   render(ScenesPanel, { collection: richSetup().scenes });
   await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('Pausa') });
   const projector = contextMenu.open?.items.at(-1);
   expect(projector?.label).toBe('Proyector');
   projector?.children?.[1]?.onselect?.();
   expect(calls.at(-1)).toEqual({
-    command: Command.OpenProjector,
+    command: 'open_projector',
     args: { kind: { type: 'scene', scene: 's3' }, monitor: null, window: null },
   });
 });

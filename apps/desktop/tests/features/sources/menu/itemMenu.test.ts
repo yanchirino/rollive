@@ -11,7 +11,6 @@ import { sourceClipboard } from '$src/features/sources/clipboard/sourceClipboard
 import { itemTransitionDialog } from '$src/features/itemTransition/itemTransitionState.svelte';
 import type { SceneCommand } from '$src/shared/bindings/SceneCommand';
 import type { Setup } from '$src/shared/bindings/Setup';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -34,7 +33,7 @@ function withTwoCameras(): Setup {
 function mount(current = withTwoCameras()) {
   setups.active = current;
   const backend = fakeBackend({
-    [Command.ApplySceneCommand]: (args) => {
+    ['apply_scene_command']: (args) => {
       const command = args.command as SceneCommand;
       if (command.op === 'addReference') {
         const scene = current.scenes.scenes.find((s) => s.id === command.scene);

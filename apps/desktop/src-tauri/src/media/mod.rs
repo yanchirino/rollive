@@ -1,11 +1,11 @@
 mod audio_placement;
-pub mod commands;
 mod control;
 mod decode_thread;
 mod media_feed;
 mod media_frame;
 mod media_hub;
 mod media_player;
+pub mod operations;
 mod playback_clock;
 mod status_throttle;
 

@@ -5,7 +5,6 @@ import { select, selection } from '$src/features/transform/selection.svelte';
 import { boxTransform } from '$src/features/transform/boxTransform';
 import { sourceSizes } from '$src/features/sources/size/sourceSizes';
 import type { Setup } from '$src/shared/bindings/Setup';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -14,7 +13,7 @@ import { sceneItem } from '$tests/support/sceneItem';
 const canvas = { width: 1920, height: 1080 };
 
 function mount(current: Setup, onlyFirst = true) {
-  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const backend = fakeBackend({ ['apply_scene_command']: () => current });
   const scene = at(current.scenes.scenes, 0);
   render(ContextMenu);
   render(TransformOverlay, {

@@ -4,7 +4,6 @@ import VirtualCameraButton from '$src/features/virtualCamera/VirtualCameraButton
 import { camera } from '$src/features/virtualCamera/virtualCameraStore.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import type { VirtualCameraStatus } from '$src/shared/bindings/VirtualCameraStatus';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 import { setup } from '$tests/support/fixtures';
 import { source } from '$tests/support/source';
@@ -30,7 +29,7 @@ afterEach(() => {
 
 test('stays disabled with the reason until the extension can run', async () => {
   fakeBackend({
-    [Command.VirtualCameraStatus]: () => ({
+    ['virtual_camera_status']: () => ({
       ...READY_CAMERA,
       available: false,
       state: 'requiresSigning',
@@ -47,10 +46,9 @@ test('stays disabled with the reason until the extension can run', async () => {
 test('starts, shows the starting state and stops', async () => {
   let resolve: (status: VirtualCameraStatus) => void = () => undefined;
   const { calls } = fakeBackend({
-    [Command.VirtualCameraStatus]: () => READY_CAMERA,
-    [Command.StartVirtualCamera]: () =>
-      new Promise<VirtualCameraStatus>((done) => (resolve = done)),
-    [Command.StopVirtualCamera]: () => READY_CAMERA,
+    ['virtual_camera_status']: () => READY_CAMERA,
+    ['start_virtual_camera']: () => new Promise<VirtualCameraStatus>((done) => (resolve = done)),
+    ['stop_virtual_camera']: () => READY_CAMERA,
   });
   render(VirtualCameraButton, { collection: collection() });
   await userEvent.click(await enabled(/Cámara virtual/));
@@ -58,7 +56,7 @@ test('starts, shows the starting state and stops', async () => {
   resolve({ ...READY_CAMERA, active: true, state: 'active' });
   const active = await screen.findByRole('button', { name: /Cámara virtual/, pressed: true });
   await userEvent.click(active);
-  expect(calls.some((c) => c.command === Command.StopVirtualCamera)).toBe(true);
+  expect(calls.some((c) => c.command === 'stop_virtual_camera')).toBe(true);
   expect(await screen.findByRole('button', { name: /Cámara virtual/, pressed: false })).toBe(
     active,
   );
@@ -67,8 +65,8 @@ test('starts, shows the starting state and stops', async () => {
 test('the output menu picks program, preview, a scene or a source', async () => {
   const chosen = setup('A', 'call');
   const { calls } = fakeBackend({
-    [Command.VirtualCameraStatus]: () => READY_CAMERA,
-    [Command.SetVirtualCameraOutput]: (args) => ({ ...chosen, virtualCamera: args.output }),
+    ['virtual_camera_status']: () => READY_CAMERA,
+    ['set_virtual_camera_output']: (args) => ({ ...chosen, virtualCamera: args.output }),
   });
   render(VirtualCameraButton, { collection: collection() });
   const more = await enabled('Salida');

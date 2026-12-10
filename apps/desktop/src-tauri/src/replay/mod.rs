@@ -1,8 +1,9 @@
-pub mod commands;
 mod handle;
+pub mod operations;
 mod replay_job;
 mod replay_name;
 mod session;
+pub mod support;
 mod target;
 
 pub use handle::ReplayHandle;

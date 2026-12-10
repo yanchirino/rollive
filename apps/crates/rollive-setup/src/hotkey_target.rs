@@ -7,7 +7,7 @@ use crate::quick_transition_id::QuickTransitionId;
 use crate::source_hotkey::SourceHotkey;
 
 /// What a hotkey acts on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(
     tag = "type",

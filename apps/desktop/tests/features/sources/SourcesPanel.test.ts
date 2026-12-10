@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SourcesPanel from '$src/features/sources/SourcesPanel.svelte';
 import { studio } from '$src/features/studio/studioStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { dataTransfer } from '$tests/support/dataTransfer';
@@ -12,7 +11,7 @@ const canvas = { width: 1920, height: 1080 };
 
 function renderPanel(sceneIndex = 0) {
   const current = richSetup();
-  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const backend = fakeBackend({ ['apply_scene_command']: () => current });
   const onadd = vi.fn();
   const scene = at(current.scenes.scenes, sceneIndex);
   render(SourcesPanel, { scene, collection: current.scenes, canvas, onadd });
@@ -60,7 +59,7 @@ test('empty scene renders no rows', () => {
 
 test('source menu opens properties and removes it only from this scene', async () => {
   const current = richSetup();
-  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
   render(SourcesPanel, {
     scene: current.scenes.scenes[0] as never,
     collection: current.scenes,

@@ -3,14 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { TEXT_DEFAULTS } from '$src/features/sources/add/CONTENT_SOURCE_DEFAULTS';
 import TextFields from '$src/features/sources/add/TextFields.svelte';
 import type { TextSettings } from '$src/shared/bindings/TextSettings';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { fakeBackend } from '$tests/support/backend';
 import { typeInto } from '$tests/support/typeInto';
 
 function renderFields(text: Partial<TextSettings> = {}) {
   fakeBackend({
-    [Command.ListFonts]: () => [
+    ['list_fonts']: () => [
       { name: 'Arial', styles: ['Regular', 'Bold'] },
       { name: 'Mono', styles: ['Light'] },
     ],

@@ -4,8 +4,8 @@ use std::time::Instant;
 use rollive_output::EncoderPool;
 use tauri::{AppHandle, Manager};
 
-use super::commands::DiskFreeState;
 use super::disk_estimate::{estimate_kbps, seconds_left};
+use super::support::DiskFreeState;
 use super::system_stats::SystemStats;
 use crate::library::folder_storage;
 use crate::preview::PreviewHandle;

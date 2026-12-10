@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { tick } from 'svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import type { Setup } from '$src/shared/bindings/Setup';
 import type { TransitionKind } from '$src/shared/bindings/TransitionKind';
@@ -26,7 +25,7 @@ function withTransition(kind: TransitionKind, name = ''): Setup {
 
 const list = () => within(screen.getByRole('list', { name: 'Transiciones' }));
 const lastConfigured = (calls: readonly Call[]) =>
-  argsOf(calls, Command.ConfigureTransition).at(-1)?.kind;
+  argsOf(calls, 'configure_transition').at(-1)?.kind;
 
 afterEach(() => {
   unreadableTransitions.ids = [];
@@ -39,10 +38,10 @@ test('adds a transition of a kind with a free name and shows its properties', as
   render(TransitionsHarness, { onclose: () => {} });
   await userEvent.click(screen.getByRole('button', { name: 'Añadir transición' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Barrido' }));
-  expect(argsOf(calls, Command.AddTransition)).toEqual([
+  expect(argsOf(calls, 'add_transition')).toEqual([
     { name: 'Barrido (2)', kind: defaultKind('swipe') },
   ]);
-  expect(argsOf(calls, Command.SetCurrentTransition)).toEqual([{ id: 'new-1' }]);
+  expect(argsOf(calls, 'set_current_transition')).toEqual([{ id: 'new-1' }]);
   expect(await screen.findByRole('region', { name: 'Barrido (2)' })).toBeInTheDocument();
 });
 
@@ -56,7 +55,7 @@ test('cut and fade cannot be removed; others go and select the last one', async 
   expect(screen.getByText('Sin propiedades')).toBeInTheDocument();
   await userEvent.click(list().getByRole('button', { name: 'Lado' }));
   await userEvent.click(remove);
-  expect(argsOf(calls, Command.RemoveTransition)).toEqual([{ id: 'extra' }]);
+  expect(argsOf(calls, 'remove_transition')).toEqual([{ id: 'extra' }]);
   await vi.waitFor(() => expect(screen.getByRole('region', { name: 'Fundido' })).toBeVisible());
 });
 
@@ -68,17 +67,17 @@ test('the context menu renames, duplicates and removes', async () => {
   const field = screen.getByLabelText('Renombrar');
   await userEvent.clear(field);
   await userEvent.type(field, 'Empuje{Enter}');
-  expect(argsOf(calls, Command.RenameTransition)).toEqual([{ id: 'extra', name: 'Empuje' }]);
+  expect(argsOf(calls, 'rename_transition')).toEqual([{ id: 'extra', name: 'Empuje' }]);
   await fireEvent.contextMenu(await list().findByRole('button', { name: 'Empuje' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Duplicar' }));
-  expect(argsOf(calls, Command.AddTransition)).toEqual([
+  expect(argsOf(calls, 'add_transition')).toEqual([
     { name: 'Empuje (2)', kind: defaultKind('slide') },
   ]);
   await fireEvent.contextMenu(await list().findByRole('button', { name: 'Empuje (2)' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Propiedades' }));
   await fireEvent.contextMenu(list().getByRole('button', { name: 'Empuje (2)' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Quitar' }));
-  expect(argsOf(calls, Command.RemoveTransition)).toEqual([{ id: 'new-1' }]);
+  expect(argsOf(calls, 'remove_transition')).toEqual([{ id: 'new-1' }]);
   await fireEvent.contextMenu(list().getByRole('button', { name: 'Corte' }));
   expect(screen.getByRole('menuitem', { name: 'Renombrar' })).toBeDisabled();
 });
@@ -90,7 +89,7 @@ test('sets the duration of timed transitions', async () => {
   await userEvent.clear(duration);
   await userEvent.type(duration, '900');
   duration.blur();
-  expect(argsOf(calls, Command.SetTransitionDuration)).toEqual([{ ms: 900 }]);
+  expect(argsOf(calls, 'set_transition_duration')).toEqual([{ ms: 900 }]);
 });
 
 test('swipe and slide edit direction and swipe in', async () => {
@@ -211,7 +210,7 @@ test('a picked file dialog that is cancelled changes nothing', async () => {
   });
   render(TransitionsHarness, { onclose: () => {} });
   await userEvent.click(screen.getByRole('button', { name: 'Examinar' }));
-  expect(argsOf(calls, Command.ConfigureTransition)).toEqual([]);
+  expect(argsOf(calls, 'configure_transition')).toEqual([]);
 });
 
 test('quick transitions show their hotkey and are edited, added and removed', async () => {
@@ -225,30 +224,28 @@ test('quick transitions show their hotkey and are edited, added and removed', as
   await userEvent.clear(duration);
   await userEvent.type(duration, '700');
   duration.blur();
-  expect(argsOf(calls, Command.UpdateQuickTransition).at(-1)).toEqual({
+  expect(argsOf(calls, 'update_quick_transition').at(-1)).toEqual({
     quick: { id: 'quick-fade', transition: 'fade', durationMs: 700, toBlack: false },
   });
   await userEvent.click(editor.getByRole('switch', { name: 'A negro' }));
-  expect(argsOf(calls, Command.UpdateQuickTransition).at(-1)).toMatchObject({
+  expect(argsOf(calls, 'update_quick_transition').at(-1)).toMatchObject({
     quick: { toBlack: true },
   });
   await userEvent.selectOptions(editor.getByLabelText('Transición'), 'Corte');
-  expect(argsOf(calls, Command.UpdateQuickTransition).at(-1)).toMatchObject({
+  expect(argsOf(calls, 'update_quick_transition').at(-1)).toMatchObject({
     quick: { transition: 'cut' },
   });
   await userEvent.click(editor.getByRole('button', { name: 'Quitar transición rápida' }));
-  expect(argsOf(calls, Command.RemoveQuickTransition)).toEqual([{ id: 'quick-fade' }]);
+  expect(argsOf(calls, 'remove_quick_transition')).toEqual([{ id: 'quick-fade' }]);
   await userEvent.click(screen.getByRole('button', { name: 'Añadir transición rápida' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Fundido a negro' }));
-  expect(argsOf(calls, Command.AddQuickTransition)).toEqual([
-    { transition: 'fade', durationMs: 300 },
-  ]);
-  expect(argsOf(calls, Command.UpdateQuickTransition).at(-1)).toMatchObject({
+  expect(argsOf(calls, 'add_quick_transition')).toEqual([{ transition: 'fade', durationMs: 300 }]);
+  expect(argsOf(calls, 'update_quick_transition').at(-1)).toMatchObject({
     quick: { transition: 'fade', toBlack: true },
   });
   await userEvent.click(screen.getByRole('button', { name: 'Añadir transición rápida' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Lado' }));
-  expect(argsOf(calls, Command.AddQuickTransition).at(-1)).toEqual({
+  expect(argsOf(calls, 'add_quick_transition').at(-1)).toEqual({
     transition: 'extra',
     durationMs: 300,
   });

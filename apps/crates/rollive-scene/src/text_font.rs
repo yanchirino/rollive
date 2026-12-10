@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// A system font: `face` is the family, `style` its style name (`Regular`, `Bold Italic`…) and
 /// `size` the pixel size. An empty face means the system's default family.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct TextFont {

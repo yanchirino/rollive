@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import { BYTES_PER_KBIT, SECONDS_PER_HOUR } from '$src/shared/units/units';
   import SettingGroups from '../SettingGroups.svelte';
@@ -14,8 +15,6 @@
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import { formatBytes } from '$src/shared/format/formatBytes';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import type { RecordingSettings } from '$src/shared/bindings/RecordingSettings';
   import type { StreamSettings } from '$src/shared/bindings/StreamSettings';
   import TrackChecks from '../../mixer/TrackChecks.svelte';
@@ -49,7 +48,7 @@
   const kbps = $derived(bitrateOf(recordingEncoder({ recording, stream })));
 
   onMount(() => {
-    void call(Command.RecordingsStorage, {}).then((info) => (storage = info));
+    void operate('recordings_storage', {}).then((info) => (storage = info));
   });
 
   function setSplit(by: SplitBy) {

@@ -7,7 +7,6 @@ import { studio } from '$src/features/studio/studioStore.svelte';
 import type { MultiviewCell } from '$src/shared/bindings/MultiviewCell';
 import type { MultiviewPrefs } from '$src/shared/bindings/MultiviewPrefs';
 import { contextMenu } from '$src/shared/ui/contextMenuStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { argsOf, DEFAULT_PREFS, fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 import { PluginCommand } from '$tests/support/PluginCommand';
@@ -35,8 +34,8 @@ test('lays out the cells, cues, takes, goes full screen and closes', async () =>
   setPrefs({});
   studio.studioMode = true;
   const { calls } = fakeBackend({
-    [Command.ApplySceneCommand]: () => current,
-    [Command.MultiviewLayoutCells]: () => CELLS,
+    ['apply_scene_command']: () => current,
+    ['multiview_layout_cells']: () => CELLS,
     [PluginCommand.SetFullscreen]: () => null,
   });
   mockWindows('main');
@@ -54,7 +53,7 @@ test('lays out the cells, cues, takes, goes full screen and closes', async () =>
   expect(commands[0]).toEqual({ op: 'setPreview', scene: 's3' });
   expect(commands.at(-1)).toEqual({ op: 'take', scene: 's3' });
   expect(calls).toContainEqual({
-    command: Command.MultiviewLayoutCells,
+    command: 'multiview_layout_cells',
     args: { layout: 'horizontalTop8' },
   });
   await userEvent.click(screen.getByRole('button', { name: 'Pantalla completa' }));
@@ -74,8 +73,8 @@ test('outside studio mode a click cuts and a double click does not take', async 
   const current = richSetup();
   setPrefs({ labels: false, safeArea: false });
   const { calls } = fakeBackend({
-    [Command.ApplySceneCommand]: () => current,
-    [Command.MultiviewLayoutCells]: () => CELLS,
+    ['apply_scene_command']: () => current,
+    ['multiview_layout_cells']: () => CELLS,
   });
   render(Multiview, { setup: current, onclose: vi.fn() });
   const tile = await screen.findByRole('button', { name: '3 · Pausa' });
@@ -92,17 +91,17 @@ test('without click to switch the scenes do nothing', async () => {
   const current = richSetup();
   setPrefs({ clickToSwitch: false });
   studio.studioMode = true;
-  const { calls } = fakeBackend({ [Command.MultiviewLayoutCells]: () => CELLS });
+  const { calls } = fakeBackend({ ['multiview_layout_cells']: () => CELLS });
   render(Multiview, { setup: current, onclose: vi.fn() });
   expect(await screen.findByRole('button', { name: '3 · Pausa' })).toBeDisabled();
-  expect(calls.some((c) => c.command === Command.ApplySceneCommand)).toBe(false);
+  expect(calls.some((c) => c.command === 'apply_scene_command')).toBe(false);
 });
 
 test('options and the layout picker save the multiview preferences', async () => {
   const current = richSetup();
   setPrefs({});
   const { calls } = fakeBackend({});
-  const saved = () => argsOf(calls, Command.SetAppPrefs).at(-1);
+  const saved = () => argsOf(calls, 'set_app_prefs').at(-1);
   render(Multiview, { setup: current, onclose: vi.fn() });
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Diseño' }), 'scenesOnly9');
   expect(saved()).toMatchObject({ prefs: { multiview: { layout: 'scenesOnly9' } } });
@@ -118,7 +117,7 @@ test('options and the layout picker save the multiview preferences', async () =>
 
 test('cut and stinger show only their name; right click offers a projector', async () => {
   const current = richSetup();
-  fakeBackend({ [Command.MultiviewLayoutCells]: () => CELLS });
+  fakeBackend({ ['multiview_layout_cells']: () => CELLS });
   render(Multiview, {
     setup: { ...current, transitions: { ...current.transitions, current: 'cut' } },
     onclose: vi.fn(),

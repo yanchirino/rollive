@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// App-wide actions a hotkey can run. Start/stop halves form pairs: sharing one combination,
 /// a press runs whichever half applies.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum FrontendAction {

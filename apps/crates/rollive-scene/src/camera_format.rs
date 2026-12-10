@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::session_preset::SessionPreset;
 
 /// How a camera is opened: a session preset (`High` by default) or one exact device mode.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(
     tag = "type",

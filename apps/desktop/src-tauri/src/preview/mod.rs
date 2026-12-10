@@ -12,6 +12,7 @@ mod image_content;
 mod layer;
 mod layer_clip;
 mod layout;
+pub mod operations;
 mod pixels_in;
 mod present_mode;
 mod presented;

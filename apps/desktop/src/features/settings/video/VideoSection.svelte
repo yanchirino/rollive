@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import SectionTitle from '$src/shared/ui/SectionTitle.svelte';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import SettingGroups from '../SettingGroups.svelte';
@@ -8,8 +9,6 @@
   import Select from '$src/shared/ui/Select.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import { formatNumber } from '$src/shared/format/formatNumber';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import type { FrameRate } from '$src/shared/bindings/FrameRate';
   import type { SettingsDraft } from '../SettingsDraft';
   import SettingGroup from '../SettingGroup.svelte';
@@ -40,7 +39,7 @@
     });
 
   onMount(() => {
-    void call(Command.CommonFrameRates, {}).then((rates) => {
+    void operate('common_frame_rates', {}).then((rates) => {
       common = rates;
       mode = fpsModeOf(draft.video.frameRate, rates);
     });

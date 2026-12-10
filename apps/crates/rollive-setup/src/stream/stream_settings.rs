@@ -6,7 +6,7 @@ use super::vod_track::VodTrack;
 use crate::encoder::VideoEncoderSettings;
 
 /// Encoder and network settings shared by every streaming destination.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct StreamSettings {

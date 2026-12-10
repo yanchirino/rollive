@@ -1,9 +1,10 @@
 mod camera_facts;
-pub mod commands;
 mod extension_approval;
 mod extension_list;
 mod facts;
 mod handle;
+pub mod operations;
+pub mod support;
 mod virtual_camera_state;
 mod virtual_camera_status;
 

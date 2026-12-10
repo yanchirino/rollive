@@ -11,7 +11,7 @@ use crate::studio_prefs::StudioPrefs;
 use crate::update_prefs::UpdatePrefs;
 
 /// App-wide preferences that never change when switching setups.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct AppPrefs {
@@ -25,6 +25,8 @@ pub struct AppPrefs {
     pub studio_mode: bool,
     pub log_level: LogLevel,
     pub remote: RemoteSettings,
+    /// Lets local AI agents drive the app; off until the user turns it on.
+    pub mcp_enabled: bool,
     /// Output device for monitored sources; empty uses the system default.
     pub monitor_device: String,
     pub studio: StudioPrefs,

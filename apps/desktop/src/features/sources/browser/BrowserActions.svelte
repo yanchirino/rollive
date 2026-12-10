@@ -1,12 +1,11 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { MousePointerClick, RefreshCw } from '@lucide/svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { BrowserSettings } from '$src/shared/bindings/BrowserSettings';
   import type { Source } from '$src/shared/bindings/Source';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import BrowserInteractWindow from './BrowserInteractWindow.svelte';
   import { browserAvailable } from './browserAvailable';
 
@@ -27,7 +26,7 @@
 <div class="actions">
   <Button
     disabled={!available}
-    onclick={() => void call(Command.BrowserRefresh, { source: source.id })}
+    onclick={() => void operate('browser_refresh', { source: source.id })}
   >
     <Icon icon={RefreshCw} />{t('browser.refresh')}
   </Button>

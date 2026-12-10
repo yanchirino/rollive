@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import TakeOptions from '$src/features/transition/TakeOptions.svelte';
 import { prefs } from '$src/features/settings/prefs/prefsStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { argsOf, DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
 
 const option = (name: string) => screen.getByRole('menuitemcheckbox', { name });
@@ -23,7 +22,7 @@ test('take options toggle and save the studio prefs', async () => {
   await open();
   expect(option('Duplicar fuentes')).toBeEnabled();
   await userEvent.click(option('Duplicar fuentes'));
-  expect(argsOf(calls, Command.SetAppPrefs).at(-1)?.prefs).toMatchObject({
+  expect(argsOf(calls, 'set_app_prefs').at(-1)?.prefs).toMatchObject({
     studio: { sceneDuplication: true, editProperties: true, swapScenes: true },
   });
 });

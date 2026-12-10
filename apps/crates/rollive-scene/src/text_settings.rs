@@ -7,7 +7,7 @@ use crate::text_input::TextInput;
 
 /// Text painted with a vertical gradient from `color1` (top) to `color2` (bottom), packed
 /// `0xRRGGBBAA`. Outline and shadow are black and grow the source by 4 px, or 6 px with both.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 #[allow(

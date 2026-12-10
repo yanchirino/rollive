@@ -14,12 +14,16 @@ pub fn with_api<T>(
     retry_unauthorized(
         &account_token(platform),
         |token| call(&Api::new(platform, client_id, token)?),
-        || {
-            let token = refresh(&provider, &refresh_token(platform)).ok()?;
-            store_token(platform, &token).ok()?;
-            Some(token)
-        },
+        || renew_token(platform),
     )
+}
+
+/// Exchanges the stored refresh token for a new access token and keeps both.
+pub fn renew_token(platform: Platform) -> Option<Token> {
+    let provider = Provider::of(platform)?;
+    let token = refresh(&provider, &refresh_token(platform)).ok()?;
+    store_token(platform, &token).ok()?;
+    Some(token)
 }
 
 /// Retries `call` with a renewed token when the first answer is `Unauthorized`.

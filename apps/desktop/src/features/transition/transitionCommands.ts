@@ -1,3 +1,4 @@
+import { operate } from '$src/shared/ipc/operate';
 import type { QuickTransition } from '$src/shared/bindings/QuickTransition';
 import type { QuickTransitionId } from '$src/shared/bindings/QuickTransitionId';
 import type { SceneId } from '$src/shared/bindings/SceneId';
@@ -7,8 +8,6 @@ import type { TransitionId } from '$src/shared/bindings/TransitionId';
 import type { TransitionKind } from '$src/shared/bindings/TransitionKind';
 import type { Transitions } from '$src/shared/bindings/Transitions';
 import { t } from '$src/shared/i18n/translator.svelte';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import { applySceneCommand, setups } from '../setups/setupStore.svelte';
 import type { AddableKind } from './ADDABLE_KINDS';
 import { defaultKind } from './defaultKind';
@@ -27,9 +26,9 @@ export async function addTransition(
   transitions: Transitions,
 ): Promise<Transition | undefined> {
   const name = uniqueName(t(kindLabel(type)), names(transitions));
-  setups.active = await call(Command.AddTransition, { name, kind: defaultKind(type) });
+  setups.active = await operate('add_transition', { name, kind: defaultKind(type) });
   const transition = added();
-  if (transition) setups.active = await call(Command.SetCurrentTransition, { id: transition.id });
+  if (transition) setups.active = await operate('set_current_transition', { id: transition.id });
   return transition;
 }
 
@@ -38,20 +37,20 @@ export async function duplicateTransition(
   transitions: Transitions,
 ): Promise<Transition | undefined> {
   const name = uniqueName(transitionLabel(source, t), names(transitions));
-  setups.active = await call(Command.AddTransition, { name, kind: source.kind });
+  setups.active = await operate('add_transition', { name, kind: source.kind });
   return added();
 }
 
 export async function renameTransition(id: TransitionId, name: string): Promise<void> {
-  setups.active = await call(Command.RenameTransition, { id, name });
+  setups.active = await operate('rename_transition', { id, name });
 }
 
 export async function configureTransition(id: TransitionId, kind: TransitionKind): Promise<void> {
-  setups.active = await call(Command.ConfigureTransition, { id, kind });
+  setups.active = await operate('configure_transition', { id, kind });
 }
 
 export async function removeTransition(id: TransitionId): Promise<void> {
-  setups.active = await call(Command.RemoveTransition, { id });
+  setups.active = await operate('remove_transition', { id });
 }
 
 export function setSceneTransition(
@@ -67,27 +66,27 @@ export async function addQuickTransition(
   durationMs: number,
   toBlack: boolean,
 ): Promise<void> {
-  setups.active = await call(Command.AddQuickTransition, { transition, durationMs });
+  setups.active = await operate('add_quick_transition', { transition, durationMs });
   const quick = setups.active.transitions.quick.at(-1);
   if (toBlack && quick) await updateQuickTransition({ ...quick, toBlack });
 }
 
 export async function updateQuickTransition(quick: QuickTransition): Promise<void> {
-  setups.active = await call(Command.UpdateQuickTransition, { quick });
+  setups.active = await operate('update_quick_transition', { quick });
 }
 
 export async function removeQuickTransition(id: QuickTransitionId): Promise<void> {
-  setups.active = await call(Command.RemoveQuickTransition, { id });
+  setups.active = await operate('remove_quick_transition', { id });
 }
 
 export async function runQuickTransition(id: QuickTransitionId): Promise<void> {
-  setups.active = await call(Command.RunQuickTransition, { id });
+  setups.active = await operate('run_quick_transition', { id });
 }
 
 export async function moveTbar(position: number): Promise<void> {
-  setups.active = await call(Command.MoveTbar, { position });
+  setups.active = await operate('move_tbar', { position });
 }
 
 export async function releaseTbar(position: number): Promise<void> {
-  setups.active = await call(Command.ReleaseTbar, { position });
+  setups.active = await operate('release_tbar', { position });
 }

@@ -6,7 +6,7 @@ pub const DEFAULT_TRANSITION_MS: u32 = 300;
 pub const TRANSITION_DURATION_RANGE: std::ops::RangeInclusive<u32> = 50..=20_000;
 
 /// The transition and duration used when switching to a scene, instead of the current ones.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SceneTransition {

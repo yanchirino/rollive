@@ -3,13 +3,14 @@ use rollive_scene::SceneCommand;
 use rollive_setup::Setup;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::accounts::commands::apply_broadcast;
+use crate::accounts::operations::ApplyBroadcast;
+use crate::catalog::{NoArgs, Operation};
 use crate::preview::PreviewHandle;
-use crate::recording::commands::{start_recording, stop_recording};
-use crate::setups::commands::SetupState;
+use crate::recording::operations::{StartRecording, StopRecording};
+use crate::setups::support::SetupState;
 use crate::setups::{ServiceError, SetupService};
 use crate::shared::{AppEvent, lock};
-use crate::streaming::commands::{start_streaming, stop_streaming};
+use crate::streaming::operations::{StartStreaming, StopStreaming};
 
 fn edit(
     app: &AppHandle,
@@ -19,6 +20,13 @@ fn edit(
     let setup = change(&mut lock(&state)).map_err(|e| e.to_string())?;
     let _ = app.emit(AppEvent::SetupChanged.name(), &setup);
     Ok(())
+}
+
+/// Runs an operation that takes no arguments, keeping only whether it failed.
+fn run<O: Operation<AppHandle, Args = NoArgs>>(app: &AppHandle) -> Result<(), String> {
+    O::run(app, NoArgs::default())
+        .map(drop)
+        .map_err(|error| error.to_string())
 }
 
 /// Runs a remote request as if it came from the Studio and tells the webview.
@@ -46,24 +54,12 @@ pub fn run_action(app: &AppHandle, action: RemoteAction) -> Result<(), String> {
             audio.muted = muted;
             s.set_source_audio(source, audio)
         }),
-        RemoteAction::StartRecording => {
-            start_recording(app.clone(), app.state(), app.state(), app.state()).map(|_| ())
-        }
-        RemoteAction::StopRecording => stop_recording(app.clone(), app.state()).map(|_| ()),
+        RemoteAction::StartRecording => run::<StartRecording>(app),
+        RemoteAction::StopRecording => run::<StopRecording>(app),
         RemoteAction::StartStreaming => {
-            start_streaming(
-                app.clone(),
-                app.state(),
-                app.state(),
-                app.state(),
-                app.state(),
-            )?;
-            apply_broadcast(app.state(), app.state());
-            Ok(())
+            run::<StartStreaming>(app)?;
+            run::<ApplyBroadcast>(app)
         }
-        RemoteAction::StopStreaming => {
-            stop_streaming(app.clone(), app.state());
-            Ok(())
-        }
+        RemoteAction::StopStreaming => run::<StopStreaming>(app),
     }
 }

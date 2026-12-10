@@ -43,7 +43,7 @@ use crate::projector::{
 use crate::recording::RecordingHandle;
 use crate::replay::{ReplayHandle, replay_target};
 use crate::setups::SetupFeed;
-use crate::setups::commands::SetupState;
+use crate::setups::support::SetupState;
 use crate::shared::{AppEvent, lock};
 use crate::virtual_camera::VirtualCameraHandle;
 

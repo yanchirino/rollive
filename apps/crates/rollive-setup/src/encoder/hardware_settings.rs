@@ -7,7 +7,7 @@ use super::hardware_rate_control::HardwareRateControl;
 
 /// What every GPU encoder family exposes. Ranges: bitrates 50…300 000 kbps, CQP 1…51,
 /// keyframe interval 0…10 s, B-frames 0…4.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct HardwareSettings {

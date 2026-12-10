@@ -1,13 +1,12 @@
+import { operate } from '$src/shared/ipc/operate';
 import type { ExtensionKind } from '$src/shared/bindings/ExtensionKind';
 import type { Manifest } from '$src/shared/bindings/Manifest';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import { prefs } from '../settings/prefs/prefsStore.svelte';
 
 export const installed = $state<{ list: Manifest[] }>({ list: [] });
 
 export async function loadExtensions(): Promise<void> {
-  installed.list = await call(Command.Extensions, {});
+  installed.list = await operate('extensions', {});
 }
 
 export function findExtension(id: string): Manifest | undefined {

@@ -771,7 +771,6 @@ export const en: Dictionary = {
   'dest.custom': 'Custom destinations',
   'dest.notConnected': 'Not connected',
   'dest.connectRow': 'Connect',
-  'dest.connect': 'Connect {name}',
   'dest.disconnect': 'Disconnect',
   'dest.edit': 'Edit',
   'dest.remove': 'Remove destination',

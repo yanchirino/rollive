@@ -4,7 +4,7 @@ use crate::luma_image::LumaImage;
 
 const DEFAULT_SOFTNESS: f32 = 0.03;
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct LumaWipeSettings {

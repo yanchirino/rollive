@@ -6,7 +6,9 @@ const ELASTIC_PERIOD: f32 = 13.0 * FRAC_PI_2;
 const EXPONENT: f32 = 10.0;
 
 /// The shape of an easing curve.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum EasingFunction {

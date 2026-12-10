@@ -1,6 +1,7 @@
-pub mod commands;
+pub mod operations;
 mod pending_update;
 mod progress_throttle;
+pub mod support;
 mod update_info;
 mod update_overview;
 mod update_progress;

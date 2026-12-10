@@ -10,7 +10,6 @@ import {
   resolutionKey,
   resolutionOptions,
 } from '$src/features/sources/properties/videoChoices';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 
 test('scale resolutions round-trip through their select keys and keep a custom size', () => {
@@ -88,7 +87,7 @@ test('scale, colour correction swatches and hardware-only modes edit their setti
 });
 
 test('the add menu offers what the backend reports as available', async () => {
-  fakeBackend({ [Command.AvailableFilters]: () => ['sharpen', 'gain'] });
+  fakeBackend({ ['available_filters']: () => ['sharpen', 'gain'] });
   await loadAvailableFilters();
   expect([...availableFilters]).toEqual(['sharpen', 'gain']);
 });

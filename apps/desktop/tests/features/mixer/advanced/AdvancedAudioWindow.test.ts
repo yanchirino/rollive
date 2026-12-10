@@ -1,9 +1,9 @@
+import type { Operation } from '$src/shared/bindings/OperationMap';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_SOURCE_AUDIO } from '$src/features/mixer/DEFAULT_SOURCE_AUDIO';
 import AdvancedAudioWindow from '$src/features/mixer/advanced/AdvancedAudioWindow.svelte';
 import { balanceLabel } from '$src/features/mixer/advanced/balanceLabel';
-import { Command } from '$src/shared/ipc/Command';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 import { typeInto } from '$tests/support/typeInto';
@@ -15,12 +15,12 @@ function setup() {
     pushToMute: { enabled: true, delayMs: 0 },
   };
   const backend = fakeBackend({
-    [Command.SetSourceAudio]: () => current,
-    [Command.SetTrackNames]: () => current,
+    ['set_source_audio']: () => current,
+    ['set_track_names']: () => current,
   });
   const onclose = vi.fn();
   render(AdvancedAudioWindow, { setup: current, onclose });
-  const sent = (command: Command) => argsOf(backend.calls, command);
+  const sent = (command: Operation) => argsOf(backend.calls, command);
   return { sent, onclose };
 }
 
@@ -39,7 +39,7 @@ test('every column edits the source audio', async () => {
   await userEvent.click(screen.getByRole('checkbox', { name: 'Pista 3 de Micrófono' }));
   await userEvent.click(screen.getByRole('checkbox', { name: 'Pulsar para hablar' }));
   await typeInto('Retardo de Pulsar para silenciar', '250');
-  expect(sent(Command.SetSourceAudio).map((a) => a.audio)).toEqual([
+  expect(sent('set_source_audio').map((a) => a.audio)).toEqual([
     expect.objectContaining({ volumeDb: -80 }),
     expect.objectContaining({ mono: true }),
     expect.objectContaining({ balance: -0.3 }),
@@ -56,7 +56,7 @@ test('track names save, filter shows every audio source and close works', async 
   const voice = screen.getByRole('textbox', { name: 'Pista 2' });
   await userEvent.type(voice, ' Voz ');
   voice.blur();
-  expect(sent(Command.SetTrackNames)).toEqual([{ names: ['', 'Voz', '', '', '', ''] }]);
+  expect(sent('set_track_names')).toEqual([{ names: ['', 'Voz', '', '', '', ''] }]);
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mostrar' }), 'all');
   expect(screen.getByText('Micrófono')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));

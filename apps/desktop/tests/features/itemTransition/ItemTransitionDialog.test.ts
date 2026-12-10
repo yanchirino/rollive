@@ -7,13 +7,12 @@ import {
 } from '$src/features/itemTransition/itemTransitionState.svelte';
 import { TransitionPhase } from '$src/features/itemTransition/TransitionPhase';
 import type { Setup } from '$src/shared/bindings/Setup';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 
 function mount(current: Setup, phase: TransitionPhase) {
-  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const backend = fakeBackend({ ['apply_scene_command']: () => current });
   openItemTransition('s1', 'cam-item', phase);
   render(ItemTransitionDialog, { setup: current });
   return () => sceneCommands(backend.calls);

@@ -12,7 +12,7 @@ use super::x264_settings::X264Settings;
 const X264_NO_BFRAMES: &str = "bframes=0";
 
 /// The chosen video encoder with its own settings.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "family", rename_all = "camelCase")]
 pub enum VideoEncoderSettings {

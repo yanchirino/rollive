@@ -3,7 +3,6 @@ import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import App from '$src/App.svelte';
 import { dismissUpdate, updates } from '$src/features/updates/updateStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { appBackend } from '$tests/support/appBackend';
 import { DEFAULT_PREFS } from '$tests/support/backend';
 import { emitEvent } from '$tests/support/emit';
@@ -27,14 +26,14 @@ function backend(autoCheck = true) {
   const installs: Install[] = [];
   const handlers: number[] = [];
   const { calls } = appBackend(null, {
-    [Command.AppPrefs]: () => ({ ...DEFAULT_PREFS, updates: { autoCheck } }),
-    [Command.UpdateOverview]: () => ({ currentVersion: '1.4.2', configured: true }),
-    [Command.CheckForUpdate]: () => available,
-    [Command.InstallUpdate]: () =>
+    ['app_prefs']: () => ({ ...DEFAULT_PREFS, updates: { autoCheck } }),
+    ['update_overview']: () => ({ currentVersion: '1.4.2', configured: true }),
+    ['check_for_update']: () => available,
+    ['install_update']: () =>
       new Promise<null>((resolve, reject) => {
         installs.push({ resolve: () => resolve(null), reject: () => reject(new Error('x')) });
       }),
-    [Command.CancelUpdate]: () => null,
+    ['cancel_update']: () => null,
     [PluginCommand.EventListen]: (args) => {
       handlers.push(Number(args.handler));
       return handlers.length;
@@ -59,7 +58,7 @@ test('the startup check offers the new version with its notes', async () => {
   expect(screen.getByText('Proyectores en ventana')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Más tarde' }));
   expect(screen.queryByRole('dialog', { name: 'Actualización disponible' })).toBeNull();
-  expect(calls.some((c) => c.command === Command.InstallUpdate)).toBe(false);
+  expect(calls.some((c) => c.command === 'install_update')).toBe(false);
 });
 
 test('installing shows the download and can be cancelled or fail', async () => {
@@ -76,7 +75,7 @@ test('installing shows the download and can be cancelled or fail', async () => {
   expect(screen.getByText('38,2 / 61,6 MB')).toBeInTheDocument();
   expect(dialog.getByRole('button', { name: 'Instalar y reiniciar' })).toBeDisabled();
   await userEvent.click(dialog.getByRole('button', { name: 'Cancelar' }));
-  expect(calls.some((c) => c.command === Command.CancelUpdate)).toBe(true);
+  expect(calls.some((c) => c.command === 'cancel_update')).toBe(true);
   installs.at(-1)?.reject();
   expect(await dialog.findByRole('button', { name: 'Más tarde' })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).toBeNull();
@@ -90,8 +89,6 @@ test('installing shows the download and can be cancelled or fail', async () => {
 test('no automatic check when the user turned it off', async () => {
   const { calls } = backend(false);
   render(App);
-  await vi.waitFor(() =>
-    expect(calls.some((c) => c.command === Command.UpdateOverview)).toBe(true),
-  );
-  expect(calls.some((c) => c.command === Command.CheckForUpdate)).toBe(false);
+  await vi.waitFor(() => expect(calls.some((c) => c.command === 'update_overview')).toBe(true));
+  expect(calls.some((c) => c.command === 'check_for_update')).toBe(false);
 });

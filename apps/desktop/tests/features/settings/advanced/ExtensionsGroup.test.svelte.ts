@@ -2,7 +2,6 @@ import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import ExtensionsGroup from '$src/features/settings/advanced/ExtensionsGroup.svelte';
 import { installed, loadExtensions } from '$src/features/extensions/extensionsStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 import { GRADIENT, INVERT } from '$tests/support/manifests';
@@ -14,9 +13,9 @@ afterEach(() => {
 test('an empty list shows a placeholder and installs a picked file', async () => {
   let list: (typeof GRADIENT)[] = [];
   const { calls } = fakeBackend({
-    [Command.Extensions]: () => list,
+    ['extensions']: () => list,
     [PluginCommand.DialogOpen]: () => '/ext/gradient.wat',
-    [Command.InstallExtension]: () => {
+    ['install_extension']: () => {
       list = [GRADIENT];
       return GRADIENT;
     },
@@ -26,7 +25,7 @@ test('an empty list shows a placeholder and installs a picked file', async () =>
   expect(screen.getByText('Sin extensiones')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Añadir extensión/ }));
   expect(calls).toContainEqual({
-    command: Command.InstallExtension,
+    command: 'install_extension',
     args: { path: '/ext/gradient.wat' },
   });
   expect(await screen.findByText('Degradado')).toBeInTheDocument();
@@ -35,9 +34,9 @@ test('an empty list shows a placeholder and installs a picked file', async () =>
 
 test('a rejected file is reported', async () => {
   fakeBackend({
-    [Command.Extensions]: () => [],
+    ['extensions']: () => [],
     [PluginCommand.DialogOpen]: () => '/ext/bad.wasm',
-    [Command.InstallExtension]: () => {
+    ['install_extension']: () => {
       throw new Error('missing export');
     },
   });
@@ -49,9 +48,9 @@ test('a rejected file is reported', async () => {
 test('extensions are switched off and removed', async () => {
   let list = [GRADIENT, INVERT];
   const { calls } = fakeBackend({
-    [Command.Extensions]: () => list,
+    ['extensions']: () => list,
     [PluginCommand.DialogOpen]: () => null,
-    [Command.RemoveExtension]: () => {
+    ['remove_extension']: () => {
       list = [GRADIENT];
       return null;
     },
@@ -67,11 +66,11 @@ test('extensions are switched off and removed', async () => {
   expect(props.disabled).toEqual(['rollive.gradient']);
   await userEvent.click(screen.getAllByRole('button', { name: 'Quitar' })[1] as HTMLElement);
   expect(calls).toContainEqual({
-    command: Command.RemoveExtension,
+    command: 'remove_extension',
     args: { id: 'rollive.invert' },
   });
   await waitFor(() => expect(screen.queryByText('Invertir')).toBeNull());
   expect(props.disabled).toEqual(['rollive.gradient']);
   await userEvent.click(screen.getByRole('button', { name: /Añadir extensión/ }));
-  expect(argsOf(calls, Command.InstallExtension)).toEqual([]);
+  expect(argsOf(calls, 'install_extension')).toEqual([]);
 });

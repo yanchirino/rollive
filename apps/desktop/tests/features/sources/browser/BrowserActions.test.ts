@@ -1,23 +1,23 @@
+import type { Operation } from '$src/shared/bindings/OperationMap';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SettingsTab from '$src/features/sources/properties/SettingsTab.svelte';
 import type { BrowserEvent } from '$src/shared/bindings/BrowserEvent';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 import { contentSetup } from '$tests/support/contentSetup';
 
 function renderPage() {
   const { calls } = fakeBackend({
-    [Command.BrowserRefresh]: () => null,
-    [Command.BrowserInteract]: () => null,
+    ['browser_refresh']: () => null,
+    ['browser_interact']: () => null,
   });
   const source = at(
     contentSetup().scenes.sources.filter((s) => s.id === 'page'),
     0,
   );
   render(SettingsTab, { source, scenes: [] });
-  const sent = (command: Command) => argsOf(calls, command);
+  const sent = (command: Operation) => argsOf(calls, command);
   return { sent };
 }
 
@@ -26,7 +26,7 @@ test('the page cache refreshes on demand', async () => {
   const refresh = screen.getByRole('button', { name: 'Refrescar caché de la página actual' });
   await vi.waitFor(() => expect(refresh).toBeEnabled());
   await userEvent.click(refresh);
-  expect(sent(Command.BrowserRefresh)).toEqual([{ source: 'page' }]);
+  expect(sent('browser_refresh')).toEqual([{ source: 'page' }]);
 });
 
 test('«Interactuar» forwards pointer and keys in page pixels and Escape closes only it', async () => {
@@ -45,7 +45,7 @@ test('«Interactuar» forwards pointer and keys in page pixels and Escape closes
   await fireEvent.contextMenu(surface);
   await fireEvent.keyDown(surface, { key: 'x', keyCode: 88 });
   await fireEvent.keyUp(surface, { key: 'x', keyCode: 88 });
-  const events = sent(Command.BrowserInteract).map((args) => args.event as BrowserEvent);
+  const events = sent('browser_interact').map((args) => args.event as BrowserEvent);
   expect(events.map((e) => e.type)).toEqual([
     'mouseMove',
     'mouseButton',

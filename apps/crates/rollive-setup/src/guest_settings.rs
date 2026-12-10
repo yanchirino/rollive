@@ -8,7 +8,9 @@ pub const GUEST_SLOTS: usize = 6;
 
 /// Remote guests of a setup: whether the room opens with it, how it admits guests, and what
 /// each slot sends and records.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct GuestSettings {

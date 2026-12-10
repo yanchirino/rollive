@@ -1,11 +1,10 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import Button from '$src/shared/ui/Button.svelte';
   import Window from '$src/shared/ui/Window.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { BrowserEvent } from '$src/shared/bindings/BrowserEvent';
   import type { SourceId } from '$src/shared/bindings/SourceId';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import { previewLayer } from '../../canvas/previewLayers';
   import { keyEvents, mouseButton, mouseMove, mouseWheel } from './browserEvents';
 
@@ -23,7 +22,7 @@
   const page = $derived({ width, height });
 
   function send(event: BrowserEvent | null) {
-    if (event) void call(Command.BrowserInteract, { source, event });
+    if (event) void operate('browser_interact', { source, event });
   }
 
   const area = (event: { currentTarget: HTMLElement }) =>

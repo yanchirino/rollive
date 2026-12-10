@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { DEFAULT_CONFIG, type SourceConfig } from '$src/features/sources/add/SourceConfig';
 import SourceConfigForm from '$src/features/sources/add/SourceConfigForm.svelte';
 import type { SourceTypeId } from '$src/features/sources/add/SourceTypeId';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { fakeBackend } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -11,9 +10,9 @@ import { typeInto } from '$tests/support/typeInto';
 
 function renderForm(type: SourceTypeId, opened: unknown = '/tmp/a.png') {
   fakeBackend({
-    [Command.ListWindows]: () => [{ id: '7', title: 'Doc', app: 'Pages' }],
-    [Command.ListCameras]: () => [],
-    [Command.CameraFormats]: () => ({
+    ['list_windows']: () => [{ id: '7', title: 'Doc', app: 'Pages' }],
+    ['list_cameras']: () => [],
+    ['camera_formats']: () => ({
       presets: ['high', 'low', '1280x720'],
       modes: [
         { width: 1920, height: 1440, fps: 60 },

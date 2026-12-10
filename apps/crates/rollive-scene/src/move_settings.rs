@@ -5,7 +5,7 @@ use crate::move_path::MovePath;
 use crate::move_side::MoveSide;
 use crate::switch_fraction::switch_fraction;
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct MoveSettings {

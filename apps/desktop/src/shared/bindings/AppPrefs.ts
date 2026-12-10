@@ -26,6 +26,10 @@ export type AppPrefs = {
   logLevel: LogLevel;
   remote: RemoteSettings;
   /**
+   * Lets local AI agents drive the app; off until the user turns it on.
+   */
+  mcpEnabled: boolean;
+  /**
    * Output device for monitored sources; empty uses the system default.
    */
   monitorDevice: string;

@@ -1,7 +1,8 @@
-pub mod commands;
 mod copy_recording;
+pub mod operations;
 mod recording_deletion;
 mod storage;
+pub mod support;
 mod thumbnails;
 
 pub use copy_recording::copy_recording;

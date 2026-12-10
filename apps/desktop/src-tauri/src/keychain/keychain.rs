@@ -1,6 +1,7 @@
 use keyring::{Entry, Error};
 use uuid::Uuid;
 
+use super::Secret;
 use super::secret_name::SecretName;
 
 const SERVICE: &str = "rollive";
@@ -34,6 +35,18 @@ impl Keychain {
             }
         } else {
             entry.set_password(value)
+        }
+    }
+
+    pub fn status(self, name: SecretName) -> Secret {
+        Secret::Configured(!self.secret(name).is_empty())
+    }
+
+    /// Saves a new value; a bare status leaves the stored one untouched.
+    pub fn store(self, name: SecretName, secret: &Secret) -> Result<(), Error> {
+        match secret {
+            Secret::Configured(_) => Ok(()),
+            Secret::Value(value) => self.set_secret(name, value),
         }
     }
 }

@@ -5,26 +5,24 @@ use std::sync::Mutex;
 use rollive_desktop::accounts;
 use rollive_desktop::audio::{self, TalkHandle};
 use rollive_desktop::browser::{self, BrowserHub};
+use rollive_desktop::catalog;
 use rollive_desktop::chat;
-use rollive_desktop::devices;
-use rollive_desktop::encoding;
-use rollive_desktop::ext::{self, ExtCatalog, ExtHub};
-use rollive_desktop::guests::{self, GuestHub};
-use rollive_desktop::library;
-use rollive_desktop::logs::{self, LogHandle};
-use rollive_desktop::media::{self, MediaHub};
+use rollive_desktop::ext::{ExtCatalog, ExtHub};
+use rollive_desktop::guests::GuestHub;
+use rollive_desktop::logs::LogHandle;
+use rollive_desktop::mcp::{self, McpHub};
+use rollive_desktop::media::MediaHub;
 use rollive_desktop::preview;
 use rollive_desktop::projector::{self, ProjectorHub};
 use rollive_desktop::recording::{self, RecordingHandle};
 use rollive_desktop::remote::{self, RemoteHub};
-use rollive_desktop::replay::{self, ReplayHandle};
+use rollive_desktop::replay::ReplayHandle;
 use rollive_desktop::setups::{self, SetupService};
 use rollive_desktop::shared::lock;
 use rollive_desktop::stats::{self, StatsProbe};
-use rollive_desktop::streaming::{self, StreamingHandle};
-use rollive_desktop::updates::{self, PendingUpdate};
-use rollive_desktop::virtual_camera::{self, VirtualCameraHandle};
-use rollive_desktop::wizard;
+use rollive_desktop::streaming::StreamingHandle;
+use rollive_desktop::updates::PendingUpdate;
+use rollive_desktop::virtual_camera::VirtualCameraHandle;
 use tauri::{Manager, WindowEvent};
 
 const SETUPS_DIR: &str = "setups";
@@ -36,7 +34,7 @@ const MAIN_WINDOW: &str = "main";
 
 /// Folders that may hold interrupted recordings: the default one and the active setup's.
 fn service_folders(
-    state: &setups::commands::SetupState,
+    state: &setups::support::SetupState,
     movies: &std::path::Path,
 ) -> Vec<std::path::PathBuf> {
     let mut folders = vec![recording::default_recordings_dir(movies)];
@@ -53,6 +51,17 @@ fn open_extensions(app: &tauri::App) -> Result<ExtCatalog, Box<dyn std::error::E
     )?)
 }
 
+/// The remote control and agent servers, each as the saved preferences leave it.
+fn start_control_servers(app: &tauri::App) {
+    app.manage(RemoteHub::default());
+    app.manage(McpHub::default());
+    let prefs = lock(&app.state::<setups::support::SetupState>())
+        .prefs()
+        .clone();
+    remote::configure(app.handle(), prefs.remote);
+    mcp::configure(app.handle(), prefs.mcp_enabled);
+}
+
 /// Wires services, the render thread, the audio engine and background tasks into the app.
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let dir = app.path().app_data_dir()?.join(SETUPS_DIR);
@@ -66,7 +75,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(service.feed());
     app.manage(Mutex::new(service));
     app.manage(Mutex::new(StatsProbe::new()?));
-    app.manage(stats::commands::DiskFreeState::default());
+    app.manage(stats::support::DiskFreeState::default());
     let window = app
         .get_webview_window(MAIN_WINDOW)
         .ok_or("main window missing")?;
@@ -113,7 +122,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         WindowEvent::CloseRequested { .. } => projector::close_all(&closing),
         _ => {}
     });
-    if let Some(setup) = lock(&app.state::<setups::commands::SetupState>()).active() {
+    if let Some(setup) = lock(&app.state::<setups::support::SetupState>()).active() {
         handle
             .transition()
             .set_unreadable(rollive_desktop::transition::unreadable_stingers(
@@ -130,11 +139,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         talk_handle,
         media_hub,
     );
-    app.manage(RemoteHub::default());
-    let remote_settings = lock(&app.state::<setups::commands::SetupState>())
-        .prefs()
-        .remote;
-    remote::configure(app.handle(), remote_settings);
+    start_control_servers(app);
     let plugins = ExtHub::new(&app.path().app_data_dir()?.join(PLUGINS_DIR))?;
     let actions = app.handle().clone();
     let requester: rollive_remote::Handler =
@@ -145,7 +150,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Mutex::new(chat::ChatActions::default()));
     chat::start(app.handle());
     let movies = app.path().video_dir()?;
-    let folders: Vec<_> = service_folders(&app.state::<setups::commands::SetupState>(), &movies);
+    let folders: Vec<_> = service_folders(&app.state::<setups::support::SetupState>(), &movies);
     std::thread::spawn(move || {
         for folder in folders {
             let _ = rollive_output::recover(&folder);
@@ -163,6 +168,12 @@ fn main() {
     if let Some(code) = browser::run_subprocess() {
         std::process::exit(code);
     }
+    if std::env::args().nth(1).as_deref() == Some(mcp::MCP_SUBCOMMAND) {
+        std::process::exit(mcp::run_bridge());
+    }
+    // Dependencies enable both rustls backends, which leaves no implicit default and makes every
+    // TLS client or server that relies on it panic.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -171,144 +182,16 @@ fn main() {
         .manage(PendingUpdate::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
-            setups::commands::list_setups,
-            setups::commands::active_setup,
-            setups::commands::app_prefs,
-            setups::commands::set_app_prefs,
-            setups::commands::create_setup,
-            setups::commands::duplicate_setup,
-            setups::commands::rename_setup,
-            setups::commands::delete_setup,
-            setups::commands::import_setup,
-            setups::commands::export_setup,
-            setups::commands::activate_setup,
-            setups::commands::apply_scene_command,
-            setups::commands::undo,
-            setups::commands::redo,
-            setups::commands::set_setup_kind,
-            setups::commands::set_source_audio,
-            setups::commands::set_track_names,
-            setups::commands::add_transition,
-            setups::commands::rename_transition,
-            setups::commands::configure_transition,
-            setups::commands::remove_transition,
-            setups::commands::set_current_transition,
-            setups::commands::set_transition_duration,
-            setups::commands::add_quick_transition,
-            setups::commands::update_quick_transition,
-            setups::commands::remove_quick_transition,
-            setups::commands::run_quick_transition,
-            setups::commands::move_tbar,
-            setups::commands::release_tbar,
-            setups::commands::set_studio_mode,
-            setups::commands::unreadable_transitions,
-            setups::commands::history_state,
-            projector::commands::open_projector,
-            projector::commands::close_projector,
-            projector::commands::list_monitors,
-            projector::commands::set_tile_labels,
-            projector::commands::multiview_layout_cells,
+            catalog::invoke_operation::invoke_operation,
             projector::commands::projector_click,
-            setups::commands::set_hotkeys,
-            setups::commands::set_output,
-            setups::commands::default_hotkeys,
-            stats::commands::system_stats,
             preview::commands::set_preview_layers,
-            preview::commands::set_preview_enabled,
-            preview::commands::source_sizes,
-            preview::commands::available_filters,
-            preview::commands::restart_capture,
-            preview::commands::stopped_captures,
-            preview::commands::capture_audio_sources,
-            devices::commands::list_displays,
-            devices::commands::list_windows,
-            devices::commands::list_cameras,
-            devices::commands::list_applications,
-            devices::commands::audio_device_channels,
-            devices::commands::camera_formats,
-            devices::commands::list_audio_inputs,
-            devices::commands::list_audio_outputs,
-            devices::commands::list_fonts,
-            recording::commands::start_recording,
-            recording::commands::stop_recording,
-            recording::commands::recording_status,
-            recording::commands::set_recording_paused,
-            recording::commands::add_marker,
-            recording::commands::split_recording,
-            encoding::commands::video_encoders,
-            encoding::commands::encoder_defaults,
-            encoding::commands::common_frame_rates,
-            replay::commands::save_replay,
-            replay::commands::start_replay_buffer,
-            replay::commands::stop_replay_buffer,
-            audio::commands::set_push,
-            audio::commands::nvidia_audio_available,
-            updates::commands::update_overview,
-            updates::commands::check_for_update,
-            updates::commands::install_update,
-            updates::commands::cancel_update,
-            streaming::commands::start_streaming,
-            streaming::commands::stop_streaming,
-            streaming::commands::streaming_status,
-            streaming::commands::set_stream_key,
-            streaming::commands::has_stream_key,
-            streaming::commands::set_streamed_destinations,
-            setups::commands::set_broadcast,
-            wizard::commands::run_wizard,
-            guests::commands::open_guests,
-            guests::commands::close_guests,
-            guests::commands::guest_room,
-            guests::commands::set_guest_settings,
-            guests::commands::admit_guest,
-            guests::commands::remove_guest,
-            guests::commands::send_guest_chat,
-            guests::commands::set_tunnel_token,
-            chat::commands::chat_accounts,
-            accounts::commands::oauth_platforms,
-            accounts::commands::connect_account,
-            accounts::commands::disconnect_account,
-            accounts::commands::search_categories,
-            accounts::commands::apply_broadcast,
-            chat::commands::send_chat,
-            chat::commands::delete_chat_message,
-            chat::commands::timeout_chat_user,
-            wizard::commands::apply_recommendation,
-            logs::commands::open_logs,
-            remote::commands::set_remote_password,
             remote::commands::remote_connection,
-            ext::commands::plugins,
-            ext::commands::extensions,
-            ext::commands::install_extension,
-            ext::commands::remove_extension,
-            ext::commands::reload_plugins,
-            ext::commands::open_plugins,
-            virtual_camera::commands::virtual_camera_status,
-            virtual_camera::commands::start_virtual_camera,
-            virtual_camera::commands::stop_virtual_camera,
-            virtual_camera::commands::set_virtual_camera_output,
-            virtual_camera::commands::open_camera_extension_settings,
-            library::commands::list_recordings,
-            library::commands::recordings_storage,
-            library::commands::recording_thumbnail,
-            library::commands::export_recording,
-            library::commands::delete_recording,
-            media::commands::media_play_pause,
-            media::commands::media_restart,
-            media::commands::media_stop,
-            media::commands::media_seek,
-            media::commands::media_next,
-            media::commands::media_previous,
-            media::commands::media_hotkey,
-            media::commands::media_statuses,
-            browser::commands::browser_available,
-            browser::commands::browser_refresh,
-            browser::commands::browser_interact,
         ])
         .build(tauri::generate_context!())
         .expect("failed to run Rollive")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit)
-                && let Some(state) = app.try_state::<setups::commands::SetupState>()
+                && let Some(state) = app.try_state::<setups::support::SetupState>()
             {
                 lock(&state).flush();
             }

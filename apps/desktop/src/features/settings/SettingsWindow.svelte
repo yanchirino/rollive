@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { matchesQuery } from '$src/shared/text/matchesQuery';
   import { onMount } from 'svelte';
   import { WandSparkles } from '@lucide/svelte';
@@ -13,8 +14,6 @@
   import { applyAccounts } from './accounts/applyAccounts';
   import HotkeysSection from './hotkeys/HotkeysSection.svelte';
   import type { Hotkey } from '$src/shared/bindings/Hotkey';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import { setHotkeys, setOutput } from '../setups/setupStore.svelte';
   import type { SettingsDraft } from './SettingsDraft';
   import GeneralSection from './general/GeneralSection.svelte';
@@ -47,8 +46,8 @@
   let defaults = $state<Hotkey[]>([]);
 
   onMount(() => {
-    void call(Command.DefaultHotkeys, {}).then((list) => (defaults = list));
-    void call(Command.AppPrefs, {}).then((loaded) => {
+    void operate('default_hotkeys', {}).then((list) => (defaults = list));
+    void operate('app_prefs', {}).then((loaded) => {
       draft = {
         prefs: loaded,
         video: { ...setup.video },
@@ -86,11 +85,11 @@
       await setCameraOutput(draft.virtualCamera);
     }
     if (draft.remotePassword) {
-      await call(Command.SetRemotePassword, { password: draft.remotePassword });
+      await operate('set_remote_password', { password: draft.remotePassword });
       draft.remotePassword = '';
     }
     if (draft.tunnelToken) {
-      await call(Command.SetTunnelToken, { token: draft.tunnelToken });
+      await operate('set_tunnel_token', { token: draft.tunnelToken });
       draft.tunnelToken = '';
     }
   }

@@ -7,7 +7,6 @@ import { View } from '$src/features/studio/View';
 import { closeView, studio } from '$src/features/studio/studioStore.svelte';
 import { prefs } from '$src/features/settings/prefs/prefsStore.svelte';
 import { broadcast } from '$src/features/streaming/broadcastStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
 import { destination, setup } from '$tests/support/fixtures';
 import { IDLE_STREAMING } from '$tests/support/statuses';
@@ -29,9 +28,9 @@ test('without destinations, transmit opens settings', async () => {
 test('starts and stops the stream', async () => {
   const startedAt = Date.now() - 3_000;
   const { calls } = fakeBackend({
-    [Command.StartStreaming]: () => ({ ...IDLE_STREAMING, active: true, startedAt }),
-    [Command.StopStreaming]: () => IDLE_STREAMING,
-    [Command.ApplyBroadcast]: () => ['twitch'],
+    ['start_streaming']: () => ({ ...IDLE_STREAMING, active: true, startedAt }),
+    ['stop_streaming']: () => IDLE_STREAMING,
+    ['apply_broadcast']: () => ['twitch'],
   });
   prefs.value = { ...DEFAULT_PREFS, destinations: [twitch] };
   setups.active = { ...setup('A'), destinations: [twitch.id] };
@@ -42,9 +41,9 @@ test('starts and stops the stream', async () => {
   await userEvent.click(live);
   expect(await screen.findByRole('button', { name: 'Transmitir' })).toBeInTheDocument();
   expect(calls.map((c) => c.command)).toEqual([
-    Command.StartStreaming,
-    Command.ApplyBroadcast,
-    Command.StopStreaming,
+    'start_streaming',
+    'apply_broadcast',
+    'stop_streaming',
   ]);
   expect(broadcast.failed).toEqual(['twitch']);
 });

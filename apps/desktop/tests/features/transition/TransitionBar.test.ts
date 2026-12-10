@@ -6,7 +6,6 @@ import { unreadableTransitions } from '$src/features/transition/unreadableTransi
 import { studio } from '$src/features/studio/studioStore.svelte';
 import { View } from '$src/features/studio/View';
 import type { Transitions } from '$src/shared/bindings/Transitions';
-import { Command } from '$src/shared/ipc/Command';
 import { richSetup } from '$tests/support/collection';
 import { argsOf, sceneCommands } from '$tests/support/backend';
 import { transitionBackend } from '$tests/features/transition/transitionBackend';
@@ -28,8 +27,8 @@ test('picks the current transition and its duration', async () => {
   await userEvent.type(duration, '500');
   duration.blur();
   await userEvent.selectOptions(screen.getByLabelText('Transición'), 'Corte');
-  expect(argsOf(calls, Command.SetCurrentTransition)).toEqual([{ id: 'cut' }]);
-  expect(argsOf(calls, Command.SetTransitionDuration)).toEqual([{ ms: 500 }]);
+  expect(argsOf(calls, 'set_current_transition')).toEqual([{ id: 'cut' }]);
+  expect(argsOf(calls, 'set_transition_duration')).toEqual([{ ms: 500 }]);
 });
 
 test('a stinger hides the duration and is marked when its file is missing', () => {
@@ -58,16 +57,14 @@ test('studio mode runs quick transitions, fades to black and adds quick ones', a
   await userEvent.click(screen.getByRole('button', { name: 'Fundido 300 ms' }));
   await userEvent.click(screen.getByRole('button', { name: 'Corte' }));
   await userEvent.click(screen.getByRole('button', { name: 'Fundido a negro' }));
-  expect(argsOf(calls, Command.RunQuickTransition)).toEqual([
+  expect(argsOf(calls, 'run_quick_transition')).toEqual([
     { id: 'quick-fade' },
     { id: 'quick-cut' },
     { id: 'quick-black' },
   ]);
   await userEvent.click(screen.getByRole('button', { name: 'Añadir transición rápida' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Corte' }));
-  expect(argsOf(calls, Command.AddQuickTransition)).toEqual([
-    { transition: 'cut', durationMs: 300 },
-  ]);
+  expect(argsOf(calls, 'add_quick_transition')).toEqual([{ transition: 'cut', durationMs: 300 }]);
 });
 
 test('take sends the cued preview to program in studio mode', async () => {

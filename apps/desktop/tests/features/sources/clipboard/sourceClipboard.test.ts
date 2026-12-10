@@ -4,7 +4,6 @@ import {
   sourceClipboard,
 } from '$src/features/sources/clipboard/sourceClipboard.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -23,7 +22,7 @@ test('pasting skips a group already shown, a scene that would hold itself and mi
   );
   a?.items.push(sceneItem('grp', transform));
   setups.active = current;
-  const backend = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const backend = fakeBackend({ ['apply_scene_command']: () => current });
   sourceClipboard.items = [
     { scene: 's2', item: 'gone', source: 'grp', transform },
     { scene: 's2', item: 'gone', source: 'show-a', transform },

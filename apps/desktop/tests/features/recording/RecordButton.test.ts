@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import RecordButton from '$src/features/recording/RecordButton.svelte';
 import { recording, watchRecording } from '$src/features/recording/recordingStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 import { IDLE_RECORDING } from '$tests/support/statuses';
 import { stats } from '$src/features/stats/statsStore.svelte';
@@ -10,15 +9,15 @@ import { stats } from '$src/features/stats/statsStore.svelte';
 test('starts and stops a recording', async () => {
   const startedAt = Date.now() - 5_000;
   const { calls } = fakeBackend({
-    [Command.StartRecording]: () => ({ ...IDLE_RECORDING, active: true, startedAt }),
-    [Command.SetRecordingPaused]: (args) => ({
+    ['start_recording']: () => ({ ...IDLE_RECORDING, active: true, startedAt }),
+    ['set_recording_paused']: (args) => ({
       ...IDLE_RECORDING,
       active: true,
       paused: args.paused,
       startedAt,
     }),
-    [Command.AddMarker]: () => null,
-    [Command.StopRecording]: () => ({ ...IDLE_RECORDING, files: ['/m/a.mp4'] }),
+    ['add_marker']: () => null,
+    ['stop_recording']: () => ({ ...IDLE_RECORDING, files: ['/m/a.mp4'] }),
   });
   render(RecordButton, { disabled: false });
   await userEvent.click(screen.getByRole('button', { name: 'Grabar' }));
@@ -31,11 +30,11 @@ test('starts and stops a recording', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Detener grabación' }));
   expect(recording.files).toEqual(['/m/a.mp4']);
   expect(calls.map((c) => c.command)).toEqual([
-    Command.StartRecording,
-    Command.SetRecordingPaused,
-    Command.SetRecordingPaused,
-    Command.AddMarker,
-    Command.StopRecording,
+    'start_recording',
+    'set_recording_paused',
+    'set_recording_paused',
+    'add_marker',
+    'stop_recording',
   ]);
   expect(calls[3]?.args).toEqual({ title: 'Marcador 1' });
 });

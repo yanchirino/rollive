@@ -3,68 +3,17 @@
     reason = "Tauri deserializes command arguments by value"
 )]
 
-use rollive_setup::{
-    MonitorId, MultiviewCell, MultiviewLayout, Projector, ProjectorKind, ProjectorPlacement,
-    WindowGeometry, multiview_cells,
-};
+use rollive_setup::ProjectorKind;
 
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use super::error::Result;
 use super::multiview_click::multiview_click;
 use super::multiview_look::MultiviewLook;
 use super::projector_hub::ProjectorHub;
-use super::tile_labels::TileLabels;
-use super::windows;
 use crate::preview::PreviewHandle;
-use crate::setups::commands::SetupState;
+use crate::setups::support::SetupState;
 use crate::shared::{AppEvent, lock};
-
-/// Opens a projector of `kind`, full screen on `monitor` or in a window without one; returns
-/// its window label.
-#[tauri::command]
-#[allow(
-    clippy::unused_async,
-    reason = "async commands run off the main thread, where building a window can deadlock"
-)]
-pub async fn open_projector(
-    app: AppHandle,
-    kind: ProjectorKind,
-    monitor: Option<MonitorId>,
-    window: Option<WindowGeometry>,
-) -> Result<String> {
-    let placement = match (monitor, window) {
-        (Some(monitor), _) => ProjectorPlacement::Monitor(monitor),
-        (None, Some(geometry)) => ProjectorPlacement::Window(geometry),
-        (None, None) => ProjectorPlacement::Window(windows::DEFAULT_GEOMETRY),
-    };
-    windows::open(&app, &Projector { kind, placement })
-}
-
-#[tauri::command]
-#[allow(
-    clippy::unused_async,
-    reason = "async commands run off the main thread, where closing a window can deadlock"
-)]
-pub async fn close_projector(app: AppHandle, label: String) -> Result<()> {
-    windows::close(&app, &label)
-}
-
-#[tauri::command]
-pub fn set_tile_labels(hub: State<'_, ProjectorHub>, labels: TileLabels) {
-    hub.set_tile_labels(labels);
-}
-
-#[tauri::command]
-pub fn list_monitors(app: AppHandle) -> Vec<MonitorId> {
-    windows::monitors(&app)
-}
-
-/// Where each cell of a multiview layout sits, as fractions of the multiview.
-#[tauri::command]
-pub fn multiview_layout_cells(layout: MultiviewLayout) -> Vec<MultiviewCell> {
-    multiview_cells(layout)
-}
 
 /// A click on a projector window at `x`, `y` CSS pixels: on a multiview that switches by click,
 /// it selects or takes the scene under it.

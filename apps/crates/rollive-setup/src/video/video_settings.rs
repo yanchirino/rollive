@@ -5,7 +5,7 @@ use super::frame_rate::FrameRate;
 use crate::color::ColorSettings;
 
 /// Base (canvas) and output resolution are free; the output may be larger than the base.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct VideoSettings {

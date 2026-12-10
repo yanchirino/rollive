@@ -10,7 +10,7 @@ use crate::scene_id::SceneId;
 use crate::slideshow_settings::SlideshowSettings;
 use crate::text_settings::TextSettings;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(
     tag = "type",

@@ -4,7 +4,6 @@ import { mockConvertFileSrc } from '@tauri-apps/api/mocks';
 import RecordingsView from '$src/features/recordings/RecordingsView.svelte';
 import { localDay } from '$src/features/recordings/localDay';
 import type { RecordingInfo } from '$src/shared/bindings/RecordingInfo';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 
@@ -46,11 +45,11 @@ const replay: RecordingInfo = {
 function setup(confirm = true) {
   mockConvertFileSrc('macos');
   return fakeBackend({
-    [Command.ListRecordings]: () => [base, recovered, replay],
-    [Command.RecordingsStorage]: () => ({ freeBytes: 400 * 1024 ** 3, totalBytes: 1024 ** 4 }),
-    [Command.RecordingThumbnail]: () => '/c/t.png',
-    [Command.ExportRecording]: () => null,
-    [Command.DeleteRecording]: () => null,
+    ['list_recordings']: () => [base, recovered, replay],
+    ['recordings_storage']: () => ({ freeBytes: 400 * 1024 ** 3, totalBytes: 1024 ** 4 }),
+    ['recording_thumbnail']: () => '/c/t.png',
+    ['export_recording']: () => null,
+    ['delete_recording']: () => null,
     [PluginCommand.DialogSave]: () => '/out.mp4',
     [PluginCommand.DialogMessage]: () => (confirm ? 'Borrar' : 'Cancelar'),
     [PluginCommand.RevealItemInDir]: () => null,
@@ -109,11 +108,11 @@ test('reveal, export and delete', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Borrar' }));
   const commands = calls.map((c) => c.command);
   expect(commands).toContain(PluginCommand.RevealItemInDir);
-  expect(argsOf(calls, Command.ExportRecording)[0]).toEqual({
+  expect(argsOf(calls, 'export_recording')[0]).toEqual({
     path: '/m/Ep. 42.mp4',
     destination: '/out.mp4',
   });
-  expect(argsOf(calls, Command.DeleteRecording)[0]).toEqual({
+  expect(argsOf(calls, 'delete_recording')[0]).toEqual({
     info: { path: '/m/Ep. 42.mp4', folder: null },
   });
 });
@@ -123,7 +122,7 @@ test('delete can be cancelled', async () => {
   render(RecordingsView, { onclose: vi.fn() });
   await screen.findByRole('heading', { name: 'Ep. 42' });
   await userEvent.click(screen.getByRole('button', { name: 'Borrar' }));
-  expect(calls.some((c) => c.command === Command.DeleteRecording)).toBe(false);
+  expect(calls.some((c) => c.command === 'delete_recording')).toBe(false);
 });
 
 test('closes from the footer', async () => {

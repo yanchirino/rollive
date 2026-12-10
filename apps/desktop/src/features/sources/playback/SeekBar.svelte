@@ -1,8 +1,7 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { MediaStatus } from '$src/shared/bindings/MediaStatus';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
 
   interface Props {
     status: MediaStatus;
@@ -15,7 +14,7 @@
 
   async function seek(ms: number) {
     dragging = null;
-    await call(Command.MediaSeek, { source: status.source, ms });
+    await operate('media_seek', { source: status.source, ms });
   }
 </script>
 

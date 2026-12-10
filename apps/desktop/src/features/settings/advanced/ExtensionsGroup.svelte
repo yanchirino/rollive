@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { pickFile } from '$src/shared/files/pickFile';
   import { Plus, Puzzle, Trash2 } from '@lucide/svelte';
   import Badge from '$src/shared/ui/Badge.svelte';
@@ -7,8 +8,6 @@
   import IconButton from '$src/shared/ui/IconButton.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import SettingGroup from '../SettingGroup.svelte';
   import { EXTENSION_FILE_TYPES } from '../../extensions/EXTENSION_FILE_TYPES';
   import { extensionKindLabels } from '../../extensions/extensionKindLabels';
@@ -29,7 +28,7 @@
     const path = await pickFile(EXTENSION_FILE_TYPES);
     if (!path) return;
     try {
-      await call(Command.InstallExtension, { path });
+      await operate('install_extension', { path });
       failure = null;
     } catch (error) {
       failure = String(error);
@@ -38,7 +37,7 @@
   }
 
   async function remove(id: string) {
-    await call(Command.RemoveExtension, { id });
+    await operate('remove_extension', { id });
     disabled = disabled.filter((d) => d !== id);
     await loadExtensions();
   }

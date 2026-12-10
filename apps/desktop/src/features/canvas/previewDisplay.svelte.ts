@@ -1,10 +1,9 @@
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
+import { operate } from '$src/shared/ipc/operate';
 
 /** Whether the main window paints its preview; turning it off saves the rendering. */
 export const previewDisplay = $state({ enabled: true });
 
 export async function setPreviewEnabled(enabled: boolean): Promise<void> {
-  await call(Command.SetPreviewEnabled, { enabled });
+  await operate('set_preview_enabled', { enabled });
   previewDisplay.enabled = enabled;
 }

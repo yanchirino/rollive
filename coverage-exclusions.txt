@@ -23,3 +23,12 @@ apps/desktop/src-tauri/src/remote/(action|service)\.rs
 apps/desktop/src-tauri/src/browser/page_actions\.rs
 # Projector windows: native windows and GPU surfaces; layouts and display choice are tested.
 apps/desktop/src-tauri/src/projector/windows\.rs
+# Operation glue, as commands were: each run locks state and delegates to a tested service.
+apps/desktop/src-tauri/src/.*/operations/.*\.rs
+apps/desktop/src-tauri/src/catalog/invoke_operation\.rs
+apps/desktop/src-tauri/src/mcp/regenerate_mcp_token\.rs
+# Agent server glue: needs a running Tauri app; server, sessions and discovery are tested.
+apps/desktop/src-tauri/src/mcp/(app_tools|service)\.rs
+# The stdio bridge owns this process's stdin and stdout; the relay is tested via ProxyServer.
+apps/desktop/src-tauri/src/mcp/bridge\.rs
+apps/crates/rollive-mcp/src/bridge\.rs

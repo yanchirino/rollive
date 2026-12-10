@@ -1,5 +1,4 @@
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
+import { operate } from '$src/shared/ipc/operate';
 
 const CONFIRM_MS = 2000;
 
@@ -9,18 +8,18 @@ let reset: ReturnType<typeof setTimeout> | undefined;
 
 /** Saves the buffered seconds and briefly flags success for the header button. */
 export async function saveReplay(): Promise<void> {
-  await call(Command.SaveReplay, {});
+  await operate('save_replay', {});
   replay.saved = true;
   clearTimeout(reset);
   reset = setTimeout(() => (replay.saved = false), CONFIRM_MS);
 }
 
 export async function startReplayBuffer(): Promise<void> {
-  await call(Command.StartReplayBuffer, {});
+  await operate('start_replay_buffer', {});
   replay.stopped = false;
 }
 
 export async function stopReplayBuffer(): Promise<void> {
-  await call(Command.StopReplayBuffer, {});
+  await operate('stop_replay_buffer', {});
   replay.stopped = true;
 }

@@ -50,9 +50,13 @@ tracing-appender.workspace = true
 sysinfo.workspace = true
 arc-swap.workspace = true
 keyring = "=4.2.0"
+rustls.workspace = true
 uuid.workspace = true
 tokio.workspace = true
 url.workspace = true
+schemars.workspace = true
+rollive-mcp.workspace = true
+dirs = "=7.0.0"
 ts-rs = { workspace = true, optional = true }
 cef = { version = "=158.0.0", optional = true, default-features = false, features = [
     "accelerated_osr",
@@ -81,6 +85,9 @@ ts = [
     "rollive-setup/ts",
     "rollive-output/ts",
     "rollive-content/ts",
+    "rollive-capture/ts",
+    "rollive-ext/ts",
+    "rollive-guest/ts",
 ]
 
 [lints]

@@ -24,11 +24,7 @@ impl YoutubeChat {
         let session = Session::new(api, "", token);
         let broadcasts: Data<Broadcast> = session.get(
             "/liveBroadcasts",
-            &[
-                ("part", "snippet"),
-                ("broadcastStatus", "active"),
-                ("mine", "true"),
-            ],
+            &[("part", "snippet"), ("broadcastStatus", "active")],
         )?;
         let live_chat_id = broadcasts
             .data

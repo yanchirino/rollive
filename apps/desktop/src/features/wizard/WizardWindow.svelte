@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { PERCENT } from '$src/shared/units/units';
   import { frameRate } from '../settings/video/frameRate';
   import { Check } from '@lucide/svelte';
@@ -8,8 +9,6 @@
   import Window from '$src/shared/ui/Window.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import { formatNumber } from '$src/shared/format/formatNumber';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import type { Setup } from '$src/shared/bindings/Setup';
   import { prefs } from '../settings/prefs/prefsStore.svelte';
   import { setups } from '../setups/setupStore.svelte';
@@ -56,7 +55,7 @@
     step = WizardStep.Test;
     failed = false;
     try {
-      result = await call(Command.RunWizard, {
+      result = await operate('run_wizard', {
         request: { usage, maxHeight: Number(height), fps: Number(fps) },
       });
       step = WizardStep.Result;
@@ -71,7 +70,7 @@
 
   async function applyResult() {
     if (!result) return;
-    setups.active = await call(Command.ApplyRecommendation, { recommendation: result });
+    setups.active = await operate('apply_recommendation', { recommendation: result });
     onclose();
   }
 </script>

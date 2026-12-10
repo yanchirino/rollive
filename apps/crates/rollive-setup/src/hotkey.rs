@@ -5,7 +5,7 @@ use crate::hotkey_target::HotkeyTarget;
 use crate::key_combo::KeyCombo;
 
 /// An action and every combination that runs it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct Hotkey {
     pub target: HotkeyTarget,

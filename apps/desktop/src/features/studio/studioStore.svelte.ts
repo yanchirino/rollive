@@ -1,10 +1,9 @@
+import { operate } from '$src/shared/ipc/operate';
 import type { Platform } from '$src/shared/bindings/Platform';
 import type { SceneId } from '$src/shared/bindings/SceneId';
 import type { SceneItemId } from '$src/shared/bindings/SceneItemId';
 import { PropertiesTab } from '../sources/properties/PropertiesTab';
 import { SettingsSection } from '../settings/SettingsSection';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import { applySceneCommand, setups } from '../setups/setupStore.svelte';
 import { View } from './View';
 
@@ -62,7 +61,7 @@ export function closeView(): void {
  */
 export function toggleStudioMode(): void {
   studio.studioMode = !studio.studioMode;
-  void call(Command.SetStudioMode, { enabled: studio.studioMode });
+  void operate('set_studio_mode', { enabled: studio.studioMode });
   const program = setups.active?.scenes.program;
   if (!studio.studioMode && program) void applySceneCommand({ op: 'setProgram', scene: program });
 }

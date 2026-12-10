@@ -1,10 +1,9 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import FormRow from '$src/shared/ui/FormRow.svelte';
   import Select from '$src/shared/ui/Select.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import type { SourceConfig } from './SourceConfig';
 
   interface Props {
@@ -18,7 +17,7 @@
   const SILENCE = -1;
 
   $effect(() => {
-    void call(Command.AudioDeviceChannels, { deviceId: config.deviceId, output })
+    void operate('audio_device_channels', { deviceId: config.deviceId, output })
       .then((count) => (channels = count))
       .catch(() => (channels = 2));
   });

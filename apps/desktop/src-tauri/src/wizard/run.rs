@@ -22,7 +22,7 @@ pub fn run(
     key_of: impl Fn(Uuid) -> String,
     duration: Duration,
 ) -> Result<Recommendation, OutputError> {
-    let hardware = crate::encoding::commands::video_encoders()
+    let hardware = crate::encoding::video_encoders()
         .iter()
         .any(|id| id.is_hardware());
     let targets = if request.usage.streams() {

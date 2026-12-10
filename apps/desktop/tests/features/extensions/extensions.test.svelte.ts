@@ -10,12 +10,11 @@ import {
 } from '$src/features/extensions/extensionsStore.svelte';
 import { takesExtensionFilters } from '$src/features/extensions/takesExtensionFilters';
 import { prefs } from '$src/features/settings/prefs/prefsStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
 import { GRADIENT, INVERT } from '$tests/support/manifests';
 
 test('the store lists installed extensions and leaves out disabled ones', async () => {
-  fakeBackend({ [Command.Extensions]: () => [GRADIENT, INVERT] });
+  fakeBackend({ ['extensions']: () => [GRADIENT, INVERT] });
   await loadExtensions();
   expect(installed.list).toHaveLength(2);
   expect(findExtension('rollive.invert')).toEqual(INVERT);

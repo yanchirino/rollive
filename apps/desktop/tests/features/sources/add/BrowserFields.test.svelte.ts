@@ -2,14 +2,13 @@ import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import BrowserFields from '$src/features/sources/add/BrowserFields.svelte';
 import { BROWSER_DEFAULTS } from '$src/features/sources/add/CONTENT_SOURCE_DEFAULTS';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { fakeBackend } from '$tests/support/backend';
 import { typeInto } from '$tests/support/typeInto';
 
 test('a build without the browser says so and still edits the page settings', async () => {
   fakeBackend({
-    [Command.BrowserAvailable]: () => false,
+    ['browser_available']: () => false,
     [PluginCommand.DialogOpen]: () => '/p.html',
   });
   const props = $state({ browser: structuredClone(BROWSER_DEFAULTS) });

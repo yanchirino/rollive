@@ -1,10 +1,11 @@
-pub mod commands;
 mod destination_link;
 mod dynamic_bitrate;
 mod handle;
 mod link_options;
+pub mod operations;
 mod session;
 mod status;
+pub mod support;
 mod target;
 mod targets;
 

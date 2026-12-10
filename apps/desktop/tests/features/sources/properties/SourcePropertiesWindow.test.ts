@@ -65,10 +65,10 @@ function withFilters(): Setup {
 function backend() {
   const current = withFilters();
   return fakeBackend({
-    [Command.ApplySceneCommand]: () => current,
+    ['apply_scene_command']: () => current,
     [PluginCommand.DialogOpen]: () => '/looks/teal.cube',
-    [Command.CameraFormats]: () => ({ presets: [], modes: [] }),
-    [Command.ListCameras]: () => [],
+    ['camera_formats']: () => ({ presets: [], modes: [] }),
+    ['list_cameras']: () => [],
   });
 }
 
@@ -203,7 +203,7 @@ test('audio sources offer audio filters, the radio voice preset and their slider
       filter('a2', { type: 'polarity' }),
     ];
   }
-  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
   render(SourcePropertiesWindow, {
     setup: current,
     scene: 's1',
@@ -263,7 +263,7 @@ test('audio filters choose presets, detectors, methods and a sidechain', async (
     ];
   }
   setups.active = current;
-  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
   render(SourcePropertiesWindow, {
     setup: current,
     scene: 's1',
@@ -324,10 +324,10 @@ test('keys, mask, scroll and delay filters edit their settings', async () => {
     ];
   }
   const { calls } = fakeBackend({
-    [Command.ApplySceneCommand]: () => current,
+    ['apply_scene_command']: () => current,
     [PluginCommand.DialogOpen]: () => '/masks/logo.png',
-    [Command.CameraFormats]: () => ({ presets: [], modes: [] }),
-    [Command.ListCameras]: () => [],
+    ['camera_formats']: () => ({ presets: [], modes: [] }),
+    ['list_cameras']: () => [],
   });
   render(SourcePropertiesWindow, {
     setup: current,
@@ -372,7 +372,7 @@ test('keys, mask, scroll and delay filters edit their settings', async () => {
 
 test('a source without filters shows only the add actions', async () => {
   const current = richSetup();
-  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
   render(SourcePropertiesWindow, {
     setup: current,
     scene: 's1',
@@ -397,9 +397,9 @@ test('properties keep the saved camera instead of jumping to the first one', asy
       buffering: true,
     };
   fakeBackend({
-    [Command.ApplySceneCommand]: () => current,
-    [Command.CameraFormats]: () => ({ presets: [], modes: [] }),
-    [Command.ListCameras]: () => [
+    ['apply_scene_command']: () => current,
+    ['camera_formats']: () => ({ presets: [], modes: [] }),
+    ['list_cameras']: () => [
       { id: '0', name: 'FaceTime' },
       { id: '1', name: 'LifeCam' },
     ],
@@ -421,7 +421,7 @@ test('a monitor filter picks its device, keeps an unplugged one and sets its vol
   const current = richSetup();
   const mic = current.scenes.sources[1];
   if (mic) mic.filters = [filter('m1', { type: 'monitor', device: 'gone', volume: 100 })];
-  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
   render(SourcePropertiesWindow, {
     setup: current,
     scene: 's1',

@@ -3,13 +3,12 @@ import userEvent from '@testing-library/user-event';
 import UpdatesGroup from '$src/features/settings/general/UpdatesGroup.svelte';
 import { dismissUpdate, updates } from '$src/features/updates/updateStore.svelte';
 import type { UpdateStatus } from '$src/shared/bindings/UpdateStatus';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 
 function backend(configured: boolean, status: UpdateStatus) {
   return fakeBackend({
-    [Command.UpdateOverview]: () => ({ currentVersion: '1.4.2', configured }),
-    [Command.CheckForUpdate]: () => status,
+    ['update_overview']: () => ({ currentVersion: '1.4.2', configured }),
+    ['check_for_update']: () => status,
   });
 }
 

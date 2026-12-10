@@ -9,7 +9,7 @@ use super::vt_rate_control::VtRateControl;
 
 /// Apple VideoToolbox H.264 or HEVC. Ranges: bitrates 50…10 000 000 kbps, quality 0…100,
 /// bitrate window 100…10 000 ms, keyframe interval 0…20 s.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct VideoToolboxSettings {

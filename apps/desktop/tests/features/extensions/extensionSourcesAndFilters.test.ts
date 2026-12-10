@@ -5,7 +5,6 @@ import SourcePropertiesWindow from '$src/features/sources/properties/SourcePrope
 import { installed } from '$src/features/extensions/extensionsStore.svelte';
 import { configOfKind } from '$src/features/sources/properties/configOfKind';
 import { typeOfKind } from '$src/features/sources/add/typeOfKind';
-import { Command } from '$src/shared/ipc/Command';
 import type { Setup } from '$src/shared/bindings/Setup';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
@@ -22,9 +21,9 @@ afterEach(() => {
 
 function backend(current: Setup) {
   const { calls } = fakeBackend({
-    [Command.ApplySceneCommand]: () => current,
-    [Command.CameraFormats]: () => ({ presets: [], modes: [] }),
-    [Command.ListCameras]: () => [],
+    ['apply_scene_command']: () => current,
+    ['camera_formats']: () => ({ presets: [], modes: [] }),
+    ['list_cameras']: () => [],
   });
   return () => sceneCommands(calls);
 }

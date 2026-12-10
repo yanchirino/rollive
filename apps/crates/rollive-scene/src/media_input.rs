@@ -4,7 +4,7 @@ use crate::clamp_to::clamp_to;
 
 /// Where a media source reads from. Network inputs reconnect every `reconnect_delay_sec` while
 /// down; `buffering_mb` is the read-ahead the demuxer may hold.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(
     tag = "type",

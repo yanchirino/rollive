@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import { onMount } from 'svelte';
   import { ExternalLink } from '@lucide/svelte';
   import Badge from '$src/shared/ui/Badge.svelte';
@@ -6,8 +7,6 @@
   import Icon from '$src/shared/ui/Icon.svelte';
   import Select from '$src/shared/ui/Select.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
   import type { SceneCollection } from '$src/shared/bindings/SceneCollection';
   import type { VirtualCameraOutput } from '$src/shared/bindings/VirtualCameraOutput';
   import SettingGroup from '../settings/SettingGroup.svelte';
@@ -75,7 +74,7 @@
       {t(CAMERA_STATE_LABELS[cameraState])}
     </Badge>
     {#if pending}
-      <Button onclick={() => call(Command.OpenCameraExtensionSettings, {})}>
+      <Button onclick={() => operate('open_camera_extension_settings', {})}>
         <Icon icon={ExternalLink} />{t('virtualCamera.openSettings')}
       </Button>
     {/if}

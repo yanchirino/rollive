@@ -1,7 +1,6 @@
+import { operate } from '$src/shared/ipc/operate';
 import { AppEvent } from '$src/shared/bindings/AppEvent';
 import { listen } from '@tauri-apps/api/event';
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
 import { bitrateKbps } from './bitrate';
 import { applyBroadcast } from './broadcastStore.svelte';
 import type { StreamingStatus } from '$src/shared/bindings/StreamingStatus';
@@ -29,12 +28,12 @@ function apply(status: StreamingStatus): void {
 }
 
 export async function startStreaming(): Promise<void> {
-  apply(await call(Command.StartStreaming, {}));
+  apply(await operate('start_streaming', {}));
   void applyBroadcast();
 }
 
 export async function stopStreaming(): Promise<void> {
-  apply(await call(Command.StopStreaming, {}));
+  apply(await operate('stop_streaming', {}));
 }
 
 export function linkOf(id: string) {
@@ -43,6 +42,6 @@ export function linkOf(id: string) {
 
 /** Loads the current status and follows backend changes; returns the unsubscribe function. */
 export async function watchStreaming(): Promise<() => void> {
-  apply(await call(Command.StreamingStatus, {}));
+  apply(await operate('streaming_status', {}));
   return listen<StreamingStatus>(AppEvent['streaming-status'], (event) => apply(event.payload));
 }

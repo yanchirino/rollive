@@ -8,7 +8,7 @@ pub const TRACK_COUNT: usize = 6;
 const ALL_TRACKS: u8 = (1 << TRACK_COUNT) - 1;
 
 /// Mixer settings of one audio source.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct SourceAudio {

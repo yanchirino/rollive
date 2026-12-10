@@ -6,12 +6,11 @@ import {
   sendGuestChat,
   watchGuestChat,
 } from '$src/features/guests/guestChatStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 
 test('collects guest lines and skips blank studio messages', async () => {
   guestChat.entries = [];
-  const { calls } = fakeBackend({ [Command.SendGuestChat]: () => null });
+  const { calls } = fakeBackend({ ['send_guest_chat']: () => null });
   const stop = await watchGuestChat();
   receiveGuestChat({ author: 'Ana', text: 'hola' });
   await sendGuestChat('   ');
@@ -20,13 +19,13 @@ test('collects guest lines and skips blank studio messages', async () => {
     { author: 'Ana', text: 'hola', mine: false, at: expect.any(Number) },
     { author: null, text: 'qué tal', mine: true, at: expect.any(Number) },
   ]);
-  expect(argsOf(calls, Command.SendGuestChat)).toHaveLength(1);
+  expect(argsOf(calls, 'send_guest_chat')).toHaveLength(1);
   stop();
 });
 
 test('the panel lays guest chat out as a conversation, empty until someone writes', async () => {
   guestChat.entries = [];
-  fakeBackend({ [Command.SendGuestChat]: () => null });
+  fakeBackend({ ['send_guest_chat']: () => null });
   render(GuestChatPanel);
   expect(screen.getByText('Sin mensajes')).toBeInTheDocument();
   receiveGuestChat({ author: 'Ana', text: 'hola' });

@@ -8,7 +8,7 @@ use super::x264_tune::X264Tune;
 
 /// Software H.264. Ranges: bitrate and buffer 50…10 000 000 kbps, CRF 0…51, keyframe interval
 /// 0…20 s (0 lets x264 choose). `options` holds extra `key=value` pairs separated by spaces.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", default)]
 pub struct X264Settings {

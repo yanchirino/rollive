@@ -9,6 +9,7 @@ mod multiview_click;
 mod multiview_hit;
 mod multiview_labels;
 mod multiview_look;
+pub mod operations;
 mod placed_cell;
 mod projector_hub;
 mod projector_label;

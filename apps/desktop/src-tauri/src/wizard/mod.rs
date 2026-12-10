@@ -1,12 +1,13 @@
 mod apply;
 mod bandwidth;
-pub mod commands;
 mod endpoint;
+pub mod operations;
 mod probe_result;
 mod quality;
 mod recommend;
 mod recommendation;
 mod run;
+pub mod support;
 mod wizard_request;
 mod wizard_usage;
 

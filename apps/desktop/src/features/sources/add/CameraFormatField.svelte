@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operate } from '$src/shared/ipc/operate';
   import FormRow from '$src/shared/ui/FormRow.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
   import Select from '$src/shared/ui/Select.svelte';
@@ -8,8 +9,6 @@
   import type { CameraFormats } from '$src/shared/bindings/CameraFormats';
   import type { CameraMode } from '$src/shared/bindings/CameraMode';
   import type { SessionPreset } from '$src/shared/bindings/SessionPreset';
-  import { Command } from '$src/shared/ipc/Command';
-  import { call } from '$src/shared/ipc/call';
 
   interface Props {
     deviceId: string;
@@ -28,7 +27,7 @@
   const keyOf = (m: CameraMode) => `${m.width}x${m.height}@${m.fps}`;
 
   $effect(() => {
-    void call(Command.CameraFormats, { deviceId }).then((list) => (formats = list));
+    void operate('camera_formats', { deviceId }).then((list) => (formats = list));
   });
 
   const kinds = $derived<{ value: Kind; label: string }[]>([

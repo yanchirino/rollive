@@ -1,6 +1,5 @@
 import { AppEvent } from '$src/shared/bindings/AppEvent';
 import { sourceSizes, watchSourceSizes } from '$src/features/sources/size/sourceSizes';
-import { Command } from '$src/shared/ipc/Command';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { at } from '$tests/support/at';
@@ -13,7 +12,7 @@ type RunCallback = (id: number, data: { event: string; payload: unknown[] }) => 
 test('loads the sizes known now and follows later changes', async () => {
   let handler = 0;
   fakeBackend({
-    [Command.SourceSizes]: () => [{ source: 'cam', width: 1920, height: 1440 }],
+    ['source_sizes']: () => [{ source: 'cam', width: 1920, height: 1440 }],
     [PluginCommand.EventListen]: (args) => {
       handler = Number(args.handler);
       return 1;
@@ -41,8 +40,8 @@ test('items saved in an older layout convert once their source has a size', asyn
   };
   setups.active = current;
   const backend = fakeBackend({
-    [Command.SourceSizes]: () => [{ source: 'mic', width: 1, height: 1 }],
-    [Command.ApplySceneCommand]: () => current,
+    ['source_sizes']: () => [{ source: 'mic', width: 1, height: 1 }],
+    ['apply_scene_command']: () => current,
     [PluginCommand.EventListen]: () => 1,
   });
   await watchSourceSizes();

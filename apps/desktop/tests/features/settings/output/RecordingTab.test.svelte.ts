@@ -1,13 +1,12 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import RecordingTab from '$src/features/settings/output/RecordingTab.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend } from '$tests/support/backend';
 import { setup } from '$tests/support/fixtures';
 
 test('container, quality, split, file name and spaces are recording settings', async () => {
   fakeBackend({
-    [Command.RecordingsStorage]: () => ({ freeBytes: 0, totalBytes: 0 }),
+    ['recordings_storage']: () => ({ freeBytes: 0, totalBytes: 0 }),
   });
   const base = setup('A');
   const props = $state({ recording: base.recording, stream: base.stream });

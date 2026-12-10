@@ -1,6 +1,7 @@
 pub mod accounts;
 pub mod audio;
 pub mod browser;
+pub mod catalog;
 pub mod chat;
 pub mod devices;
 pub mod encoding;
@@ -9,6 +10,7 @@ pub mod guests;
 pub mod keychain;
 pub mod library;
 pub mod logs;
+pub mod mcp;
 pub mod media;
 pub mod preview;
 pub mod projector;

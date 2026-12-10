@@ -4,13 +4,12 @@ import ContextMenu from '$src/shared/ui/ContextMenu.svelte';
 import { contextMenu, openContextMenu } from '$src/shared/ui/contextMenuStore.svelte';
 import SourcesPanel from '$src/features/sources/SourcesPanel.svelte';
 import { studio } from '$src/features/studio/studioStore.svelte';
-import { Command } from '$src/shared/ipc/Command';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 
 test('right click on a source opens its menu where the pointer is', async () => {
   const current = richSetup();
-  const { calls } = fakeBackend({ [Command.ApplySceneCommand]: () => current });
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
   render(ContextMenu);
   render(SourcesPanel, {
     scene: current.scenes.scenes[0] as never,

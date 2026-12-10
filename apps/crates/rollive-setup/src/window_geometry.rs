@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 /// A window's position and size in logical pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct WindowGeometry {
     pub x: i32,

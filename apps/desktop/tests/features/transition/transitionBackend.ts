@@ -2,7 +2,6 @@ import type { QuickTransition } from '$src/shared/bindings/QuickTransition';
 import type { SceneCommand } from '$src/shared/bindings/SceneCommand';
 import type { Setup } from '$src/shared/bindings/Setup';
 import type { TransitionKind } from '$src/shared/bindings/TransitionKind';
-import { Command } from '$src/shared/ipc/Command';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import { fakeBackend, type Handlers } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
@@ -18,7 +17,7 @@ export function transitionBackend(start: Setup = richSetup(), extra: Handlers = 
   const done = () => plain(state.setup);
   let next = 0;
   const backend = fakeBackend({
-    [Command.AddTransition]: ({ name, kind }) => {
+    ['add_transition']: ({ name, kind }) => {
       tr().list.push({
         id: `new-${++next}`,
         name: String(name),
@@ -26,29 +25,29 @@ export function transitionBackend(start: Setup = richSetup(), extra: Handlers = 
       });
       return done();
     },
-    [Command.RenameTransition]: ({ id, name }) => {
+    ['rename_transition']: ({ id, name }) => {
       const found = tr().list.find((t) => t.id === id);
       if (found) found.name = String(name);
       return done();
     },
-    [Command.ConfigureTransition]: ({ id, kind }) => {
+    ['configure_transition']: ({ id, kind }) => {
       const found = tr().list.find((t) => t.id === id);
       if (found) found.kind = plain(kind) as TransitionKind;
       return done();
     },
-    [Command.RemoveTransition]: ({ id }) => {
+    ['remove_transition']: ({ id }) => {
       tr().list = tr().list.filter((t) => t.id !== id);
       return done();
     },
-    [Command.SetCurrentTransition]: ({ id }) => {
+    ['set_current_transition']: ({ id }) => {
       tr().current = String(id);
       return done();
     },
-    [Command.SetTransitionDuration]: ({ ms }) => {
+    ['set_transition_duration']: ({ ms }) => {
       tr().durationMs = Number(ms);
       return done();
     },
-    [Command.AddQuickTransition]: ({ transition, durationMs }) => {
+    ['add_quick_transition']: ({ transition, durationMs }) => {
       tr().quick.push({
         id: `quick-${++next}`,
         transition: String(transition),
@@ -57,19 +56,19 @@ export function transitionBackend(start: Setup = richSetup(), extra: Handlers = 
       });
       return done();
     },
-    [Command.UpdateQuickTransition]: ({ quick }) => {
+    ['update_quick_transition']: ({ quick }) => {
       const updated = plain(quick) as QuickTransition;
       tr().quick = tr().quick.map((q) => (q.id === updated.id ? updated : q));
       return done();
     },
-    [Command.RemoveQuickTransition]: ({ id }) => {
+    ['remove_quick_transition']: ({ id }) => {
       tr().quick = tr().quick.filter((q) => q.id !== id);
       return done();
     },
-    [Command.RunQuickTransition]: done,
-    [Command.MoveTbar]: done,
-    [Command.ReleaseTbar]: done,
-    [Command.ApplySceneCommand]: ({ command }) => {
+    ['run_quick_transition']: done,
+    ['move_tbar']: done,
+    ['release_tbar']: done,
+    ['apply_scene_command']: ({ command }) => {
       const cmd = command as SceneCommand;
       if (cmd.op === 'setSceneTransition') {
         const scene = state.setup.scenes.scenes.find((s) => s.id === cmd.scene);

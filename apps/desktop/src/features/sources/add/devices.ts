@@ -1,5 +1,4 @@
-import { Command } from '$src/shared/ipc/Command';
-import { call } from '$src/shared/ipc/call';
+import { operate } from '$src/shared/ipc/operate';
 import { t } from '$src/shared/i18n/translator.svelte';
 import type { DeviceOption } from './DeviceOption';
 import type { SourceTypeId } from './SourceTypeId';
@@ -13,11 +12,11 @@ export async function devicesFor(type: SourceTypeId): Promise<DeviceOption[]> {
     case 'appAudio':
       return applicationOptions();
     case 'camera':
-      return named(await call(Command.ListCameras, {}));
+      return named(await operate('list_cameras', {}));
     case 'audioInput':
-      return named(await call(Command.ListAudioInputs, {}));
+      return named(await operate('list_audio_inputs', {}));
     case 'audioDeviceOutput':
-      return named(await call(Command.ListAudioOutputs, {}));
+      return named(await operate('list_audio_outputs', {}));
     default:
       return [];
   }
@@ -25,7 +24,7 @@ export async function devicesFor(type: SourceTypeId): Promise<DeviceOption[]> {
 
 /** Displays by UUID, named as the system names them, or numbered when it does not. */
 export async function displayOptions(): Promise<DeviceOption[]> {
-  return (await call(Command.ListDisplays, {})).map((d, index) => ({
+  return (await operate('list_displays', {})).map((d, index) => ({
     value: d.id,
     label: d.name
       ? t('add.screenName', { name: d.name, width: d.width, height: d.height })
@@ -37,14 +36,14 @@ export async function windowOptions(
   showHidden: boolean,
   showEmptyNames: boolean,
 ): Promise<DeviceOption[]> {
-  return (await call(Command.ListWindows, { showHidden, showEmptyNames })).map((w) => ({
+  return (await operate('list_windows', { showHidden, showEmptyNames })).map((w) => ({
     value: w.id,
     label: `[${w.app}] ${w.title}`,
   }));
 }
 
 export async function applicationOptions(): Promise<DeviceOption[]> {
-  return (await call(Command.ListApplications, {})).map((a) => ({
+  return (await operate('list_applications', {})).map((a) => ({
     value: a.bundleId,
     label: a.name,
   }));

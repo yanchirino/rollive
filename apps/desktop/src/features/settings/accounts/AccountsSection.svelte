@@ -15,6 +15,7 @@
   import { studio } from '../../studio/studioStore.svelte';
   import PlatformLogo from '../../streaming/PlatformLogo.svelte';
   import { platformNames, platforms } from '../../streaming/platforms';
+  import UpcomingList from '../../streaming/UpcomingList.svelte';
   import type { AccountsDraft } from './AccountsDraft';
   import CustomDestinationEditor from './CustomDestinationEditor.svelte';
   import DestinationEditor from './DestinationEditor.svelte';
@@ -137,6 +138,7 @@
     {#if editing?.platform === platform}{@render form(editing)}{/if}
   </div>
 {/each}
+<UpcomingList />
 
 <h3 class="section">{t('dest.custom')}</h3>
 {#each custom as destination (destination.id)}

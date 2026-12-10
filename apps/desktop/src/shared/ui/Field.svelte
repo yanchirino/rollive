@@ -14,6 +14,7 @@
     suffix?: string;
     min?: string;
     max?: string;
+    maxlength?: number;
   }
 
   let {
@@ -29,6 +30,7 @@
     suffix,
     min,
     max,
+    maxlength,
   }: Props = $props();
 </script>
 
@@ -45,6 +47,7 @@
     {type}
     {min}
     {max}
+    {maxlength}
     {disabled}
     bind:value
     {onchange}

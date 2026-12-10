@@ -49,7 +49,7 @@ test('platforms connect by signing in or with a pasted key', async () => {
     'aria-current',
     'true',
   );
-  await userEvent.click(at(screen.getAllByRole('button', { name: 'Conectar' }), 1));
+  await userEvent.click(at(screen.getAllByRole('button', { name: 'Conectar' }), 0));
   expect(await screen.findByText('John Doe')).toBeInTheDocument();
   await userEvent.click(at(screen.getAllByRole('button', { name: 'Usar clave de emisión' }), 0));
   await userEvent.type(screen.getByLabelText('Canal'), 'mi_canal');

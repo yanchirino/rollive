@@ -62,6 +62,17 @@ test('every platform is listed; unconnected ones offer to connect and join the s
   expect(screen.getAllByRole('switch')).toHaveLength(2);
 });
 
+test('YouTube leads the platforms and upcoming ones are listed without actions', () => {
+  mount([twitch], ['tw']);
+  const names = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+  expect(names.findIndex((n) => n.includes('YouTube'))).toBeLessThan(
+    names.findIndex((n) => n.includes('Twitch')),
+  );
+  const upcoming = screen.getByRole('list', { name: 'Próximamente' });
+  expect(within(upcoming).getAllByRole('listitem')).toHaveLength(7);
+  expect(within(upcoming).queryByRole('button')).toBeNull();
+});
+
 test('toggles pick destinations and the title and category are saved', async () => {
   const sent = mount([twitch, home], ['tw']);
   await userEvent.click(screen.getByRole('switch', { name: 'Emitir a janedoe' }));
@@ -70,6 +81,9 @@ test('toggles pick destinations and the title and category are saved', async () 
   await userEvent.type(title, 'Ep. 42');
   title.blur();
   expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).title).toBe('Ep. 42');
+  expect(screen.getByText('6 / 100')).toBeInTheDocument();
+  expect(title).toHaveAttribute('maxlength', '100');
+  await userEvent.click(screen.getByRole('button', { name: 'Opciones de Twitch' }));
   await userEvent.click(screen.getByRole('button', { name: 'Categoría en Twitch' }));
   await userEvent.type(screen.getByLabelText('Buscar categoría'), 'just');
   await userEvent.click(await screen.findByRole('option', { name: 'Just Chatting' }));
@@ -125,10 +139,14 @@ test('YouTube broadcasts start private and the visibility is saved', async () =>
   chat.accounts = ['youtube'];
   const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
   const sent = mount([youtube], ['yt']);
-  const privacy = screen.getByLabelText('Visibilidad');
-  expect(privacy).toHaveValue('private');
-  await userEvent.selectOptions(privacy, 'unlisted');
+  expect(screen.getByText('Privada')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Opciones de YouTube' }));
+  const privacy = screen.getByRole('radiogroup', { name: 'Visibilidad' });
+  expect(within(privacy).getByRole('radio', { name: 'Privada' })).toBeChecked();
+  await userEvent.click(within(privacy).getByRole('radio', { name: 'Oculta' }));
   expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).privacy).toBe('unlisted');
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('with stream keys only, rows show the channel and nothing that needs an account', () => {
@@ -139,6 +157,6 @@ test('with stream keys only, rows show the channel and nothing that needs an acc
   expect(screen.getByText('Twitch · testaccountych')).toBeInTheDocument();
   expect(screen.getByText('YouTube', { selector: '.name' })).toBeInTheDocument();
   expect(screen.queryByLabelText('Título de la emisión')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('Visibilidad')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Opciones de YouTube' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Aplicar título y categoría' })).toBeNull();
 });

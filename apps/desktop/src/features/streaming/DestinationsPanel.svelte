@@ -1,9 +1,9 @@
 <script lang="ts">
   import { Link2, Plus, TriangleAlert } from '@lucide/svelte';
+  import Pill from '$src/shared/ui/Pill.svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
-  import Select from '$src/shared/ui/Select.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
@@ -19,11 +19,11 @@
   import { openSettings } from '../studio/studioStore.svelte';
   import { accounts, connectAccount } from './accountStore.svelte';
   import { applyBroadcast, broadcast } from './broadcastStore.svelte';
-  import CategoryPicker from './CategoryPicker.svelte';
   import LinkDot from './LinkDot.svelte';
   import PlatformLogo from './PlatformLogo.svelte';
-  import { PRIVACIES } from './PRIVACIES';
-  import { platformNames, platforms } from './platforms';
+  import PlatformOptions from './PlatformOptions.svelte';
+  import { platformNames, platforms, TITLE_MAX } from './platforms';
+  import UpcomingList from './UpcomingList.svelte';
   import { linkOf, streaming } from './streamingStore.svelte';
 
   interface Props {
@@ -33,9 +33,6 @@
 
   let { setup, all }: Props = $props();
   let title = $derived(setup.broadcast.title);
-  const privacyOptions = $derived(
-    PRIVACIES.map((value) => ({ value, label: t(`dest.privacy.${value}`) })),
-  );
   const custom = $derived(all.filter((d) => d.platform === 'custom'));
   const isOn = (d: Destination) => setup.destinations.includes(d.id);
   const isWhip = (d: Destination) => d.platform === 'custom' && d.protocol === 'whip';
@@ -61,6 +58,9 @@
     await loadAccounts();
     if (destination && !isOn(destination)) await setOn(destination, true);
   }
+
+  const categoryOf = (platform: Platform) =>
+    setup.broadcast.categories.find((c) => c.platform === platform);
 
   function setCategory(platform: Platform, category: PlatformCategory | undefined) {
     const others = setup.broadcast.categories.filter((c) => c.platform !== platform);
@@ -94,12 +94,19 @@
 
 <div class="panel">
   {#if editable}
-    <Field
-      bind:value={title}
-      label={t('dest.title')}
-      placeholder={t('dest.title')}
-      onchange={() => setBroadcast({ ...setup.broadcast, title })}
-    />
+    <div class="title">
+      <span class="caption">
+        <span>{t('dest.title')}</span>
+        <span>{title.length} / {TITLE_MAX}</span>
+      </span>
+      <Field
+        bind:value={title}
+        label={t('dest.title')}
+        placeholder={t('dest.title')}
+        maxlength={TITLE_MAX}
+        onchange={() => setBroadcast({ ...setup.broadcast, title })}
+      />
+    </div>
   {/if}
   <ul class="list">
     {#each platforms as platform (platform)}
@@ -123,25 +130,26 @@
           <span class="failed">{t('dest.connectFailed')}</span>
         {/if}
         {#if destination && signedIn(platform)}
-          <div class="category">
-            <CategoryPicker
-              {platform}
-              value={setup.broadcast.categories.find((c) => c.platform === platform)}
-              onchange={(category) => setCategory(platform, category)}
-            />
+          {@const category = categoryOf(platform)}
+          <div class="meta-row">
+            {#if category}<Pill>{category.name}</Pill>{/if}
             {#if platform === 'youtube'}
-              <Select
-                value={setup.broadcast.privacy}
-                label={t('dest.privacy')}
-                options={privacyOptions}
-                disabled={streaming.active}
-                onchange={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
-              />
+              <Pill>{t(`dest.privacy.${setup.broadcast.privacy}`)}</Pill>
             {/if}
+            <PlatformOptions
+              {platform}
+              account={destination.name}
+              {category}
+              privacy={setup.broadcast.privacy}
+              privacyLocked={streaming.active}
+              oncategory={(next) => setCategory(platform, next)}
+              onprivacy={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
+            />
           </div>
         {/if}
       </li>
     {/each}
+    <li><UpcomingList /></li>
     {#each custom as destination (destination.id)}
       <li class="row">
         <div class="head">
@@ -211,10 +219,29 @@
     white-space: nowrap;
   }
 
-  .category {
+  .title {
     display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .caption {
+    display: flex;
+    justify-content: space-between;
+    color: var(--color-text-tertiary);
+    font: var(--text-caption);
+    text-transform: uppercase;
+  }
+
+  .meta-row {
+    display: flex;
+    align-items: center;
     gap: var(--space-sm);
     padding-left: 28px;
+  }
+
+  .meta-row > :global(:last-child) {
+    margin-left: auto;
   }
 
   .meta {

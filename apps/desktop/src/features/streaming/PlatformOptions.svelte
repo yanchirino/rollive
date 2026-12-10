@@ -7,24 +7,37 @@
   import type { Platform } from '$src/shared/bindings/Platform';
   import type { PlatformCategory } from '$src/shared/bindings/PlatformCategory';
   import type { Privacy } from '$src/shared/bindings/Privacy';
+  import type { YoutubeOptions } from '$src/shared/bindings/YoutubeOptions';
   import CategoryPicker from './CategoryPicker.svelte';
   import PlatformLogo from './PlatformLogo.svelte';
   import { PRIVACIES } from './PRIVACIES';
   import { platformNames } from './platforms';
+  import YoutubeOptionsForm from './YoutubeOptionsForm.svelte';
 
   interface Props {
     platform: Platform;
     account: string;
     category: PlatformCategory | undefined;
     privacy: Privacy;
-    /** Visibility only applies before the broadcast exists. */
-    privacyLocked: boolean;
+    youtube: YoutubeOptions;
+    /** Visibility and YouTube options only apply before the broadcast exists. */
+    locked: boolean;
     oncategory: (category: PlatformCategory | undefined) => void;
     onprivacy: (privacy: Privacy) => void;
+    onyoutube: (options: YoutubeOptions) => void;
   }
 
-  let { platform, account, category, privacy, privacyLocked, oncategory, onprivacy }: Props =
-    $props();
+  let {
+    platform,
+    account,
+    category,
+    privacy,
+    youtube,
+    locked,
+    oncategory,
+    onprivacy,
+    onyoutube,
+  }: Props = $props();
   let open = $state(false);
   const name = $derived(platformNames[platform]);
   const privacyOptions = $derived(
@@ -55,7 +68,7 @@
       <CategoryPicker {platform} value={category} onchange={oncategory} />
       {#if platform === 'youtube'}
         <span class="caption">{t('dest.privacy')}</span>
-        {#if privacyLocked}
+        {#if locked}
           <span class="locked">{t(`dest.privacy.${privacy}`)}</span>
         {:else}
           <Segmented
@@ -65,6 +78,7 @@
             onchange={onprivacy}
           />
         {/if}
+        <YoutubeOptionsForm options={youtube} {locked} onchange={onyoutube} />
       {/if}
     </div>
   {/if}
@@ -102,6 +116,8 @@
     flex-direction: column;
     gap: var(--space-sm);
     width: 280px;
+    max-height: 70vh;
+    overflow-y: auto;
     padding: var(--space-md);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md);

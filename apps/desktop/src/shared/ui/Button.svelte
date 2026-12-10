@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   interface Props {
-    variant?: 'primary' | 'secondary' | 'ghost' | 'accent-subtle';
+    variant?: 'primary' | 'secondary' | 'ghost' | 'accent-subtle' | 'live';
     disabled?: boolean;
     type?: 'button' | 'submit';
     onclick?: () => void;
@@ -47,6 +47,11 @@
 
   .primary:hover:not(:disabled) {
     background: var(--color-accent-hover);
+  }
+
+  .live {
+    background: var(--color-live-default);
+    color: var(--color-text-on-accent);
   }
 
   .secondary {

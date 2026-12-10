@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Eye, Link2, Plus, Tag, TriangleAlert } from '@lucide/svelte';
+  import Badge from '$src/shared/ui/Badge.svelte';
   import Pill from '$src/shared/ui/Pill.svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Field from '$src/shared/ui/Field.svelte';
@@ -18,12 +19,13 @@
   import { setBroadcast, setDestinations } from '../setups/setupStore.svelte';
   import { openSettings } from '../studio/studioStore.svelte';
   import { accounts, connectAccount } from './accountStore.svelte';
-  import { applyBroadcast, broadcast } from './broadcastStore.svelte';
+  import { applyBroadcast, broadcast, goLive } from './broadcastStore.svelte';
   import LinkDot from './LinkDot.svelte';
   import PlatformLogo from './PlatformLogo.svelte';
   import PlatformOptions from './PlatformOptions.svelte';
   import { platformNames, platforms, TITLE_MAX } from './platforms';
   import UpcomingList from './UpcomingList.svelte';
+  import YoutubeHealth from './YoutubeHealth.svelte';
   import { linkOf, streaming } from './streamingStore.svelte';
 
   interface Props {
@@ -43,6 +45,10 @@
   // Title and category only reach platforms Rollive is signed in to.
   const editable = $derived(all.some((d) => isOn(d) && signedIn(d.platform)));
   const accountOf = (d: Destination) => (signedIn(d.platform) ? d.name : d.channel);
+  const youtubeLive = $derived(
+    streaming.active && all.some((d) => d.platform === 'youtube' && isOn(d) && signedIn('youtube')),
+  );
+  const previewing = $derived(youtubeLive && setup.broadcast.youtube.preview && !broadcast.public);
 
   function setOn(d: Destination, on: boolean) {
     const others = setup.destinations.filter((id) => id !== d.id);
@@ -120,6 +126,9 @@
             {platformNames[platform]}{#if account}&nbsp;· {account}{/if}
           </span>
           {#if destination}
+            {#if platform === 'youtube' && previewing}
+              <Badge tone="warning">{t('yt.previewing')}</Badge>
+            {/if}
             {@render status(destination)}
             {#if signedIn(platform)}
               <PlatformOptions
@@ -127,9 +136,11 @@
                 account={destination.name}
                 {category}
                 privacy={setup.broadcast.privacy}
-                privacyLocked={streaming.active}
+                youtube={setup.broadcast.youtube}
+                locked={streaming.active}
                 oncategory={(next) => setCategory(platform, next)}
                 onprivacy={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
+                onyoutube={(youtube) => setBroadcast({ ...setup.broadcast, youtube })}
               />
             {/if}
           {:else}
@@ -148,6 +159,12 @@
               <Pill icon={Eye}>{t(`dest.privacy.${setup.broadcast.privacy}`)}</Pill>
             {/if}
           </div>
+        {/if}
+        {#if platform === 'youtube' && youtubeLive}
+          {#if previewing}
+            <Button variant="live" onclick={goLive}>{t('yt.goLive')}</Button>
+          {/if}
+          <YoutubeHealth />
         {/if}
       </li>
     {/each}

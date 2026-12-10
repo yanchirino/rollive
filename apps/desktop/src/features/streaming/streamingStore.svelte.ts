@@ -2,7 +2,7 @@ import { operate } from '$src/shared/ipc/operate';
 import { AppEvent } from '$src/shared/bindings/AppEvent';
 import { listen } from '@tauri-apps/api/event';
 import { bitrateKbps } from './bitrate';
-import { applyBroadcast } from './broadcastStore.svelte';
+import { beginBroadcast } from './broadcastStore.svelte';
 import type { StreamingStatus } from '$src/shared/bindings/StreamingStatus';
 
 export const streaming = $state<StreamingStatus>({
@@ -29,7 +29,7 @@ function apply(status: StreamingStatus): void {
 
 export async function startStreaming(): Promise<void> {
   apply(await operate('start_streaming', {}));
-  void applyBroadcast();
+  void beginBroadcast();
 }
 
 export async function stopStreaming(): Promise<void> {

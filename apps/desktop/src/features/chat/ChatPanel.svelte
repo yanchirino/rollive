@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Clock, MessageSquare, Send, Trash2 } from '@lucide/svelte';
+  import { Ban, Clock, MessageSquare, Send, Trash2 } from '@lucide/svelte';
+  import Button from '$src/shared/ui/Button.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import IconButton from '$src/shared/ui/IconButton.svelte';
@@ -9,7 +10,15 @@
   import PlatformLogo from '../streaming/PlatformLogo.svelte';
   import { platformNames } from '../streaming/platforms';
   import { chatPlatforms } from './chatPlatforms';
-  import { chat, deleteMessage, sendChat, timeoutAuthor } from './chatStore.svelte';
+  import {
+    banAuthor,
+    chat,
+    deleteMessage,
+    sendChat,
+    timeoutAuthor,
+    unbanAuthor,
+    type BannedAuthor,
+  } from './chatStore.svelte';
 
   interface Props {
     destinations: Destination[];
@@ -18,11 +27,21 @@
   let { destinations }: Props = $props();
   let hidden = $state<Platform[]>([]);
   let text = $state('');
+  let confirming = $state<BannedAuthor | null>(null);
+  // Only YouTube offers a permanent ban through its API.
+  const BANNABLE: readonly Platform[] = ['youtube'];
 
   const followed = $derived(chatPlatforms(destinations));
   const shown = $derived(followed.filter((p) => !hidden.includes(p)));
   const visible = $derived(chat.messages.filter((m) => shown.includes(m.platform)));
   const writable = $derived(shown.filter((p) => chat.accounts.includes(p)));
+  const membersOnly = $derived(chat.membersOnly.filter((p) => shown.includes(p)));
+  const banned = $derived(chat.banned.filter((b) => shown.includes(b.platform)));
+
+  async function ban(target: BannedAuthor) {
+    confirming = null;
+    await banAuthor(target);
+  }
 
   function toggle(platform: Platform) {
     hidden = hidden.includes(platform)
@@ -51,6 +70,9 @@
       </button>
     {/each}
   </div>
+  {#each membersOnly as platform (platform)}
+    <p class="members">{t('chat.membersOnly', { name: platformNames[platform] })}</p>
+  {/each}
   {#if visible.length === 0}
     <p class="empty">
       <Icon icon={MessageSquare} size={18} />{t(followed.length ? 'chat.noMessages' : 'chat.none')}
@@ -73,13 +95,40 @@
                 label={t('chat.timeout', { name: message.author })}
                 onclick={() => timeoutAuthor(message.platform, message.authorId)}
               />
+              {#if BANNABLE.includes(message.platform)}
+                <IconButton
+                  icon={Ban}
+                  label={t('chat.ban', { name: message.author })}
+                  onclick={() => (confirming = message)}
+                />
+              {/if}
             </span>
           {/if}
         </span>
         <span class="text">{message.text}</span>
+        {#if confirming && confirming.platform === message.platform && confirming.authorId === message.authorId}
+          {@const target = { ...confirming, author: message.author }}
+          <div
+            class="confirm"
+            role="alertdialog"
+            aria-label={t('chat.banAsk', { name: target.author })}
+          >
+            <span>{t('chat.banAsk', { name: target.author })}</span>
+            <span class="actions">
+              <Button onclick={() => (confirming = null)}>{t('common.cancel')}</Button>
+              <Button variant="live" onclick={() => ban(target)}>{t('chat.banConfirm')}</Button>
+            </span>
+          </div>
+        {/if}
       </li>
     {/each}
   </ol>
+  {#each banned as target (`${target.platform}:${target.authorId}`)}
+    <p class="banned">
+      {t('chat.banned', { name: target.author })}
+      <button class="link" onclick={() => unbanAuthor(target)}>{t('chat.unban')}</button>
+    </p>
+  {/each}
   {#if writable.length > 0}
     <form class="compose" onsubmit={submit}>
       <Field bind:value={text} label={t('chat.message')} placeholder={t('chat.message')} />
@@ -181,6 +230,50 @@
     font: var(--text-body);
     font-size: calc(13px * var(--chat-scale, 1));
     overflow-wrap: anywhere;
+  }
+
+  .members {
+    margin: 0 var(--space-lg) var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-md);
+    background: var(--color-warning-subtle);
+    color: var(--color-warning-default);
+    font: var(--text-label);
+  }
+
+  .confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+    padding: var(--space-md);
+    border-radius: var(--radius-md);
+    background: var(--color-live-subtle);
+    font: var(--text-body-strong);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-sm);
+  }
+
+  .banned {
+    display: flex;
+    gap: var(--space-md);
+    margin: 0;
+    padding: var(--space-xs) var(--space-lg);
+    color: var(--color-text-tertiary);
+    font: var(--text-label);
+  }
+
+  .link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-accent-default);
+    font: inherit;
+    cursor: pointer;
   }
 
   .compose {

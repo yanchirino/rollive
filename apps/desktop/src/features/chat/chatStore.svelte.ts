@@ -13,9 +13,22 @@ interface ChatState {
   accounts: Platform[];
   /** Platforms whose chat only members can write in. */
   membersOnly: Platform[];
+  /** Authors banned from Rollive in this session, so the ban can be lifted. */
+  banned: BannedAuthor[];
 }
 
-export const chat = $state<ChatState>({ messages: [], accounts: [], membersOnly: [] });
+export interface BannedAuthor {
+  platform: Platform;
+  authorId: string;
+  author: string;
+}
+
+export const chat = $state<ChatState>({
+  messages: [],
+  accounts: [],
+  membersOnly: [],
+  banned: [],
+});
 
 const same = (a: ChatMessage, b: { platform: Platform; id: string }) =>
   a.platform === b.platform && a.id === b.id;
@@ -60,6 +73,21 @@ export async function deleteMessage(platform: Platform, id: string): Promise<voi
 
 export async function timeoutAuthor(platform: Platform, authorId: string): Promise<void> {
   await operate('timeout_chat_user', { platform, authorId });
+}
+
+export async function banAuthor(target: BannedAuthor): Promise<void> {
+  const { platform, authorId } = target;
+  await operate('ban_chat_user', { platform, authorId });
+  chat.messages = chat.messages.filter(
+    (m) => !(m.platform === platform && m.authorId === authorId),
+  );
+  chat.banned = [...chat.banned, target];
+}
+
+export async function unbanAuthor(target: BannedAuthor): Promise<void> {
+  const { platform, authorId } = target;
+  await operate('unban_chat_user', { platform, authorId });
+  chat.banned = chat.banned.filter((b) => b !== target);
 }
 
 /** Follows chat updates from the backend; returns the unsubscribe function. */

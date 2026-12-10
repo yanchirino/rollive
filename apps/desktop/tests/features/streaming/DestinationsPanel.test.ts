@@ -182,3 +182,65 @@ test('with stream keys only, rows show the channel and nothing that needs an acc
   expect(screen.queryByRole('button', { name: 'Opciones de YouTube' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Aplicar título y categoría' })).toBeNull();
 });
+
+test('YouTube options are saved and locked once live', async () => {
+  chat.accounts = ['youtube'];
+  const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
+  const sent = mount([youtube], ['yt']);
+  await userEvent.click(screen.getByRole('button', { name: 'Opciones de YouTube' }));
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Latencia' }), 'ultraLow');
+  await vi.waitFor(() =>
+    expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).youtube.latency).toBe(
+      'ultraLow',
+    ),
+  );
+  await userEvent.click(screen.getByRole('switch', { name: 'DVR' }));
+  expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).youtube.dvr).toBe(false);
+  const codes = screen.getByLabelText('Códigos de país (ES, MX)');
+  await userEvent.type(codes, 'es, mx, xyz, es');
+  codes.blur();
+  await vi.waitFor(() =>
+    expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).youtube.regions).toEqual([
+      'ES',
+      'MX',
+    ]),
+  );
+});
+
+test('a previewed YouTube broadcast goes live and reports its health', async () => {
+  chat.accounts = ['youtube'];
+  broadcast.public = false;
+  const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
+  const current: Setup = { ...setup('A'), destinations: ['yt'] };
+  current.broadcast.youtube.preview = true;
+  const backend = fakeBackend({
+    ['streaming_status']: () => ({ ...IDLE_STREAMING, active: true }),
+    ['go_live_broadcast']: () => null,
+    ['youtube_health']: () => ({
+      viewers: 128n,
+      health: 'ok',
+      issues: [{ severity: 'warning', reason: 'Bitrate bajo', description: 'Sube el bitrate' }],
+    }),
+  });
+  await watchStreaming();
+  render(DestinationsPanel, { setup: current, all: [youtube] });
+  expect(screen.getByText('Vista previa')).toBeInTheDocument();
+  expect(await screen.findByText(/Aviso · 128 espectadores/)).toBeInTheDocument();
+  expect(screen.getByText('Sube el bitrate')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Pasar a directo' }));
+  expect(argsOf(backend.calls, 'go_live_broadcast')).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Pasar a directo' })).toBeNull();
+});
+
+test('YouTube without a signal says so', async () => {
+  chat.accounts = ['youtube'];
+  const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
+  fakeBackend({
+    ['streaming_status']: () => ({ ...IDLE_STREAMING, active: true }),
+    ['youtube_health']: () => ({ viewers: null, health: 'noData', issues: [] }),
+  });
+  await watchStreaming();
+  render(DestinationsPanel, { setup: { ...setup('A'), destinations: ['yt'] }, all: [youtube] });
+  expect(await screen.findByText('YouTube no recibe datos')).toBeInTheDocument();
+  expect(screen.queryByText(/espectadores/)).toBeNull();
+});

@@ -142,3 +142,16 @@ fn events_tombstones_and_members_only_mode_are_mapped() {
     assert_eq!(updates.len(), 6);
     server.join().unwrap();
 }
+
+#[test]
+fn a_permanent_ban_returns_the_id_that_lifts_it() {
+    let (api, server) = http_server(vec![(OK, BROADCASTS), (OK, r#"{"id":"B1"}"#), (OK, "{}")]);
+    let chat = YoutubeChat::connect(&api, "tok").unwrap();
+    let ban = chat.ban("UC9").unwrap();
+    chat.unban(&ban).unwrap();
+    let seen = server.join().unwrap();
+    assert!(seen[1].1.contains(r#""type":"permanent""#));
+    assert!(seen[1].1.contains(r#""channelId":"UC9""#));
+    assert!(!seen[1].1.contains("banDurationSeconds"));
+    assert_eq!(seen[2].0, "DELETE /liveChat/bans?id=B1");
+}

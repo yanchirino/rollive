@@ -65,3 +65,28 @@ test('an empty chat shows a placeholder', () => {
   render(ChatPanel, { destinations: [twitch] });
   expect(screen.getByText('Sin mensajes')).toBeInTheDocument();
 });
+
+test('YouTube authors are banned after confirming and can be unbanned', async () => {
+  const youtube = destination({ id: 'y', platform: 'youtube', name: 'YouTube' });
+  const { calls } = fakeBackend({
+    ['ban_chat_user']: () => null,
+    ['unban_chat_user']: () => null,
+  });
+  chat.accounts = ['youtube'];
+  chat.banned = [];
+  applyUpdate({ ...message('1', 'andres'), platform: 'youtube' });
+  applyUpdate({ type: 'membersOnly', platform: 'youtube', on: true });
+  render(ChatPanel, { destinations: [youtube] });
+  expect(screen.getByText('YouTube · Solo miembros')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Banear a andres' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(argsOf(calls, 'ban_chat_user')).toHaveLength(0);
+  await userEvent.click(screen.getByRole('button', { name: 'Banear a andres' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Banear' }));
+  expect(argsOf(calls, 'ban_chat_user')).toEqual([{ platform: 'youtube', authorId: 'andres-id' }]);
+  expect(screen.queryByText('hola')).toBeNull();
+  await userEvent.click(await screen.findByRole('button', { name: 'Quitar ban' }));
+  expect(argsOf(calls, 'unban_chat_user')).toHaveLength(1);
+  expect(screen.queryByText('andres está baneado')).toBeNull();
+  applyUpdate({ type: 'membersOnly', platform: 'youtube', on: false });
+});

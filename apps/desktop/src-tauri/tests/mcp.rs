@@ -93,7 +93,10 @@ fn the_hub_starts_keeps_restarts_and_stops_the_server() {
     // The runtime shuts down in the background, so the port closes shortly after.
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while std::net::TcpStream::connect(format!("127.0.0.1:{port}")).is_ok() {
-        assert!(std::time::Instant::now() < deadline, "the server kept listening");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the server kept listening"
+        );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }

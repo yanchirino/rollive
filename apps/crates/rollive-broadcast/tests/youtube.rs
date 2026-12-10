@@ -47,7 +47,8 @@ fn categories_are_filtered_to_assignable_matches() {
     assert_eq!((found.len(), found[0].id.as_str()), (1, "22"));
 }
 
-const VIDEO: &str = r#"{"items":[{"snippet":{"title":"t","categoryId":"20","description":"d"}}]}"#;
+const BROADCAST: &str = r#"{"items":[{"snippet":{"title":"t","categoryId":"20","description":"d",
+    "scheduledStartTime":"2026-01-01T00:00:00Z"}}]}"#;
 
 #[test]
 fn start_creates_and_binds_a_broadcast_then_updates_it() {
@@ -56,9 +57,7 @@ fn start_creates_and_binds_a_broadcast_then_updates_it() {
         (OK, r#"{"items":[]}"#),
         (OK, r#"{"id":"b1"}"#),
         (OK, "{}"),
-        (OK, VIDEO),
-        (OK, "{}"),
-        (OK, VIDEO),
+        (OK, BROADCAST),
         (OK, "{}"),
     ]);
     let api = Api::at(Platform::Youtube, &base, "", "tok");
@@ -83,11 +82,15 @@ fn start_creates_and_binds_a_broadcast_then_updates_it() {
         "POST /liveBroadcasts/bind?part=id&id=b1&streamId=s2"
     );
     assert!(seen[2].1.contains(r#""enableMonitorStream":false"#));
-    assert!(seen[5].1.contains(r#""categoryId":"22""#));
+    assert!(seen[2].1.contains(r#""categoryId":"22""#));
+    assert_eq!(seen[4].0, "GET /liveBroadcasts?part=snippet&id=b1");
+    assert_eq!(seen[5].0, "PUT /liveBroadcasts?part=snippet");
     assert_eq!(
-        seen[7].1,
-        r#"{"id":"b1","snippet":{"categoryId":"20","description":"d","title":"Otro"}}"#
+        seen[5].1,
+        r#"{"id":"b1","snippet":{"categoryId":"20","description":"d","#.to_owned()
+            + r#""scheduledStartTime":"2026-01-01T00:00:00Z","title":"Otro"}}"#
     );
+    assert_eq!(seen.len(), 6);
 }
 
 #[test]
@@ -100,7 +103,7 @@ fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
                 {"id":"studio","contentDetails":{"boundStreamId":"s2"}}]}"#,
         ),
         (OK, "{}"),
-        (OK, VIDEO),
+        (OK, BROADCAST),
         (OK, "{}"),
     ]);
     let api = Api::at(Platform::Youtube, &base, "", "tok");

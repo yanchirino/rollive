@@ -14,8 +14,10 @@ const REGION: &str = "US";
 /// `ultraLow` would cap resolution below 1440p and drop captions.
 const LATENCY: &str = "low";
 const LIVE: &str = "live";
-/// Writable snippet fields a title change must not wipe.
-const KEPT: [&str; 2] = ["description", "tags"];
+const CATEGORY: &str = "categoryId";
+/// Snippet fields an update must resend: YouTube clears the description when it is left out and
+/// refuses a snippet without its start time.
+const KEPT: [&str; 2] = ["description", "scheduledStartTime"];
 
 #[derive(Debug, Deserialize)]
 struct Channel {
@@ -96,7 +98,7 @@ struct LifecycleStatus {
 }
 
 #[derive(Debug, Deserialize)]
-struct Video {
+struct Broadcast {
     snippet: serde_json::Value,
 }
 
@@ -167,10 +169,7 @@ pub(crate) fn start(
             .request(Method::POST, "/liveBroadcasts")
             .query(&[("part", "snippet,status,contentDetails")])
             .json(&json!({
-                "snippet": {
-                    "title": title,
-                    "scheduledStartTime": now(),
-                },
+                "snippet": snippet(title, category, json!({ "scheduledStartTime": now() })),
                 "status": status(privacy),
                 "contentDetails": {
                     "enableAutoStart": true,
@@ -190,9 +189,6 @@ pub(crate) fn start(
                 ("streamId", &stream.id),
             ]),
     )?;
-    if category.is_some() {
-        update(session, &created.id, title, category)?;
-    }
     Ok(created.id)
 }
 
@@ -248,8 +244,7 @@ fn status(privacy: Privacy) -> serde_json::Value {
     json!({ "privacyStatus": privacy, "selfDeclaredMadeForKids": false })
 }
 
-/// A broadcast is also a video; its title and category live in the video's snippet. Updating
-/// replaces the whole snippet and requires a category, so the current one is the base.
+/// Updating replaces the whole snippet, so the current one is the base for what is not changed.
 pub(crate) fn update(
     session: &Session,
     broadcast: &str,
@@ -257,25 +252,31 @@ pub(crate) fn update(
     category: Option<&str>,
 ) -> Result<(), BroadcastError> {
     let current = session
-        .get::<Data<Video>>("/videos", &[("part", "snippet"), ("id", broadcast)])?
-        .first("video")?
+        .get::<Data<Broadcast>>("/liveBroadcasts", &[("part", "snippet"), ("id", broadcast)])?
+        .first("broadcast")?
         .snippet;
-    let mut snippet = json!({
-        "title": title,
-        "categoryId": category.map_or(current["categoryId"].clone(), Into::into),
-    });
-    for kept in KEPT {
+    let mut base = json!({});
+    for kept in KEPT.into_iter().chain([CATEGORY]) {
         if !current[kept].is_null() {
-            snippet[kept] = current[kept].clone();
+            base[kept] = current[kept].clone();
         }
     }
+    let snippet = snippet(title, category, base);
     send(
         session
-            .request(Method::PUT, "/videos")
+            .request(Method::PUT, "/liveBroadcasts")
             .query(&[("part", "snippet")])
             .json(&json!({ "id": broadcast, "snippet": snippet })),
     )?;
     Ok(())
+}
+
+fn snippet(title: &str, category: Option<&str>, mut base: serde_json::Value) -> serde_json::Value {
+    base["title"] = title.into();
+    if let Some(category) = category {
+        base[CATEGORY] = category.into();
+    }
+    base
 }
 
 fn now() -> String {

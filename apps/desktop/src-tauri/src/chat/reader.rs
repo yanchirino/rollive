@@ -81,8 +81,9 @@ impl Session<'_> {
     fn connected<T>(&self, result: Result<T, ChatError>) -> Option<T> {
         result
             .inspect_err(|error| {
-                // The normal state until the platform marks the broadcast live.
-                if matches!(error, ChatError::NoLiveChat) {
+                // Normal states before the platform marks a broadcast live and after it ends;
+                // reconnecting waits for the next one.
+                if matches!(error, ChatError::NoLiveChat | ChatError::Ended) {
                     tracing::debug!(platform = ?self.platform, %error);
                 } else {
                     tracing::warn!(platform = ?self.platform, %error, "chat unavailable");
@@ -129,15 +130,7 @@ impl Session<'_> {
         let Some(mut chat) = self.connected(connected) else {
             return false;
         };
-        loop {
-            let polled = chat.poll();
-            let wait = polled.as_ref().map(|(_, wait)| *wait).ok();
-            match self.forward(polled.map(|(updates, _)| updates)) {
-                Some(true) => return true,
-                Some(false) => thread::sleep(wait.unwrap_or(RETRY)),
-                None => return false,
-            }
-        }
+        self.pump(|| chat.read())
     }
 
     fn pump(&self, mut read: impl FnMut() -> Result<Vec<ChatUpdate>, ChatError>) -> bool {

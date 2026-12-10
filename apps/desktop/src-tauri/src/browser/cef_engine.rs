@@ -319,8 +319,8 @@ fn start(cache: &Path, pump: MessagePump) -> bool {
     ) == ENABLED
 }
 
-// The flag constants are `i32` on Windows and `u32` elsewhere.
-#[allow(clippy::unnecessary_cast)]
+// The flag constants are `i32` on Windows and `u32` elsewhere; all are non-negative bit masks.
+#[allow(clippy::unnecessary_cast, clippy::cast_sign_loss)]
 fn flags(modifiers: KeyModifiers) -> u32 {
     [
         (modifiers.shift, cef_event_flags_t::EVENTFLAG_SHIFT_DOWN),

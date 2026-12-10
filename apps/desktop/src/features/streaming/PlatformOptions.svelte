@@ -115,9 +115,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    width: 280px;
+    width: 296px;
     max-height: 70vh;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     padding: var(--space-md);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md);

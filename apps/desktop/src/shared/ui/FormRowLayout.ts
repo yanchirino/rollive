@@ -5,4 +5,6 @@ export enum FormRowLayout {
   Property = 'property',
   /** Tall settings card row with the control at the end. */
   Setting = 'setting',
+  /** Narrow panels: the label takes the free space, the control keeps its natural width. */
+  Compact = 'compact',
 }

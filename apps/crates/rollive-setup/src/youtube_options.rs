@@ -25,6 +25,8 @@ pub struct YoutubeOptions {
     pub preview: bool,
     /// Only applies to previews; YouTube refuses a nonzero delay with low latencies.
     pub delay_seconds: u32,
+    /// Image file sent as the broadcast's thumbnail.
+    pub thumbnail: Option<String>,
 }
 
 impl Default for YoutubeOptions {
@@ -39,6 +41,7 @@ impl Default for YoutubeOptions {
             regions: Vec::new(),
             preview: false,
             delay_seconds: 0,
+            thumbnail: None,
         }
     }
 }

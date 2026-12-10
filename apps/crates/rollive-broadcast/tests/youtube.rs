@@ -143,6 +143,8 @@ fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
     assert!(seen[2].1.contains(r#""enableMonitorStream":true"#));
     assert!(seen[2].1.contains(r#""privacyStatus":"public""#));
     assert!(seen[4].1.contains(r#""title":"Hola""#));
+    assert!(!seen[4].1.contains("2026-01-01T00:00:00Z"));
+    assert!(seen[4].1.contains("scheduledStartTime"));
 }
 
 #[test]

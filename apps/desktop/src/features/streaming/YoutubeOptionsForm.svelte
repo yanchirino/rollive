@@ -1,6 +1,7 @@
 <script lang="ts">
   import Field from '$src/shared/ui/Field.svelte';
   import FormRow from '$src/shared/ui/FormRow.svelte';
+  import { FormRowLayout } from '$src/shared/ui/FormRowLayout';
   import Segmented from '$src/shared/ui/Segmented.svelte';
   import Select from '$src/shared/ui/Select.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
@@ -9,6 +10,8 @@
   import type { YoutubeOptions } from '$src/shared/bindings/YoutubeOptions';
   import { LATENCIES } from './LATENCIES';
   import { PREVIEW_DELAYS } from './PREVIEW_DELAYS';
+  import ThumbnailPicker from './ThumbnailPicker.svelte';
+  import { broadcast } from './broadcastStore.svelte';
 
   interface Props {
     options: YoutubeOptions;
@@ -36,7 +39,7 @@
 </script>
 
 <fieldset class="form" disabled={locked}>
-  <FormRow label={t('yt.latency')}>
+  <FormRow layout={FormRowLayout.Compact} label={t('yt.latency')}>
     <Select
       value={options.latency}
       label={t('yt.latency')}
@@ -44,15 +47,8 @@
       onchange={(latency) => set({ latency })}
     />
   </FormRow>
-  <FormRow label={t('yt.preview')}>
-    <Toggle
-      checked={options.preview}
-      label={t('yt.preview')}
-      onchange={(preview) => set({ preview })}
-    />
-  </FormRow>
   {#if options.preview && options.latency === 'normal'}
-    <FormRow label={t('yt.delay')}>
+    <FormRow layout={FormRowLayout.Compact} label={t('yt.delay')}>
       <Select
         value={options.delaySeconds}
         label={t('yt.delay')}
@@ -64,8 +60,15 @@
       />
     </FormRow>
   {/if}
+  <FormRow layout={FormRowLayout.Compact} label={t('yt.preview')}>
+    <Toggle
+      checked={options.preview}
+      label={t('yt.preview')}
+      onchange={(preview) => set({ preview })}
+    />
+  </FormRow>
   {#each flags as flag (flag.key)}
-    <FormRow label={flag.label}>
+    <FormRow layout={FormRowLayout.Compact} label={flag.label}>
       <Toggle
         checked={options[flag.key]}
         label={flag.label}
@@ -73,7 +76,7 @@
       />
     </FormRow>
   {/each}
-  <FormRow label={t('yt.360')}>
+  <FormRow layout={FormRowLayout.Compact} label={t('yt.360')}>
     <Toggle
       checked={options.projection === '360'}
       label={t('yt.360')}
@@ -94,12 +97,18 @@
     onchange={saveRegions}
   />
 </fieldset>
+<ThumbnailPicker
+  path={options.thumbnail}
+  refused={broadcast.thumbnail === 'refused'}
+  onchange={(thumbnail) => set({ thumbnail })}
+/>
 
 <style>
   .form {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
+    min-width: 0;
     margin: 0;
     padding: 0;
     border: none;

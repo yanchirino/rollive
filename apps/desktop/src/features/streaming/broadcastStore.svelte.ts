@@ -1,6 +1,7 @@
 import { operate } from '$src/shared/ipc/operate';
 import type { Platform } from '$src/shared/bindings/Platform';
 import type { PlatformLive } from '$src/shared/bindings/PlatformLive';
+import type { ThumbnailOutcome } from '$src/shared/bindings/ThumbnailOutcome';
 
 export const broadcast = $state<{
   /** Platforms that rejected the last title or category sent to them. */
@@ -8,7 +9,8 @@ export const broadcast = $state<{
   /** What each streamed platform last reported about the stream. */
   live: PlatformLive[];
   goingLive: boolean;
-}>({ failed: [], live: [], goingLive: false });
+  thumbnail: ThumbnailOutcome | null;
+}>({ failed: [], live: [], goingLive: false, thumbnail: null });
 
 export const liveOf = (platform: Platform) =>
   broadcast.live.find((entry) => entry.platform === platform)?.status;
@@ -21,9 +23,15 @@ export async function refreshLive(): Promise<void> {
   broadcast.live = await operate('live_status', {});
 }
 
+export async function sendThumbnail(): Promise<void> {
+  broadcast.thumbnail = await operate('send_thumbnail', {});
+}
+
 export async function beginBroadcast(): Promise<void> {
   broadcast.live = [];
+  broadcast.thumbnail = null;
   await applyBroadcast();
+  await sendThumbnail().catch(() => undefined);
   await refreshLive();
 }
 

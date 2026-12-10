@@ -100,6 +100,7 @@ export function setup(name: string, kind: SetupKind = 'stream'): Setup {
         regions: [],
         preview: false,
         delaySeconds: 0,
+        thumbnail: null,
       },
     },
     guests: guestSettings(),

@@ -31,7 +31,7 @@ pub fn http_server(replies: Vec<(u16, &'static str)>) -> (String, JoinHandle<Vec
             let mut payload = vec![0; length];
             reader.read_exact(&mut payload).unwrap();
             let target = line.split(' ').take(2).collect::<Vec<_>>().join(" ");
-            seen.push((target, String::from_utf8(payload).unwrap()));
+            seen.push((target, String::from_utf8_lossy(&payload).into_owned()));
             if status == DROP {
                 continue;
             }

@@ -11,6 +11,7 @@
   import type { Platform } from '$src/shared/bindings/Platform';
   import type { PlatformCategory } from '$src/shared/bindings/PlatformCategory';
   import type { Privacy } from '$src/shared/bindings/Privacy';
+  import type { YoutubeOptions } from '$src/shared/bindings/YoutubeOptions';
   import type { Setup } from '$src/shared/bindings/Setup';
   import { formatBytes } from '$src/shared/format/formatBytes';
   import { chat, loadAccounts } from '../chat/chatStore.svelte';
@@ -18,7 +19,13 @@
   import { setBroadcast, setDestinations } from '../setups/setupStore.svelte';
   import { openSettings } from '../studio/studioStore.svelte';
   import { accounts, connectAccount } from './accountStore.svelte';
-  import { applyBroadcast, broadcast, goLive, liveOf } from './broadcastStore.svelte';
+  import {
+    applyBroadcast,
+    broadcast,
+    goLive,
+    liveOf,
+    sendThumbnail,
+  } from './broadcastStore.svelte';
   import LinkDot from './LinkDot.svelte';
   import PlatformLogo from './PlatformLogo.svelte';
   import PlatformOptions from './PlatformOptions.svelte';
@@ -27,6 +34,7 @@
   import LiveInfo from './LiveInfo.svelte';
   import LiveWatch from './LiveWatch.svelte';
   import YoutubeHealth from './YoutubeHealth.svelte';
+  import YoutubeIssues from './YoutubeIssues.svelte';
   import { linkOf, streaming } from './streamingStore.svelte';
 
   interface Props {
@@ -68,6 +76,14 @@
     if (destination && !isOn(destination)) await setOn(destination, true);
   }
 
+  async function setYoutube(patch: Partial<YoutubeOptions>) {
+    await setBroadcast((current) => ({
+      ...current,
+      youtube: { ...current.youtube, ...patch },
+    }));
+    if (patch.thumbnail && streaming.active) await sendThumbnail();
+  }
+
   const categoryOf = (platform: Platform) =>
     setup.broadcast.categories.find((c) => c.platform === platform);
 
@@ -81,8 +97,6 @@
 
 {#snippet live(destination: Destination)}
   {@const link = linkOf(destination.id)}
-  {@const status = streaming.active && isOn(destination) ? liveOf(destination.platform) : undefined}
-  {#if status}<LiveInfo {status} />{/if}
   {#if broadcast.failed.includes(destination.platform)}
     <Tooltip text={t('dest.applyFailed', { name: platformNames[destination.platform] })}>
       <span class="warning"><Icon icon={TriangleAlert} size={12} /></span>
@@ -147,11 +161,7 @@
                 oncategory={(next) => setCategory(platform, next)}
                 onprivacy={(privacy: Privacy) =>
                   setBroadcast((current) => ({ ...current, privacy }))}
-                onyoutube={(patch) =>
-                  setBroadcast((current) => ({
-                    ...current,
-                    youtube: { ...current.youtube, ...patch },
-                  }))}
+                onyoutube={setYoutube}
               />
             {/if}
           {:else}
@@ -164,13 +174,26 @@
           <span class="failed">{t('dest.connectFailed')}</span>
         {/if}
         {#if destination && (signedIn(platform) || linkOf(destination.id))}
-          <div class="meta-row">
-            {@render live(destination)}
-            {#if category}<Pill icon={Tag}>{category.name}</Pill>{/if}
-            {#if platform === 'youtube'}
-              <Pill icon={Eye}>{t(`dest.privacy.${setup.broadcast.privacy}`)}</Pill>
-            {/if}
-          </div>
+          {@const status = streaming.active && isOn(destination) ? liveOf(platform) : undefined}
+          {#if status}
+            <div class="meta-row"><LiveInfo {status} /></div>
+          {/if}
+          {#if linkOf(destination.id) || broadcast.failed.includes(platform) || (platform === 'youtube' && youtube?.health)}
+            <div class="meta-row">
+              {@render live(destination)}
+              {#if platform === 'youtube' && youtube?.health}
+                <YoutubeHealth health={youtube.health} />
+              {/if}
+            </div>
+          {/if}
+          {#if category || platform === 'youtube'}
+            <div class="meta-row">
+              {#if category}<Pill icon={Tag}>{category.name}</Pill>{/if}
+              {#if platform === 'youtube'}
+                <Pill icon={Eye}>{t(`dest.privacy.${setup.broadcast.privacy}`)}</Pill>
+              {/if}
+            </div>
+          {/if}
         {/if}
         {#if platform === 'youtube' && youtube}
           {#if youtube.stage === 'preview'}
@@ -178,9 +201,7 @@
               {t(broadcast.goingLive ? 'yt.goingLive' : 'yt.goLive')}
             </Button>
           {/if}
-          {#if youtube.health}
-            <YoutubeHealth health={youtube.health} issues={youtube.issues} />
-          {/if}
+          <YoutubeIssues issues={youtube.issues} />
         {/if}
       </li>
     {/each}

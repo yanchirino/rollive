@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use rollive_setup::{Platform, PlatformCategory, Privacy, YoutubeOptions};
 
 use crate::account::Account;
@@ -92,6 +94,13 @@ impl Api {
             },
             Platform::Custom => Err(BroadcastError::Unsupported),
         }
+    }
+
+    pub fn set_thumbnail(&self, broadcast: &str, path: &Path) -> Result<(), BroadcastError> {
+        if self.platform != Platform::Youtube {
+            return Err(BroadcastError::Unsupported);
+        }
+        youtube::thumbnail(&self.session, broadcast, path)
     }
 
     /// Moves a YouTube broadcast to testing; see `youtube::preview` for why callers retry.

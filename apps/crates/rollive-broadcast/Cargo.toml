@@ -12,7 +12,11 @@ serde_json.workspace = true
 thiserror.workspace = true
 reqwest.workspace = true
 chrono.workspace = true
+image.workspace = true
 ts-rs = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [features]
 ts = ["dep:ts-rs", "rollive-setup/ts"]

@@ -25,4 +25,8 @@ export type YoutubeOptions = {
    * Only applies to previews; YouTube refuses a nonzero delay with low latencies.
    */
   delaySeconds: number;
+  /**
+   * Image file sent as the broadcast's thumbnail.
+   */
+  thumbnail: string | null;
 };

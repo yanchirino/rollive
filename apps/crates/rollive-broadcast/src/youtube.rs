@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use reqwest::Method;
 use rollive_setup::{Privacy, RegionRule, YoutubeOptions};
 use serde::Deserialize;
@@ -204,7 +206,7 @@ pub(crate) fn start(
                     "contentDetails": content_details(options, privacy),
                 })),
         )?;
-        update(session, &id, title, category)?;
+        write_snippet(session, &id, title, category, Some(now()))?;
         return Ok(id);
     }
     let created: Created = send(
@@ -269,6 +271,24 @@ pub(crate) fn live(session: &Session, broadcast: &str) -> Result<LiveStatus, Bro
         health: Some(monitored.status.health.status),
         issues: monitored.status.health.issues,
     })
+}
+
+/// YouTube answers 403 when the channel may not use custom thumbnails, which needs a verified
+/// channel.
+pub(crate) fn thumbnail(
+    session: &Session,
+    broadcast: &str,
+    path: &Path,
+) -> Result<(), BroadcastError> {
+    let (data, content_type) = crate::thumbnail::upload(path).map_err(BroadcastError::Thumbnail)?;
+    send(
+        session
+            .upload(Method::POST, "/thumbnails/set")
+            .query(&[("videoId", broadcast)])
+            .header(reqwest::header::CONTENT_TYPE, content_type)
+            .body(data),
+    )?;
+    Ok(())
 }
 
 /// Like going live, testing is refused until YouTube sees the stream, so callers retry.
@@ -357,12 +377,23 @@ fn status(privacy: Privacy) -> serde_json::Value {
     json!({ "privacyStatus": privacy, "selfDeclaredMadeForKids": false })
 }
 
-/// Updating replaces the whole snippet, so the current one is the base for what is not changed.
 pub(crate) fn update(
     session: &Session,
     broadcast: &str,
     title: &str,
     category: Option<&str>,
+) -> Result<(), BroadcastError> {
+    write_snippet(session, broadcast, title, category, None)
+}
+
+/// Updating replaces the whole snippet, so the current one is the base for what is not changed.
+/// A broadcast taken over keeps the start time it was created with unless one is given.
+fn write_snippet(
+    session: &Session,
+    broadcast: &str,
+    title: &str,
+    category: Option<&str>,
+    start: Option<String>,
 ) -> Result<(), BroadcastError> {
     let current = session
         .get::<Data<Broadcast>>("/liveBroadcasts", &[("part", "snippet"), ("id", broadcast)])?
@@ -373,6 +404,9 @@ pub(crate) fn update(
         if !current[kept].is_null() {
             base[kept] = current[kept].clone();
         }
+    }
+    if let Some(start) = start {
+        base["scheduledStartTime"] = start.into();
     }
     let snippet = snippet(title, category, base);
     send(

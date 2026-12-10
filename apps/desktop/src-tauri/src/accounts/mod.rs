@@ -5,6 +5,7 @@ pub mod operations;
 mod platform_api;
 mod platform_live;
 mod stream_keys;
+mod thumbnail_outcome;
 
 pub use broadcast_state::BroadcastState;
 pub use credentials::{account_token, has_account};

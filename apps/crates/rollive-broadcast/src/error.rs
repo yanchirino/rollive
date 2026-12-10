@@ -8,6 +8,8 @@ pub enum BroadcastError {
     Unauthorized,
     #[error("the platform returned no {0}")]
     Missing(&'static str),
+    #[error("the thumbnail does not meet the platform's limits: {0:?}")]
+    Thumbnail(crate::ThumbnailIssue),
     #[error("this platform has no account API")]
     Unsupported,
 }

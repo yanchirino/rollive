@@ -53,6 +53,21 @@
     min-width: 0;
   }
 
+  .compact {
+    min-height: 32px;
+    color: var(--color-text-secondary);
+    font: var(--text-label);
+  }
+
+  .compact .label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .compact .control {
+    flex: none;
+  }
+
   .property {
     display: grid;
     grid-template-columns: 200px 1fr;

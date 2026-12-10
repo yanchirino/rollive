@@ -9,6 +9,7 @@ use crate::error::BroadcastError;
 const REASON_CHARS: usize = 600;
 
 const CLIENT_ID: &str = "Client-Id";
+const UPLOAD: &str = "/upload";
 
 /// One authenticated base URL; every platform module talks through it.
 #[derive(Debug)]
@@ -39,6 +40,21 @@ impl Session {
             return request;
         }
         request.header(CLIENT_ID, &self.client_id)
+    }
+
+    /// Same as `request` on the media-upload host, which serves the API path under `/upload`.
+    pub fn upload(&self, method: Method, path: &str) -> RequestBuilder {
+        let host_end = self
+            .base
+            .find("://")
+            .and_then(|scheme| self.base[scheme + 3..].find('/').map(|i| scheme + 3 + i))
+            .unwrap_or(self.base.len());
+        let url = format!(
+            "{}{UPLOAD}{}{path}",
+            &self.base[..host_end],
+            &self.base[host_end..]
+        );
+        self.http.request(method, url).bearer_auth(&self.token)
     }
 
     pub fn get<T: DeserializeOwned>(

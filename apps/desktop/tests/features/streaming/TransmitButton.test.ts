@@ -32,6 +32,7 @@ test('starts and stops the stream', async () => {
     ['stop_streaming']: () => IDLE_STREAMING,
     ['apply_broadcast']: () => ['twitch'],
     ['live_status']: () => [],
+    ['send_thumbnail']: () => 'skipped',
   });
   prefs.value = { ...DEFAULT_PREFS, destinations: [twitch] };
   setups.active = { ...setup('A'), destinations: [twitch.id] };
@@ -44,6 +45,7 @@ test('starts and stops the stream', async () => {
   expect(calls.map((c) => c.command)).toEqual([
     'start_streaming',
     'apply_broadcast',
+    'send_thumbnail',
     'live_status',
     'stop_streaming',
   ]);

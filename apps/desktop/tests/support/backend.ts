@@ -1,4 +1,4 @@
-import { mockIPC } from '@tauri-apps/api/mocks';
+import { mockConvertFileSrc, mockIPC } from '@tauri-apps/api/mocks';
 import type { AppPrefs } from '$src/shared/bindings/AppPrefs';
 import type { SceneCommand } from '$src/shared/bindings/SceneCommand';
 import type { Operation } from '$src/shared/bindings/OperationMap';
@@ -96,6 +96,7 @@ export function fakeBackend(handlers: Handlers) {
     [PluginCommand.EventUnlisten]: () => null,
     ...handlers,
   };
+  mockConvertFileSrc('macos');
   mockIPC((invoked, args) => {
     const raw = (args ?? {}) as Record<string, unknown>;
     const operation = invoked === INVOKE_OPERATION;

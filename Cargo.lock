@@ -6208,10 +6208,12 @@ name = "rollive-broadcast"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "image",
  "reqwest",
  "rollive-setup",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "ts-rs",
 ]

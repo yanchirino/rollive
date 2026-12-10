@@ -11,9 +11,14 @@ export const CHAT_LIMIT = 500;
 interface ChatState {
   messages: ChatMessage[];
   accounts: Platform[];
+  /** Platforms whose chat only members can write in. */
+  membersOnly: Platform[];
 }
 
-export const chat = $state<ChatState>({ messages: [], accounts: [] });
+export const chat = $state<ChatState>({ messages: [], accounts: [], membersOnly: [] });
+
+const same = (a: ChatMessage, b: { platform: Platform; id: string }) =>
+  a.platform === b.platform && a.id === b.id;
 
 export function applyUpdate(update: ChatUpdate): void {
   if (update.type === 'message') {
@@ -25,15 +30,19 @@ export function applyUpdate(update: ChatUpdate): void {
       text: update.text,
       kind: update.kind,
     };
-    chat.messages = [...chat.messages, message].slice(-CHAT_LIMIT);
+    // Gift combos and closed polls reuse the id of the line they update.
+    chat.messages = chat.messages.some((m) => same(m, message))
+      ? chat.messages.map((m) => (same(m, message) ? message : m))
+      : [...chat.messages, message].slice(-CHAT_LIMIT);
   } else if (update.type === 'deleted') {
-    chat.messages = chat.messages.filter(
-      (m) => !(m.platform === update.platform && m.id === update.id),
-    );
-  } else {
+    chat.messages = chat.messages.filter((m) => !same(m, update));
+  } else if (update.type === 'cleared') {
     chat.messages = chat.messages.filter(
       (m) => !(m.platform === update.platform && m.author === update.author),
     );
+  } else {
+    const others = chat.membersOnly.filter((p) => p !== update.platform);
+    chat.membersOnly = update.on ? [...others, update.platform] : others;
   }
 }
 

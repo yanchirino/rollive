@@ -98,3 +98,47 @@ fn without_a_live_broadcast_there_is_no_chat() {
     ));
     server.join().unwrap();
 }
+
+const EVENTS: &str = r#"[{"items":[
+  {"id":"s1","snippet":{"type":"superStickerEvent",
+   "superStickerDetails":{"amountDisplayString":"5,00 €"}},
+   "authorDetails":{"channelId":"UC1","displayName":"Ana"}},
+  {"id":"g1","snippet":{"type":"giftEvent","giftDetails":{"giftName":"Corazón","comboCount":3}},
+   "authorDetails":{"channelId":"UC2","displayName":"Bob"}},
+  {"id":"p1","snippet":{"type":"pollEvent","pollDetails":{"status":"active",
+   "metadata":{"questionText":"¿Juego?","options":[{"optionText":"A"},{"optionText":"B"}]}}},
+   "authorDetails":{"channelId":"UC0","displayName":"Yo"}},
+  {"id":"p1","snippet":{"type":"pollEvent","pollDetails":{"status":"closed",
+   "metadata":{"questionText":"¿Juego?","options":[{"optionText":"A","tally":"5"},
+   {"optionText":"B","tally":"3"}]}}},
+   "authorDetails":{"channelId":"UC0","displayName":"Yo"}},
+  {"id":"m9","snippet":{"type":"tombstone"}},
+  {"id":"o1","snippet":{"type":"sponsorOnlyModeStartedEvent","displayMessage":"Solo miembros"}},
+  {"id":"o2","snippet":{"type":"sponsorOnlyModeEndedEvent","displayMessage":"Todos"}}
+]}]"#;
+
+#[test]
+fn events_tombstones_and_members_only_mode_are_mapped() {
+    let (api, server) = http_server(vec![(OK, BROADCASTS), (OK, EVENTS)]);
+    let mut chat = YoutubeChat::connect(&api, "tok").unwrap();
+    let updates = chat.read().unwrap();
+    let texts: Vec<&str> = updates
+        .iter()
+        .filter_map(|u| match u {
+            ChatUpdate::Message(m) if m.kind == ChatKind::Event => Some(m.text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(texts, ["5,00 €", "Corazón × 3", "¿Juego? · A 5 · B 3"]);
+    assert!(matches!(&updates[3], ChatUpdate::Deleted { id, .. } if id == "m9"));
+    assert!(matches!(
+        updates[4],
+        ChatUpdate::MembersOnly { on: true, .. }
+    ));
+    assert!(matches!(
+        updates[5],
+        ChatUpdate::MembersOnly { on: false, .. }
+    ));
+    assert_eq!(updates.len(), 6);
+    server.join().unwrap();
+}

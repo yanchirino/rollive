@@ -38,6 +38,9 @@ pub struct ItemSnippet {
     pub display_message: String,
     pub message_deleted_details: Option<Deleted>,
     pub user_banned_details: Option<Banned>,
+    pub super_sticker_details: Option<SuperSticker>,
+    pub gift_details: Option<Gift>,
+    pub poll_details: Option<Poll>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,4 +60,41 @@ pub struct Deleted {
 #[serde(rename_all = "camelCase")]
 pub struct Banned {
     pub banned_user_details: Author,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuperSticker {
+    pub amount_display_string: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Gift {
+    pub gift_name: String,
+    /// Omitted unless the gift is part of a combo.
+    pub combo_count: Option<u32>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Poll {
+    pub metadata: PollMetadata,
+    #[serde(default)]
+    pub status: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PollMetadata {
+    pub question_text: String,
+    #[serde(default)]
+    pub options: Vec<PollOption>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PollOption {
+    pub option_text: String,
+    #[serde(default)]
+    pub tally: String,
 }

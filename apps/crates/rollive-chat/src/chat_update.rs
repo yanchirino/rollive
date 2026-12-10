@@ -18,4 +18,9 @@ pub enum ChatUpdate {
         platform: Platform,
         author: String,
     },
+    /// Only members can write while `on`.
+    MembersOnly {
+        platform: Platform,
+        on: bool,
+    },
 }

@@ -8,4 +8,5 @@ import type { Platform } from './Platform';
 export type ChatUpdate =
   | ({ type: 'message' } & ChatMessage)
   | { type: 'deleted'; platform: Platform; id: string }
-  | { type: 'cleared'; platform: Platform; author: string };
+  | { type: 'cleared'; platform: Platform; author: string }
+  | { type: 'membersOnly'; platform: Platform; on: boolean };

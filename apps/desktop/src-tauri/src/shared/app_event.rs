@@ -30,7 +30,6 @@ app_events! {
     GuestChat => "guest-chat",
     RecordingStatus => "recording-status",
     StreamingStatus => "streaming-status",
-    UpdateProgress => "update-progress",
     SourceSizes => "source-sizes",
     /// Ids of sources whose capture carries sound.
     CaptureAudio => "capture-audio",

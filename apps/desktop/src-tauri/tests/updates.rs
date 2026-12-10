@@ -1,18 +1,15 @@
-use std::time::{Duration, Instant};
-
 use rollive_desktop::updates::{
-    PendingUpdate, ProgressThrottle, UNCONFIGURED_PUBKEY, UpdateInfo, UpdateOverview,
-    UpdateProgress, UpdateStatus, is_configured, updater_pubkey,
+    PendingUpdate, UNCONFIGURED_PUBKEY, UpdateInfo, UpdateOverview, UpdateStatus, is_configured,
+    updater_pubkey,
 };
 use serde_json::json;
 
 const SHIPPED_CONFIG: &str = include_str!("../tauri.conf.json");
 
 #[test]
-fn the_shipped_config_keeps_updates_off_until_a_key_is_pasted() {
+fn the_shipped_config_checks_the_stable_channel_with_its_key() {
     let config: tauri::Config = serde_json::from_str(SHIPPED_CONFIG).unwrap();
-    assert_eq!(updater_pubkey(&config), Some(UNCONFIGURED_PUBKEY));
-    assert!(!is_configured(updater_pubkey(&config)));
+    assert!(is_configured(updater_pubkey(&config)));
     let endpoints = &config.plugins.0["updater"]["endpoints"];
     assert!(
         endpoints[0]
@@ -72,48 +69,14 @@ fn release_notes_become_one_change_per_line() {
 }
 
 #[test]
-fn progress_is_reported_at_most_every_100_ms_and_always_at_the_end() {
-    let start = Instant::now();
-    let mut throttle = ProgressThrottle::default();
-    let total = Some(300);
-    let first = throttle.chunk(100, total, start);
-    assert_eq!(
-        first,
-        Some(UpdateProgress {
-            downloaded: 100,
-            total
-        })
-    );
-    assert_eq!(
-        throttle.chunk(100, total, start + Duration::from_millis(50)),
-        None
-    );
-    let last = throttle.chunk(100, total, start + Duration::from_millis(60));
-    assert_eq!(last.map(|p| p.downloaded), Some(300));
-    let mut unknown = ProgressThrottle::default();
-    assert!(unknown.chunk(10, None, start).is_some());
-    assert!(
-        unknown
-            .chunk(10, None, start + Duration::from_millis(99))
-            .is_none()
-    );
-    let later = unknown.chunk(10, None, start + Duration::from_millis(100));
-    assert_eq!(later.map(|p| (p.downloaded, p.total)), Some((30, None)));
-}
-
-#[test]
-fn a_pending_download_can_be_cancelled() {
+fn a_downloaded_package_waits_until_installed() {
     let pending = PendingUpdate::default();
     assert!(pending.get().is_none());
+    assert!(!pending.is_ready());
+    pending.store(vec![1, 2, 3]);
     pending.set(None);
-    pending.cancel();
-    let (sender, receiver) = std::sync::mpsc::channel::<()>();
-    let download = tauri::async_runtime::spawn(async move {
-        std::future::pending::<()>().await;
-        let _ = sender.send(());
-    });
-    pending.start(download);
-    pending.cancel();
-    assert!(receiver.recv_timeout(Duration::from_secs(5)).is_err());
+    assert!(pending.is_ready());
+    assert_eq!(pending.take_package(), Some(vec![1, 2, 3]));
+    assert!(!pending.is_ready());
     assert!(format!("{pending:?}").starts_with("PendingUpdate"));
 }

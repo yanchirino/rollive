@@ -11,7 +11,6 @@ export enum AppEvent {
   'guest-chat' = 'guest-chat',
   'recording-status' = 'recording-status',
   'streaming-status' = 'streaming-status',
-  'update-progress' = 'update-progress',
   'source-sizes' = 'source-sizes',
   'capture-audio' = 'capture-audio',
   'capture-state' = 'capture-state',

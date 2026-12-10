@@ -1,26 +1,23 @@
 import { operate } from '$src/shared/ipc/operate';
-import { AppEvent } from '$src/shared/bindings/AppEvent';
-import { listen } from '@tauri-apps/api/event';
 import type { CheckState } from './CheckState';
 import type { UpdateInfo } from '$src/shared/bindings/UpdateInfo';
 import type { UpdateOverview } from '$src/shared/bindings/UpdateOverview';
-import type { UpdateProgress } from '$src/shared/bindings/UpdateProgress';
+
+const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 interface UpdateState {
   overview: UpdateOverview | null;
   check: CheckState;
-  /** The update the dialog offers; `null` while the dialog is closed. */
-  offer: UpdateInfo | null;
-  progress: UpdateProgress | null;
-  error: boolean;
+  /** The downloaded update the header offers to install. */
+  ready: UpdateInfo | null;
+  installing: boolean;
 }
 
 export const updates = $state<UpdateState>({
   overview: null,
   check: 'idle',
-  offer: null,
-  progress: null,
-  error: false,
+  ready: null,
+  installing: false,
 });
 
 export async function loadUpdateOverview(): Promise<void> {
@@ -28,46 +25,39 @@ export async function loadUpdateOverview(): Promise<void> {
   if (!updates.overview.configured) updates.check = 'disabled';
 }
 
-/** Looks for a new version; when one exists the dialog opens. */
+/** Looks for a new version and downloads it in the background. */
 export async function checkForUpdate(): Promise<void> {
   updates.check = 'checking';
   const status = await operate('check_for_update', {});
   updates.check = status.state;
-  if (status.state === 'available') {
-    const { version, currentVersion, notes } = status;
-    updates.offer = { version, currentVersion, notes };
+  if (status.state !== 'available') return;
+  const { version, currentVersion, notes } = status;
+  try {
+    await operate('download_update', {});
+    updates.ready = { version, currentVersion, notes };
+  } catch {
+    updates.check = 'failed';
   }
 }
 
-/** The startup check, skipped when the user turned automatic checks off. */
-export async function checkOnStartup(autoCheck: boolean): Promise<void> {
+/** Checks on startup and every hour while the user keeps automatic checks on. */
+export async function watchUpdates(autoCheck: () => boolean): Promise<() => void> {
   await loadUpdateOverview();
-  if (autoCheck && updates.overview?.configured) await checkForUpdate();
+  if (!updates.overview?.configured) return () => {};
+  const check = () => {
+    if (autoCheck()) void checkForUpdate();
+  };
+  check();
+  const timer = setInterval(check, CHECK_INTERVAL_MS);
+  return () => clearInterval(timer);
 }
 
-/** Downloads with progress and installs; the app restarts itself once it is done. */
+/** Installs the downloaded update; the app restarts itself once it is done. */
 export async function installUpdate(): Promise<void> {
-  updates.error = false;
-  updates.progress = { downloaded: 0, total: null };
-  const stop = await listen<UpdateProgress>(AppEvent['update-progress'], (event) => {
-    if (updates.progress) updates.progress = event.payload;
-  });
+  updates.installing = true;
   try {
     await operate('install_update', {});
-  } catch {
-    updates.error = updates.progress !== null;
-    updates.progress = null;
   } finally {
-    stop();
+    updates.installing = false;
   }
-}
-
-export async function cancelUpdate(): Promise<void> {
-  updates.progress = null;
-  await operate('cancel_update', {});
-}
-
-export function dismissUpdate(): void {
-  updates.offer = null;
-  updates.error = false;
 }

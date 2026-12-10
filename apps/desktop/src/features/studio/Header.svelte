@@ -10,6 +10,7 @@
   import TransmitButton from '../streaming/TransmitButton.svelte';
   import ReplayButton from '../replay/ReplayButton.svelte';
   import VirtualCameraButton from '../virtualCamera/VirtualCameraButton.svelte';
+  import UpdateButton from '../updates/UpdateButton.svelte';
   import { onMount } from 'svelte';
   import { stats, watchStats } from '../stats/statsStore.svelte';
   import UsageMeter from '../stats/UsageMeter.svelte';
@@ -61,6 +62,7 @@
   {#if active?.recording.replay.enabled}<ReplayButton
       seconds={active.recording.replay.seconds}
     />{/if}
+  <UpdateButton />
   <RecordButton disabled={!active} />
   {#if active && isStreaming(active.kind)}<TransmitButton />{/if}
   {#if active?.kind === 'call'}<VirtualCameraButton collection={active.scenes} />{/if}

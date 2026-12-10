@@ -1,15 +1,14 @@
 use crate::shared::lock;
 use std::sync::Mutex;
 
-use tauri::async_runtime::JoinHandle;
 use tauri_plugin_updater::Update;
 
-/// The update the last check found and the download in flight, so it can be installed or
-/// cancelled without checking again.
+/// The update the last check found and, once downloaded, its verified package, so applying it
+/// needs no network.
 #[derive(Default)]
 pub struct PendingUpdate {
     update: Mutex<Option<Update>>,
-    download: Mutex<Option<JoinHandle<()>>>,
+    package: Mutex<Option<Vec<u8>>>,
 }
 
 #[allow(
@@ -23,21 +22,30 @@ impl std::fmt::Debug for PendingUpdate {
 }
 
 impl PendingUpdate {
+    /// Keeps the downloaded package while the version stays the same, so the hourly check does
+    /// not download it again.
     pub fn set(&self, update: Option<Update>) {
-        *lock(&self.update) = update;
+        let mut current = lock(&self.update);
+        let version = |u: &Option<Update>| u.as_ref().map(|u| u.version.clone());
+        if version(&current) != version(&update) {
+            *lock(&self.package) = None;
+        }
+        *current = update;
     }
 
     pub fn get(&self) -> Option<Update> {
         lock(&self.update).clone()
     }
 
-    pub fn start(&self, download: JoinHandle<()>) {
-        *lock(&self.download) = Some(download);
+    pub fn store(&self, package: Vec<u8>) {
+        *lock(&self.package) = Some(package);
     }
 
-    pub fn cancel(&self) {
-        if let Some(download) = lock(&self.download).take() {
-            download.abort();
-        }
+    pub fn is_ready(&self) -> bool {
+        lock(&self.package).is_some()
+    }
+
+    pub fn take_package(&self) -> Option<Vec<u8>> {
+        lock(&self.package).take()
     }
 }

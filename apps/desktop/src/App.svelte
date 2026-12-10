@@ -41,8 +41,7 @@
   import { itemTransitionDialog } from './features/itemTransition/itemTransitionState.svelte';
   import { closeView, openView, studio } from './features/studio/studioStore.svelte';
   import { loadPrefs, prefs } from './features/settings/prefs/prefsStore.svelte';
-  import UpdateDialog from './features/updates/UpdateDialog.svelte';
-  import { checkOnStartup, updates } from './features/updates/updateStore.svelte';
+  import { watchUpdates } from './features/updates/updateStore.svelte';
   import { appHotkey, bindGlobalHotkeys } from './features/hotkeys/bindHotkeys';
   import { runHotkeys } from './features/hotkeys/runHotkey';
   import type { HotkeyTarget } from './shared/bindings/HotkeyTarget';
@@ -61,7 +60,9 @@
   });
 
   onMount(() => {
-    void loadPrefs().then(() => checkOnStartup(prefs.value?.updates.autoCheck ?? false));
+    const stopUpdates = loadPrefs().then(() =>
+      watchUpdates(() => prefs.value?.updates.autoCheck ?? false),
+    );
     void loadSetups().then((hasActive) => {
       if (!hasActive) openView(View.Setups);
     });
@@ -88,6 +89,7 @@
     ];
     return () => {
       stopGuestServer();
+      void stopUpdates.then((stop) => stop());
       for (const subscription of subscriptions) void subscription.then((stop) => stop());
     };
   });
@@ -142,7 +144,5 @@
   )}
   {#if target}<AddSourceDialog {collection} {target} onclose={closeView} />{/if}
 {/if}
-
-{#if updates.offer}<UpdateDialog offer={updates.offer} />{/if}
 
 <ContextMenu />

@@ -48,7 +48,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "UNCONFIGURED",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZERkM2NkZFNzVDOTgwODYKUldTR2dNbDEvbWI4L2FHRFZOdE1lNnhUWnhrYnlNMmtXbWZRK1phbGRJK0lpdDFyOFZTT0xUQVcK",
       "endpoints": ["https://github.com/yanchirino/rollive/releases/latest/download/latest.json"]
     }
   }

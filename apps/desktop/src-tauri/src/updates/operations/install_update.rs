@@ -1,23 +1,21 @@
 use super::super::pending_update::PendingUpdate;
-use super::super::progress_throttle::ProgressThrottle;
 use crate::catalog::{NoArgs, Operation, OperationError};
-use crate::shared::AppEvent;
 #[allow(unused_imports)]
-use crate::updates::support::{CANCELLED, NOTHING_TO_INSTALL};
-use std::time::Instant;
-use tauri::{AppHandle, Emitter, Manager};
+use crate::updates::support::{NOTHING_TO_INSTALL, ON_AIR, on_air};
+use tauri::{AppHandle, Manager};
 
 #[derive(Debug)]
 pub struct InstallUpdate;
 
 impl Operation<AppHandle> for InstallUpdate {
     const NAME: &'static str = "install_update";
-    const DESCRIPTION: &'static str = "Downloads and installs the update the last check found, reporting progress, then restarts.";
+    const DESCRIPTION: &'static str =
+        "Installs the downloaded update and restarts; refused while streaming or recording.";
     type Args = NoArgs;
     type Output = ();
 
     fn run(app: &AppHandle, _: NoArgs) -> std::result::Result<(), OperationError> {
-        tauri::async_runtime::block_on(perform(app.clone())).map_err(OperationError::failed)
+        perform(app.clone()).map_err(OperationError::failed)
     }
 }
 
@@ -25,35 +23,17 @@ impl Operation<AppHandle> for InstallUpdate {
     clippy::needless_pass_by_value,
     reason = "arguments arrive deserialized and owned"
 )]
-async fn perform(app: AppHandle) -> Result<(), String> {
+fn perform(app: AppHandle) -> Result<(), String> {
+    if on_air(&app) {
+        return Err(ON_AIR.into());
+    }
     let pending = app.state::<PendingUpdate>();
     let update = pending.get().ok_or(NOTHING_TO_INSTALL)?;
-    let (done, finished) = tokio::sync::oneshot::channel();
-    let events = app.clone();
-    let download = tauri::async_runtime::spawn(async move {
-        let mut throttle = ProgressThrottle::default();
-        let installed = update
-            .download_and_install(
-                |bytes, total| {
-                    if let Some(progress) = throttle.chunk(bytes, total, Instant::now()) {
-                        let _ = events.emit(AppEvent::UpdateProgress.name(), progress);
-                    }
-                },
-                || {},
-            )
-            .await;
-        let _ = done.send(installed);
-    });
-    pending.start(download);
-    match finished.await {
-        Ok(Ok(())) => {
-            tracing::info!("update installed, restarting");
-            app.restart()
-        }
-        Ok(Err(error)) => {
-            tracing::error!(%error, "update install failed");
-            Err(error.to_string())
-        }
-        Err(_) => Err(CANCELLED.into()),
+    let package = pending.take_package().ok_or(NOTHING_TO_INSTALL)?;
+    if let Err(error) = update.install(&package) {
+        tracing::error!(%error, "update install failed");
+        return Err(error.to_string());
     }
+    tracing::info!("update installed, restarting");
+    app.restart()
 }

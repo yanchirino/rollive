@@ -1,10 +1,11 @@
 use std::io::{BufRead, BufReader, Write};
-use std::net::TcpListener;
+use std::net::{Ipv4Addr, TcpListener};
 
 use crate::auth_error::AuthError;
 use crate::callback::Callback;
 
-const LOCALHOST: &str = "127.0.0.1:0";
+/// Twitch only accepts the exact redirect registered for the app, so the port cannot vary.
+pub const CALLBACK_PORT: u16 = 47123;
 const PATH: &str = "/callback";
 /// Implicit flows put the token in the URL fragment, which browsers never send; this page
 /// re-requests the same path with the fragment as the query string.
@@ -20,14 +21,17 @@ pub struct Loopback {
 }
 
 impl Loopback {
-    pub fn bind() -> Result<Self, AuthError> {
+    pub fn bind(port: u16) -> Result<Self, AuthError> {
         Ok(Self {
-            listener: TcpListener::bind(LOCALHOST)?,
+            listener: TcpListener::bind((Ipv4Addr::LOCALHOST, port))?,
         })
     }
 
     pub fn redirect_uri(&self) -> Result<String, AuthError> {
-        Ok(format!("http://{}{PATH}", self.listener.local_addr()?))
+        Ok(format!(
+            "http://localhost:{}{PATH}",
+            self.listener.local_addr()?.port()
+        ))
     }
 
     /// Serves requests until one carries a code or token whose `state` matches.

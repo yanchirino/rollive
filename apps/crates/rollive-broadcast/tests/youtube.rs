@@ -47,13 +47,18 @@ fn categories_are_filtered_to_assignable_matches() {
     assert_eq!((found.len(), found[0].id.as_str()), (1, "22"));
 }
 
+const VIDEO: &str = r#"{"items":[{"snippet":{"title":"t","categoryId":"20","description":"d"}}]}"#;
+
 #[test]
 fn start_creates_and_binds_a_broadcast_then_updates_it() {
     let (base, server) = http_server(vec![
         (OK, STREAMS),
+        (OK, r#"{"items":[]}"#),
         (OK, r#"{"id":"b1"}"#),
         (OK, "{}"),
+        (OK, VIDEO),
         (OK, "{}"),
+        (OK, VIDEO),
         (OK, "{}"),
     ]);
     let api = Api::at(Platform::Youtube, &base, "", "tok");
@@ -69,13 +74,68 @@ fn start_creates_and_binds_a_broadcast_then_updates_it() {
         Err(BroadcastError::Missing(_))
     ));
     let seen = server.join().unwrap();
-    assert!(seen[1].1.contains(r#""enableAutoStart":true"#));
-    assert!(seen[1].1.contains(r#""latencyPreference":"low""#));
-    assert!(seen[1].1.contains(r#""privacyStatus":"private""#));
+    assert!(seen[1].0.contains("broadcastStatus=upcoming"));
+    assert!(seen[2].1.contains(r#""enableAutoStart":true"#));
+    assert!(seen[2].1.contains(r#""latencyPreference":"low""#));
+    assert!(seen[2].1.contains(r#""privacyStatus":"private""#));
     assert_eq!(
-        seen[2].0,
+        seen[3].0,
         "POST /liveBroadcasts/bind?part=id&id=b1&streamId=s2"
     );
-    assert!(seen[3].1.contains(r#""categoryId":"22""#));
-    assert_eq!(seen[4].1, r#"{"id":"b1","snippet":{"title":"Otro"}}"#);
+    assert!(seen[2].1.contains(r#""enableMonitorStream":false"#));
+    assert!(seen[5].1.contains(r#""categoryId":"22""#));
+    assert_eq!(
+        seen[7].1,
+        r#"{"id":"b1","snippet":{"categoryId":"20","description":"d","title":"Otro"}}"#
+    );
+}
+
+#[test]
+fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
+    let (base, server) = http_server(vec![
+        (OK, STREAMS),
+        (
+            OK,
+            r#"{"items":[{"id":"other","contentDetails":{"boundStreamId":"s1"}},
+                {"id":"studio","contentDetails":{"boundStreamId":"s2"}}]}"#,
+        ),
+        (OK, "{}"),
+        (OK, VIDEO),
+        (OK, "{}"),
+    ]);
+    let api = Api::at(Platform::Youtube, &base, "", "tok");
+    let id = api.start("Hola", None, Privacy::Public).unwrap();
+    assert_eq!(id.as_deref(), Some("studio"));
+    let seen = server.join().unwrap();
+    assert_eq!(seen[2].0, "PUT /liveBroadcasts?part=status");
+    assert!(seen[2].1.contains(r#""privacyStatus":"public""#));
+    assert!(seen[4].1.contains(r#""title":"Hola""#));
+}
+
+#[test]
+fn a_refused_go_live_moves_the_broadcast_to_testing() {
+    let ready = r#"{"items":[{"status":{"lifeCycleStatus":"ready"}}]}"#;
+    let live = r#"{"items":[{"status":{"lifeCycleStatus":"live"}}]}"#;
+    let (base, server) = http_server(vec![
+        (OK, ready),
+        (403, "{}"),
+        (OK, "{}"),
+        (OK, ready),
+        (OK, "{}"),
+        (OK, live),
+    ]);
+    let api = Api::at(Platform::Youtube, &base, "", "tok");
+    assert!(api.go_live("b1").is_err());
+    api.go_live("b1").unwrap();
+    api.go_live("b1").unwrap();
+    let seen = server.join().unwrap();
+    let path = "POST /liveBroadcasts/transition?part=status&broadcastStatus=";
+    assert_eq!(seen[1].0, format!("{path}live&id=b1"));
+    assert_eq!(seen[2].0, format!("{path}testing&id=b1"));
+    assert_eq!(seen[4].0, format!("{path}live&id=b1"));
+    assert_eq!(seen.len(), 6);
+    assert!(matches!(
+        Api::at(Platform::Twitch, &base, "", "tok").go_live("b1"),
+        Err(BroadcastError::Unsupported)
+    ));
 }

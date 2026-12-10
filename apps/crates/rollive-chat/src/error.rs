@@ -14,4 +14,6 @@ pub enum ChatError {
     NoLiveChat,
     #[error("authorization was denied or malformed")]
     Denied,
+    #[error("the chat server refused the connection: {0}")]
+    Rejected(String),
 }

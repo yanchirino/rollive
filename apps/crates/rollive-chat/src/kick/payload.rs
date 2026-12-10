@@ -1,11 +1,18 @@
 use serde::Deserialize;
 
-/// A Pusher frame; `data` is itself JSON encoded as a string.
+/// A Pusher frame; event `data` is itself JSON encoded as a string, protocol errors send an
+/// object.
 #[derive(Debug, Deserialize)]
 pub struct Frame {
     pub event: String,
     #[serde(default)]
-    pub data: String,
+    pub data: serde_json::Value,
+}
+
+impl Frame {
+    pub fn text(&self) -> &str {
+        self.data.as_str().unwrap_or_default()
+    }
 }
 
 #[derive(Debug, Deserialize)]

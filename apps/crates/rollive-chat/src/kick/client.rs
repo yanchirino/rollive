@@ -14,9 +14,10 @@ use crate::error::ChatError;
 
 /// Kick's public Pusher app; chat has no official streaming API, only this socket.
 pub const KICK_PUSHER: &str =
-    "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0";
+    "wss://ws-us2.pusher.com/app/34bf7a0ff419a2a775b9?protocol=7&client=js&version=8.4.0";
 pub const KICK_SITE: &str = "https://kick.com/api/v2";
 const PING: &str = "pusher:ping";
+const REJECTED: &str = "pusher:error";
 
 /// Reads a Kick chatroom.
 #[derive(Debug)]
@@ -45,6 +46,9 @@ impl KickChat {
             return Ok(Vec::new());
         };
         let frame: Frame = serde_json::from_str(&text)?;
+        if frame.event == REJECTED {
+            return Err(ChatError::Rejected(frame.data.to_string()));
+        }
         if frame.event == PING {
             let pong = json!({ "event": "pusher:pong", "data": {} });
             self.socket.send(Message::text(pong.to_string()))?;

@@ -66,6 +66,24 @@ fn reads_chatroom_events_and_answers_pings() {
 }
 
 #[test]
+fn a_refused_subscription_is_reported() {
+    let (site, _http) = http_server(vec![(OK, r#"{"chatroom":{"id":42}}"#)]);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let pusher = format!("ws://{}", listener.local_addr().unwrap());
+    let socket = thread::spawn(move || {
+        let mut socket = accept(listener.accept().unwrap().0).unwrap();
+        socket.read().unwrap();
+        let error = r#"{"event":"pusher:error","data":{"code":4001,"message":"App key"}}"#;
+        socket.send(Message::text(error)).unwrap();
+        socket.read().ok();
+    });
+    let mut chat = KickChat::connect(&pusher, &site, "chan").unwrap();
+    assert!(matches!(chat.read(), Err(ChatError::Rejected(m)) if m.contains("4001")));
+    drop(chat);
+    socket.join().unwrap();
+}
+
+#[test]
 fn api_posts_and_moderates_as_the_broadcaster() {
     let (api, server) = http_server(vec![
         (OK, r#"{"data":[{"broadcaster_user_id":99}]}"#),

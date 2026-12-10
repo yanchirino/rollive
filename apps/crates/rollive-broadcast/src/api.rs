@@ -71,6 +71,14 @@ impl Api {
         self.update(None, title, category).map(|()| None)
     }
 
+    /// Puts a YouTube broadcast on air; see `youtube::go_live` for why callers retry.
+    pub fn go_live(&self, broadcast: &str) -> Result<(), BroadcastError> {
+        if self.platform != Platform::Youtube {
+            return Err(BroadcastError::Unsupported);
+        }
+        youtube::go_live(&self.session, broadcast)
+    }
+
     pub fn update(
         &self,
         broadcast: Option<&str>,

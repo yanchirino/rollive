@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::auth_error::AuthError;
 use crate::authorize_url::authorize_url;
-use crate::loopback::Loopback;
+use crate::loopback::{CALLBACK_PORT, Loopback};
 use crate::pkce::Pkce;
 use crate::provider::Provider;
 use crate::token::Token;
@@ -11,7 +11,7 @@ use crate::token::Token;
 /// and, for code flows, exchanged for a token.
 pub fn authorize(provider: &Provider, open: impl FnOnce(&str)) -> Result<Token, AuthError> {
     let client_id = provider.client_id.ok_or(AuthError::NotConfigured)?;
-    let loopback = Loopback::bind()?;
+    let loopback = Loopback::bind(CALLBACK_PORT)?;
     let redirect_uri = loopback.redirect_uri()?;
     let state = Uuid::new_v4().to_string();
     let pkce = Pkce::new();

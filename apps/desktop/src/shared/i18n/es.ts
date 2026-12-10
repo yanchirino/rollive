@@ -777,8 +777,6 @@ export const es = {
   'dest.name': 'Nombre',
   'dest.server': 'Servidor',
   'dest.privacy': 'Visibilidad',
-  'dest.privacyNeedsAccount':
-    'Se aplica al conectar la cuenta; con clave se elige en YouTube Studio',
   'dest.privacy.public': 'Pública',
   'dest.privacy.unlisted': 'Oculta',
   'dest.privacy.private': 'Privada',

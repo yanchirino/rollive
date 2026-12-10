@@ -13,6 +13,9 @@ pub const API: &str = "https://www.googleapis.com/youtube/v3";
 const REGION: &str = "US";
 /// `ultraLow` would cap resolution below 1440p and drop captions.
 const LATENCY: &str = "low";
+const LIVE: &str = "live";
+/// Writable snippet fields a title change must not wipe.
+const KEPT: [&str; 2] = ["description", "tags"];
 
 #[derive(Debug, Deserialize)]
 struct Channel {
@@ -68,6 +71,35 @@ struct Created {
     id: String,
 }
 
+#[derive(Debug, Deserialize)]
+struct Upcoming {
+    id: String,
+    #[serde(rename = "contentDetails")]
+    details: Bound,
+}
+
+#[derive(Debug, Deserialize)]
+struct Bound {
+    #[serde(rename = "boundStreamId", default)]
+    stream: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Lifecycle {
+    status: LifecycleStatus,
+}
+
+#[derive(Debug, Deserialize)]
+struct LifecycleStatus {
+    #[serde(rename = "lifeCycleStatus")]
+    stage: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Video {
+    snippet: serde_json::Value,
+}
+
 /// The reusable stream every broadcast binds to, so the key never changes.
 fn stream(session: &Session) -> Result<LiveStream, BroadcastError> {
     let mut streams: Data<LiveStream> = session.get(
@@ -120,6 +152,16 @@ pub(crate) fn start(
     privacy: Privacy,
 ) -> Result<String, BroadcastError> {
     let stream = stream(session)?;
+    if let Some(id) = pending(session, &stream.id)? {
+        send(
+            session
+                .request(Method::PUT, "/liveBroadcasts")
+                .query(&[("part", "status")])
+                .json(&json!({ "id": id, "status": status(privacy) })),
+        )?;
+        update(session, &id, title, category)?;
+        return Ok(id);
+    }
     let created: Created = send(
         session
             .request(Method::POST, "/liveBroadcasts")
@@ -129,11 +171,12 @@ pub(crate) fn start(
                     "title": title,
                     "scheduledStartTime": now(),
                 },
-                "status": { "privacyStatus": privacy, "selfDeclaredMadeForKids": false },
+                "status": status(privacy),
                 "contentDetails": {
                     "enableAutoStart": true,
                     "enableAutoStop": true,
                     "latencyPreference": LATENCY,
+                    "monitorStream": { "enableMonitorStream": false },
                 },
             })),
     )?
@@ -153,16 +196,78 @@ pub(crate) fn start(
     Ok(created.id)
 }
 
-/// A broadcast is also a video; its title and category live in the video's snippet.
+/// Auto-start only fires when the stream turns active, so a broadcast bound to a stream that is
+/// already sending waits forever. Going live is refused until YouTube sees the stream, and a
+/// broadcast with a monitor stream has to pass through testing first, so a refusal moves it
+/// there for the caller's next attempt.
+pub(crate) fn go_live(session: &Session, broadcast: &str) -> Result<(), BroadcastError> {
+    let current: Data<Lifecycle> =
+        session.get("/liveBroadcasts", &[("part", "status"), ("id", broadcast)])?;
+    if current.first("broadcast")?.status.stage == LIVE {
+        return Ok(());
+    }
+    let live = transition(session, broadcast, LIVE);
+    if live.is_err() {
+        let _ = transition(session, broadcast, "testing");
+    }
+    live
+}
+
+fn transition(session: &Session, broadcast: &str, status: &str) -> Result<(), BroadcastError> {
+    send(
+        session
+            .request(Method::POST, "/liveBroadcasts/transition")
+            .query(&[
+                ("part", "status"),
+                ("broadcastStatus", status),
+                ("id", broadcast),
+            ]),
+    )?;
+    Ok(())
+}
+
+/// Two broadcasts waiting on the same stream keep each other from auto-starting, so one that
+/// YouTube Studio or an earlier session left there is taken over instead of adding another.
+fn pending(session: &Session, stream: &str) -> Result<Option<String>, BroadcastError> {
+    let upcoming: Data<Upcoming> = session.get(
+        "/liveBroadcasts",
+        &[
+            ("part", "id,contentDetails"),
+            ("broadcastStatus", "upcoming"),
+            ("broadcastType", "all"),
+        ],
+    )?;
+    Ok(upcoming
+        .data
+        .into_iter()
+        .find(|b| b.details.stream == stream)
+        .map(|b| b.id))
+}
+
+fn status(privacy: Privacy) -> serde_json::Value {
+    json!({ "privacyStatus": privacy, "selfDeclaredMadeForKids": false })
+}
+
+/// A broadcast is also a video; its title and category live in the video's snippet. Updating
+/// replaces the whole snippet and requires a category, so the current one is the base.
 pub(crate) fn update(
     session: &Session,
     broadcast: &str,
     title: &str,
     category: Option<&str>,
 ) -> Result<(), BroadcastError> {
-    let mut snippet = json!({ "title": title });
-    if let Some(category) = category {
-        snippet["categoryId"] = category.into();
+    let current = session
+        .get::<Data<Video>>("/videos", &[("part", "snippet"), ("id", broadcast)])?
+        .first("video")?
+        .snippet;
+    let mut snippet = json!({
+        "title": title,
+        "categoryId": category.map_or(current["categoryId"].clone(), Into::into),
+    });
+    for kept in KEPT {
+        if !current[kept].is_null() {
+            snippet[kept] = current[kept].clone();
+        }
     }
     send(
         session

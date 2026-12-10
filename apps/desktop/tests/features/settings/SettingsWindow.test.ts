@@ -96,6 +96,20 @@ test('custom destinations are added, edited and removed; platforms disconnect', 
   expect(cleared).toContainEqual({ id: 'k1', key: '' });
 });
 
+test('a platform added with a key can still sign in', async () => {
+  const keyed = { ...youtube, name: 'YouTube' };
+  backend([keyed]);
+  const { calls } = fakeBackend({
+    ['connect_account']: () => ({ ...DEFAULT_PREFS, destinations: [youtube] }),
+  });
+  render(SettingsWindow, { setup: setup('A'), onclose: vi.fn() });
+  await userEvent.click(screen.getByRole('button', { name: /Cuentas y destinos/ }));
+  const row = screen.getByText('YouTube', { selector: '.sub' }).closest('.card') as HTMLElement;
+  await userEvent.click(within(row).getByRole('button', { name: 'Conectar' }));
+  expect(argsOf(calls, 'connect_account')).toEqual([{ platform: 'youtube' }]);
+  expect(await within(row).findByText('John Doe')).toBeInTheDocument();
+});
+
 test('cancel closes without saving', async () => {
   const { calls } = backend();
   const onclose = vi.fn();

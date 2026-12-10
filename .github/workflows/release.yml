@@ -27,6 +27,11 @@ jobs:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       UPDATER: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+      ROLLIVE_TWITCH_CLIENT_ID: ${{ secrets.ROLLIVE_TWITCH_CLIENT_ID }}
+      ROLLIVE_YOUTUBE_CLIENT_ID: ${{ secrets.ROLLIVE_YOUTUBE_CLIENT_ID }}
+      ROLLIVE_YOUTUBE_CLIENT_SECRET: ${{ secrets.ROLLIVE_YOUTUBE_CLIENT_SECRET }}
+      ROLLIVE_KICK_CLIENT_ID: ${{ secrets.ROLLIVE_KICK_CLIENT_ID }}
+      ROLLIVE_KICK_CLIENT_SECRET: ${{ secrets.ROLLIVE_KICK_CLIENT_SECRET }}
     steps:
       # The repository uses SHA-256 objects, which actions/checkout cannot fetch.
       - name: Checkout

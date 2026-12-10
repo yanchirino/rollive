@@ -131,8 +131,14 @@ test('YouTube broadcasts start private and the visibility is saved', async () =>
   expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).privacy).toBe('unlisted');
 });
 
-test('with a stream key only, the YouTube visibility shows but waits for an account', () => {
-  const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
-  mount([youtube], ['yt']);
-  expect(screen.getByLabelText('Visibilidad')).toBeDisabled();
+test('with stream keys only, rows show the channel and nothing that needs an account', () => {
+  chat.accounts = [];
+  const youtube = destination({ id: 'yt', platform: 'youtube', name: 'YouTube' });
+  const keyed = { ...twitch, name: 'Twitch', channel: 'testaccountych' };
+  mount([keyed, youtube], ['tw', 'yt'], true);
+  expect(screen.getByText('Twitch · testaccountych')).toBeInTheDocument();
+  expect(screen.getByText('YouTube', { selector: '.name' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Título de la emisión')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Visibilidad')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Aplicar título y categoría' })).toBeNull();
 });

@@ -12,13 +12,15 @@ const source = (type: string) => readFileSync(resolve(BINDINGS, `${type}.ts`), '
 
 function reachableFromResults(): Map<string, string> {
   const map = source('OperationMap');
-  const pending = [...map.matchAll(RESULT)].flatMap(([, result]) => result.match(TYPE_NAME) ?? []);
+  const pending = [...map.matchAll(RESULT)].flatMap(
+    ([, result = '']) => result.match(TYPE_NAME) ?? [],
+  );
   const seen = new Map<string, string>();
   for (let type = pending.pop(); type !== undefined; type = pending.pop()) {
     if (seen.has(type) || type === 'Array' || type === 'Record') continue;
     const text = source(type);
     seen.set(type, text);
-    pending.push(...[...text.matchAll(IMPORT)].map(([, name]) => name));
+    pending.push(...[...text.matchAll(IMPORT)].flatMap(([, name]) => name ?? []));
   }
   return seen;
 }

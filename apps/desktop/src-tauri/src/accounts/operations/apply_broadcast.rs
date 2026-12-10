@@ -6,7 +6,12 @@ use crate::catalog::{NoArgs, Operation, OperationError};
 use crate::setups::support::SetupState;
 use crate::shared::lock;
 use rollive_setup::Platform;
+use std::thread;
+use std::time::Duration;
 use tauri::{AppHandle, Manager};
+
+const GO_LIVE_ATTEMPTS: u32 = 20;
+const GO_LIVE_RETRY: Duration = Duration::from_secs(3);
 
 #[derive(Debug)]
 pub struct ApplyBroadcast;
@@ -50,7 +55,10 @@ fn perform(app: AppHandle) -> Vec<Platform> {
             _ => api.start(&info.title, category, info.privacy),
         });
         match result {
-            Ok(Some(id)) => *youtube = Some(id),
+            Ok(Some(id)) => {
+                go_live(id.clone());
+                *youtube = Some(id);
+            }
             Ok(None) => {}
             Err(error) => {
                 tracing::warn!(?platform, %error, "broadcast info not applied");
@@ -59,4 +67,18 @@ fn perform(app: AppHandle) -> Vec<Platform> {
         }
     }
     failed
+}
+
+/// YouTube only takes a broadcast live once it sees the stream, which can take a few seconds
+/// after binding; the attempts run apart so applying the title does not wait for them.
+fn go_live(broadcast: String) {
+    thread::spawn(move || {
+        for _ in 0..GO_LIVE_ATTEMPTS {
+            if with_api(Platform::Youtube, |api| api.go_live(&broadcast)).is_ok() {
+                return;
+            }
+            thread::sleep(GO_LIVE_RETRY);
+        }
+        tracing::warn!(%broadcast, "the YouTube broadcast did not go live");
+    });
 }

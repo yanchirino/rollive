@@ -21,25 +21,30 @@ impl Provider {
                 scopes: "chat:read chat:edit moderator:manage:banned_users \
                          moderator:manage:chat_messages channel:read:stream_key \
                          channel:manage:broadcast",
-                client_id: option_env!("ROLLIVE_TWITCH_CLIENT_ID"),
+                client_id: configured(option_env!("ROLLIVE_TWITCH_CLIENT_ID")),
                 client_secret: None,
             }),
             Platform::Youtube => Some(Self {
                 authorize: "https://accounts.google.com/o/oauth2/v2/auth",
                 token: Some("https://oauth2.googleapis.com/token"),
                 scopes: "https://www.googleapis.com/auth/youtube.force-ssl",
-                client_id: option_env!("ROLLIVE_YOUTUBE_CLIENT_ID"),
+                client_id: configured(option_env!("ROLLIVE_YOUTUBE_CLIENT_ID")),
                 client_secret: option_env!("ROLLIVE_YOUTUBE_CLIENT_SECRET"),
             }),
             Platform::Kick => Some(Self {
                 authorize: "https://id.kick.com/oauth/authorize",
                 token: Some("https://id.kick.com/oauth/token"),
-                scopes: "user:read chat:write moderation:ban channel:read channel:write \
-                         streamkey:read",
-                client_id: option_env!("ROLLIVE_KICK_CLIENT_ID"),
+                scopes: "user:read chat:write moderation:ban moderation:chat_message:manage \
+                         channel:read channel:write streamkey:read",
+                client_id: configured(option_env!("ROLLIVE_KICK_CLIENT_ID")),
                 client_secret: option_env!("ROLLIVE_KICK_CLIENT_SECRET"),
             }),
             Platform::Custom => None,
         }
     }
+}
+
+/// Release builds always define the variables, empty when the secret is missing.
+fn configured(value: Option<&'static str>) -> Option<&'static str> {
+    value.filter(|value| !value.is_empty())
 }

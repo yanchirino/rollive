@@ -61,6 +61,10 @@ impl Muxer {
             let mut stream = output.add_stream(encoder::find(spec.parameters.id()))?;
             stream.set_parameters(spec.parameters.clone());
             stream.set_time_base(spec.time_base);
+            if spec.track == Track::Video {
+                // Ingest servers read the frame rate from the header, not from timestamps.
+                stream.set_avg_frame_rate(spec.time_base.invert());
+            }
             if let Some(title) = &spec.title {
                 let mut metadata = Dictionary::new();
                 metadata.set(TITLE_KEY, title);

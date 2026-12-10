@@ -10,7 +10,7 @@
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { Destination } from '$src/shared/bindings/Destination';
   import type { Platform } from '$src/shared/bindings/Platform';
-  import { loadAccounts } from '../../chat/chatStore.svelte';
+  import { chat, loadAccounts } from '../../chat/chatStore.svelte';
   import { accounts, connectAccount, disconnectAccount } from '../../streaming/accountStore.svelte';
   import { studio } from '../../studio/studioStore.svelte';
   import PlatformLogo from '../../streaming/PlatformLogo.svelte';
@@ -34,6 +34,9 @@
 
   const ofPlatform = (platform: Platform) =>
     draft.destinations.find((d) => d.platform === platform);
+  // A destination added with a key can still be signed in to, keeping its place in setups.
+  const keyOnly = (platform: Platform) =>
+    accounts.oauth.includes(platform) && !chat.accounts.includes(platform);
   const custom = $derived(draft.destinations.filter((d) => d.platform === 'custom'));
 
   function blank(platform: Platform): Destination {
@@ -117,6 +120,11 @@
         {/if}
       </span>
       {#if destination}
+        {#if keyOnly(platform)}
+          <Button variant="primary" onclick={() => connect(platform)}>
+            <Icon icon={Link2} />{t('dest.connectRow')}
+          </Button>
+        {/if}
         <Button onclick={() => disconnect(platform)}>
           <Icon icon={LogOut} />{t('dest.disconnect')}
         </Button>

@@ -360,3 +360,24 @@ fn streams_declare_their_colour() {
         );
     }
 }
+
+#[test]
+fn flv_headers_declare_the_frame_rate() {
+    let fed = encode(5, 1);
+    let dir = tempfile::tempdir().unwrap();
+    let mut recorder = Recorder::start(
+        plan(dir.path(), RecordingContainer::Flv, SplitPolicy::NONE),
+        specs(),
+        names("salida"),
+    )
+    .unwrap();
+    for packet in &fed {
+        recorder.write(packet.clone()).unwrap();
+    }
+    let bytes = fs::read(&recorder.finish().unwrap()[0]).unwrap();
+    let key = b"framerate\x00";
+    let at = bytes.windows(key.len()).position(|w| w == key).unwrap() + key.len();
+    let rate = f64::from_be_bytes(bytes[at..at + 8].try_into().unwrap());
+    let base = specs()[0].time_base;
+    assert!((rate - f64::from(base.denominator()) / f64::from(base.numerator())).abs() < 1e-6);
+}

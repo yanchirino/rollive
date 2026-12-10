@@ -42,6 +42,10 @@
   // Opus is only encoded when the stream started with a WHIP destination.
   const hasOpus = $derived(all.some((d) => isOn(d) && isWhip(d)));
   const blocked = (d: Destination) => streaming.active && isWhip(d) && !isOn(d) && !hasOpus;
+  const signedIn = (platform: Platform) => chat.accounts.includes(platform);
+  // Title and category only reach platforms Rollive is signed in to.
+  const editable = $derived(all.some((d) => isOn(d) && signedIn(d.platform)));
+  const accountOf = (d: Destination) => (signedIn(d.platform) ? d.name : d.channel);
 
   function setOn(d: Destination, on: boolean) {
     const others = setup.destinations.filter((id) => id !== d.id);
@@ -88,31 +92,24 @@
   />
 {/snippet}
 
-{#snippet privacy(signedIn: boolean)}
-  <Select
-    value={setup.broadcast.privacy}
-    label={t('dest.privacy')}
-    options={privacyOptions}
-    disabled={!signedIn || streaming.active}
-    onchange={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
-  />
-{/snippet}
-
 <div class="panel">
-  <Field
-    bind:value={title}
-    label={t('dest.title')}
-    placeholder={t('dest.title')}
-    onchange={() => setBroadcast({ ...setup.broadcast, title })}
-  />
+  {#if editable}
+    <Field
+      bind:value={title}
+      label={t('dest.title')}
+      placeholder={t('dest.title')}
+      onchange={() => setBroadcast({ ...setup.broadcast, title })}
+    />
+  {/if}
   <ul class="list">
     {#each platforms as platform (platform)}
       {@const destination = all.find((d) => d.platform === platform)}
+      {@const account = destination && accountOf(destination)}
       <li class="row" class:muted={!destination}>
         <div class="head">
           <PlatformLogo {platform} />
           <span class="name">
-            {platformNames[platform]}{#if destination}&nbsp;· {destination.name}{/if}
+            {platformNames[platform]}{#if account}&nbsp;· {account}{/if}
           </span>
           {#if destination}
             {@render status(destination)}
@@ -125,18 +122,22 @@
         {#if accounts.failed === platform}
           <span class="failed">{t('dest.connectFailed')}</span>
         {/if}
-        {#if destination && chat.accounts.includes(platform)}
+        {#if destination && signedIn(platform)}
           <div class="category">
             <CategoryPicker
               {platform}
               value={setup.broadcast.categories.find((c) => c.platform === platform)}
               onchange={(category) => setCategory(platform, category)}
             />
-            {#if platform === 'youtube'}{@render privacy(true)}{/if}
-          </div>
-        {:else if destination && platform === 'youtube'}
-          <div class="category">
-            <Tooltip text={t('dest.privacyNeedsAccount')}>{@render privacy(false)}</Tooltip>
+            {#if platform === 'youtube'}
+              <Select
+                value={setup.broadcast.privacy}
+                label={t('dest.privacy')}
+                options={privacyOptions}
+                disabled={streaming.active}
+                onchange={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
+              />
+            {/if}
           </div>
         {/if}
       </li>
@@ -152,7 +153,9 @@
     {/each}
   </ul>
   {#if streaming.active}
-    <Button variant="primary" onclick={applyBroadcast}>{t('dest.applyLive')}</Button>
+    {#if editable}<Button variant="primary" onclick={applyBroadcast}>
+        {t('dest.applyLive')}
+      </Button>{/if}
   {:else}
     <div>
       <Button variant="ghost" onclick={() => openSettings(SettingsSection.Accounts)}>

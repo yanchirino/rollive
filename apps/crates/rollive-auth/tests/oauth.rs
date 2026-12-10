@@ -1,11 +1,15 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::Mutex;
 use std::thread;
 
 use rollive_auth::{
-    AuthError, Callback, Loopback, Pkce, Provider, authorize, authorize_url, refresh,
+    AuthError, CALLBACK_PORT, Callback, Loopback, Pkce, Provider, authorize, authorize_url, refresh,
 };
 use rollive_setup::Platform;
+
+/// Flows bind the fixed callback port, so they cannot overlap.
+static CALLBACK: Mutex<()> = Mutex::new(());
 
 fn get(uri: &str) -> String {
     let rest = uri.trim_start_matches("http://");
@@ -80,7 +84,7 @@ fn callbacks_need_a_code_or_token() {
 
 #[test]
 fn loopback_relays_fragments_and_checks_state() {
-    let loopback = Loopback::bind().unwrap();
+    let loopback = Loopback::bind(0).unwrap();
     let redirect = loopback.redirect_uri().unwrap();
     let browser = thread::spawn(move || {
         let first = get(&redirect);
@@ -92,7 +96,7 @@ fn loopback_relays_fragments_and_checks_state() {
     assert!(first.contains("location.hash"));
     assert!(second.contains("Rollive"));
     assert_eq!(callback.access_token.as_deref(), Some("tok"));
-    let loopback = Loopback::bind().unwrap();
+    let loopback = Loopback::bind(0).unwrap();
     let redirect = loopback.redirect_uri().unwrap();
     let browser = thread::spawn(move || get(&format!("{redirect}?code=c&state=evil")));
     assert!(matches!(loopback.wait("good"), Err(AuthError::Denied)));
@@ -101,6 +105,7 @@ fn loopback_relays_fragments_and_checks_state() {
 
 #[test]
 fn implicit_flow_returns_the_token() {
+    let _port = CALLBACK.lock().unwrap();
     let token = authorize(&provider(None, Some("id")), |url| {
         let redirect = query(url, "redirect_uri");
         let state = query(url, "state");
@@ -116,6 +121,7 @@ fn implicit_flow_returns_the_token() {
 
 #[test]
 fn code_flow_exchanges_the_code() {
+    let _port = CALLBACK.lock().unwrap();
     let server = TcpListener::bind("127.0.0.1:0").unwrap();
     let endpoint: &'static str =
         Box::leak(format!("http://{}/token", server.local_addr().unwrap()).into_boxed_str());
@@ -173,5 +179,19 @@ fn refresh_keeps_the_old_refresh_token_unless_rotated() {
     assert!(matches!(
         refresh(&provider(None, Some("id")), "old"),
         Err(AuthError::Denied)
+    ));
+}
+
+#[test]
+fn flows_answer_on_the_registered_port() {
+    let _port = CALLBACK.lock().unwrap();
+    let loopback = Loopback::bind(CALLBACK_PORT).unwrap();
+    assert_eq!(
+        loopback.redirect_uri().unwrap(),
+        format!("http://localhost:{CALLBACK_PORT}/callback")
+    );
+    assert!(matches!(
+        Loopback::bind(CALLBACK_PORT),
+        Err(AuthError::Io(_))
     ));
 }

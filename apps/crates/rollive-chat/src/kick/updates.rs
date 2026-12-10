@@ -15,7 +15,7 @@ pub fn to_update(frame: &Frame) -> Option<ChatUpdate> {
     let platform = Platform::Kick;
     match frame.event.as_str() {
         MESSAGE => {
-            let data: ChatMessageData = serde_json::from_str(&frame.data).ok()?;
+            let data: ChatMessageData = serde_json::from_str(frame.text()).ok()?;
             Some(ChatUpdate::Message(ChatMessage {
                 id: data.id,
                 platform,
@@ -26,21 +26,21 @@ pub fn to_update(frame: &Frame) -> Option<ChatUpdate> {
             }))
         }
         DELETED => {
-            let data: DeletedData = serde_json::from_str(&frame.data).ok()?;
+            let data: DeletedData = serde_json::from_str(frame.text()).ok()?;
             Some(ChatUpdate::Deleted {
                 platform,
                 id: data.message.id,
             })
         }
         BANNED => {
-            let data: BannedData = serde_json::from_str(&frame.data).ok()?;
+            let data: BannedData = serde_json::from_str(frame.text()).ok()?;
             Some(ChatUpdate::Cleared {
                 platform,
                 author: data.user.username,
             })
         }
         SUBSCRIPTION => {
-            let data: SubscriptionData = serde_json::from_str(&frame.data).ok()?;
+            let data: SubscriptionData = serde_json::from_str(frame.text()).ok()?;
             Some(ChatUpdate::Message(ChatMessage {
                 id: format!("sub-{}-{}", data.username, data.months),
                 platform,

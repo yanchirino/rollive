@@ -778,8 +778,6 @@ export const en: Dictionary = {
   'dest.name': 'Name',
   'dest.server': 'Server',
   'dest.privacy': 'Visibility',
-  'dest.privacyNeedsAccount':
-    'Applies with a connected account; with a key, pick it in YouTube Studio',
   'dest.privacy.public': 'Public',
   'dest.privacy.unlisted': 'Unlisted',
   'dest.privacy.private': 'Private',

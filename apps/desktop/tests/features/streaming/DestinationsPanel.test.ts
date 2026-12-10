@@ -3,15 +3,17 @@ import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { chat } from '$src/features/chat/chatStore.svelte';
 import { prefs } from '$src/features/settings/prefs/prefsStore.svelte';
+import { setups } from '$src/features/setups/setupStore.svelte';
 import { SettingsSection } from '$src/features/settings/SettingsSection';
 import DestinationsPanel from '$src/features/streaming/DestinationsPanel.svelte';
 import { accounts } from '$src/features/streaming/accountStore.svelte';
-import { broadcast } from '$src/features/streaming/broadcastStore.svelte';
+import { broadcast, refreshLive } from '$src/features/streaming/broadcastStore.svelte';
 import { streaming, watchStreaming } from '$src/features/streaming/streamingStore.svelte';
 import { View } from '$src/features/studio/View';
 import { closeView, studio } from '$src/features/studio/studioStore.svelte';
 import type { BroadcastInfo } from '$src/shared/bindings/BroadcastInfo';
 import type { Destination } from '$src/shared/bindings/Destination';
+import type { LiveStage } from '$src/shared/bindings/LiveStage';
 import type { Setup } from '$src/shared/bindings/Setup';
 import { argsOf, DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
 import { destination, setup } from '$tests/support/fixtures';
@@ -37,6 +39,7 @@ function mount(all: Destination[], on: string[], live = false) {
     ['search_categories']: () => [justChatting],
   });
   prefs.value = { ...DEFAULT_PREFS, destinations: all };
+  setups.active = current;
   render(DestinationsPanel, { setup: current, all });
   const sent = (command: Operation) => argsOf(backend.calls, command);
   return sent;
@@ -47,6 +50,7 @@ beforeEach(() => {
   Object.assign(streaming, IDLE_STREAMING);
   chat.accounts = ['twitch'];
   broadcast.failed = [];
+  broadcast.live = [];
   accounts.oauth = ['twitch', 'youtube', 'kick'];
   accounts.failed = null;
 });
@@ -80,7 +84,9 @@ test('toggles pick destinations and the title and category are saved', async () 
   const title = screen.getByLabelText('Título de la emisión');
   await userEvent.type(title, 'Ep. 42');
   title.blur();
-  expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).title).toBe('Ep. 42');
+  await vi.waitFor(() =>
+    expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).title).toBe('Ep. 42'),
+  );
   expect(screen.getByText('6 / 100')).toBeInTheDocument();
   expect(title).toHaveAttribute('maxlength', '100');
   await userEvent.click(screen.getByRole('button', { name: 'Opciones de Twitch' }));
@@ -89,11 +95,16 @@ test('toggles pick destinations and the title and category are saved', async () 
   await userEvent.type(screen.getByLabelText('Buscar categoría'), 'just');
   expect(screen.getByText('Buscando…')).toBeInTheDocument();
   await userEvent.click(await screen.findByRole('option', { name: 'Just Chatting' }));
-  const saved = sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo;
-  expect(saved.categories).toEqual([justChatting]);
+  await vi.waitFor(() =>
+    expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).categories).toEqual([
+      justChatting,
+    ]),
+  );
   await userEvent.click(screen.getByRole('button', { name: 'Categoría en Twitch' }));
   await userEvent.click(screen.getByRole('option', { name: 'Sin categoría' }));
-  expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).categories).toEqual([]);
+  await vi.waitFor(() =>
+    expect((sent('set_broadcast').at(-1)?.broadcast as BroadcastInfo).categories).toEqual([]),
+  );
   await userEvent.click(screen.getByRole('button', { name: 'Destino personalizado' }));
   expect(studio.view).toBe(View.Settings);
   expect(studio.settingsSection).toBe(SettingsSection.Accounts);
@@ -207,28 +218,47 @@ test('YouTube options are saved and locked once live', async () => {
   );
 });
 
-test('a previewed YouTube broadcast goes live and reports its health', async () => {
-  chat.accounts = ['youtube'];
-  broadcast.public = false;
+test('platform stages come from their APIs and a preview goes live', async () => {
+  chat.accounts = ['youtube', 'twitch'];
   const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
-  const current: Setup = { ...setup('A'), destinations: ['yt'] };
-  current.broadcast.youtube.preview = true;
+  let stage: LiveStage = 'preview';
   const backend = fakeBackend({
     ['streaming_status']: () => ({ ...IDLE_STREAMING, active: true }),
-    ['go_live_broadcast']: () => null,
-    ['youtube_health']: () => ({
-      viewers: 128n,
-      health: 'ok',
-      issues: [{ severity: 'warning', reason: 'Bitrate bajo', description: 'Sube el bitrate' }],
-    }),
+    ['go_live_broadcast']: () => {
+      stage = 'live';
+      return null;
+    },
+    ['live_status']: () => [
+      {
+        platform: 'youtube',
+        status: {
+          stage,
+          viewers: 128n,
+          health: 'ok',
+          issues: [{ severity: 'warning', reason: 'Bitrate bajo', description: 'Sube el bitrate' }],
+        },
+      },
+      {
+        platform: 'twitch',
+        status: { stage: 'offline', viewers: null, health: null, issues: [] },
+      },
+    ],
   });
   await watchStreaming();
-  render(DestinationsPanel, { setup: current, all: [youtube] });
+  await refreshLive();
+  render(DestinationsPanel, {
+    setup: { ...setup('A'), destinations: ['yt', 'tw'] },
+    all: [youtube, twitch],
+  });
   expect(screen.getByText('Vista previa')).toBeInTheDocument();
-  expect(await screen.findByText(/Aviso · 128 espectadores/)).toBeInTheDocument();
+  expect(screen.getByText('Sin emitir')).toBeInTheDocument();
+  expect(screen.getByText('Aviso')).toBeInTheDocument();
   expect(screen.getByText('Sube el bitrate')).toBeInTheDocument();
+  expect(screen.queryByText(/espectadores/)).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Pasar a directo' }));
   expect(argsOf(backend.calls, 'go_live_broadcast')).toHaveLength(1);
+  expect(await screen.findByText('En directo')).toBeInTheDocument();
+  expect(screen.getByText('128 espectadores')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Pasar a directo' })).toBeNull();
 });
 
@@ -237,10 +267,25 @@ test('YouTube without a signal says so', async () => {
   const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
   fakeBackend({
     ['streaming_status']: () => ({ ...IDLE_STREAMING, active: true }),
-    ['youtube_health']: () => ({ viewers: null, health: 'noData', issues: [] }),
+    ['live_status']: () => [
+      {
+        platform: 'youtube',
+        status: { stage: 'waiting', viewers: null, health: 'noData', issues: [] },
+      },
+    ],
   });
   await watchStreaming();
+  await refreshLive();
   render(DestinationsPanel, { setup: { ...setup('A'), destinations: ['yt'] }, all: [youtube] });
-  expect(await screen.findByText('YouTube no recibe datos')).toBeInTheDocument();
-  expect(screen.queryByText(/espectadores/)).toBeNull();
+  expect(screen.getByText('Esperando señal')).toBeInTheDocument();
+  expect(screen.getByText('YouTube no recibe datos')).toBeInTheDocument();
+});
+
+test('quick consecutive toggles each build on the previous saved state', async () => {
+  const sent = mount([twitch, kick], ['tw', 'kk']);
+  const switches = screen.getAllByRole('switch', { name: 'Emitir a janedoe' });
+  await Promise.all(switches.map((toggle) => userEvent.click(toggle)));
+  await vi.waitFor(() =>
+    expect(sent('set_streamed_destinations').at(-1)).toEqual({ destinations: [] }),
+  );
 });

@@ -5,6 +5,7 @@ use serde_json::{Map, Value};
 use crate::account::Account;
 use crate::data::Data;
 use crate::error::BroadcastError;
+use crate::live_status::LiveStatus;
 use crate::session::{Session, send};
 
 pub const API: &str = "https://api.twitch.tv/helix";
@@ -19,6 +20,11 @@ struct User {
 #[derive(Debug, Deserialize)]
 struct Key {
     stream_key: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct OnAir {
+    viewer_count: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -50,6 +56,14 @@ pub(crate) fn account(session: &Session) -> Result<Account, BroadcastError> {
         channel: user.login,
         key: key.stream_key,
     })
+}
+
+/// Twitch lists a stream only while it is on air.
+pub(crate) fn live(session: &Session) -> Result<LiveStatus, BroadcastError> {
+    let id = user_id(session, None)?;
+    let streams: Data<OnAir> = session.get("/streams", &[("user_id", &id)])?;
+    let viewers = streams.data.first().map(|s| s.viewer_count);
+    Ok(LiveStatus::on_air(viewers.is_some(), viewers))
 }
 
 pub(crate) fn categories(

@@ -4,10 +4,11 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::account::Account;
-use crate::broadcast_health::BroadcastHealth;
 use crate::data::Data;
 use crate::error::BroadcastError;
 use crate::health_issue::HealthIssue;
+use crate::live_stage::LiveStage;
+use crate::live_status::LiveStatus;
 use crate::session::{Session, send};
 use crate::stream_health::StreamHealth;
 
@@ -102,6 +103,7 @@ struct LifecycleStatus {
 
 #[derive(Debug, Deserialize)]
 struct Watched {
+    status: LifecycleStatus,
     #[serde(default)]
     statistics: Statistics,
     #[serde(rename = "contentDetails")]
@@ -199,7 +201,7 @@ pub(crate) fn start(
                 .json(&json!({
                     "id": id,
                     "status": status(privacy),
-                    "contentDetails": content_details(options),
+                    "contentDetails": content_details(options, privacy),
                 })),
         )?;
         update(session, &id, title, category)?;
@@ -212,7 +214,7 @@ pub(crate) fn start(
             .json(&json!({
                 "snippet": snippet(title, category, json!({ "scheduledStartTime": now() })),
                 "status": status(privacy),
-                "contentDetails": content_details(options),
+                "contentDetails": content_details(options, privacy),
             })),
     )?
     .json()?;
@@ -245,14 +247,14 @@ pub(crate) fn go_live(session: &Session, broadcast: &str) -> Result<(), Broadcas
     live
 }
 
-pub(crate) fn health(
-    session: &Session,
-    broadcast: &str,
-) -> Result<BroadcastHealth, BroadcastError> {
+pub(crate) fn live(session: &Session, broadcast: &str) -> Result<LiveStatus, BroadcastError> {
     let watched = session
         .get::<Data<Watched>>(
             "/liveBroadcasts",
-            &[("part", "statistics,contentDetails"), ("id", broadcast)],
+            &[
+                ("part", "status,statistics,contentDetails"),
+                ("id", broadcast),
+            ],
         )?
         .first("broadcast")?;
     let monitored = session
@@ -261,9 +263,10 @@ pub(crate) fn health(
             &[("part", "status"), ("id", &watched.details.stream)],
         )?
         .first("live stream")?;
-    Ok(BroadcastHealth {
+    Ok(LiveStatus {
+        stage: LiveStage::of_youtube(&watched.status.stage),
         viewers: watched.statistics.viewers.and_then(|v| v.parse().ok()),
-        health: monitored.status.health.status,
+        health: Some(monitored.status.health.status),
         issues: monitored.status.health.issues,
     })
 }
@@ -311,7 +314,8 @@ fn pending(session: &Session, stream: &str) -> Result<Option<String>, BroadcastE
 
 /// Region limits are only sent when set: they need geo-restriction eligibility, and YouTube
 /// refuses the whole request without it.
-fn content_details(options: &YoutubeOptions) -> serde_json::Value {
+/// YouTube refuses any embed setting on a private broadcast, so private ones leave it out.
+fn content_details(options: &YoutubeOptions, privacy: Privacy) -> serde_json::Value {
     let mut details = json!({
         "enableAutoStart": !options.preview,
         "enableAutoStop": true,
@@ -322,6 +326,11 @@ fn content_details(options: &YoutubeOptions) -> serde_json::Value {
         "projection": options.projection,
         "monitorStream": { "enableMonitorStream": options.preview },
     });
+    if privacy == Privacy::Private {
+        details
+            .as_object_mut()
+            .map(|fields| fields.remove("enableEmbed"));
+    }
     if options.preview {
         details["monitorStream"]["broadcastStreamDelayMs"] =
             (options.delay_seconds * MS_PER_SECOND).into();

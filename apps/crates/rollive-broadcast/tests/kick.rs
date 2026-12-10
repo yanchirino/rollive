@@ -1,6 +1,6 @@
 mod support;
 
-use rollive_broadcast::Api;
+use rollive_broadcast::{Api, LiveStage};
 use rollive_setup::Platform;
 use support::{OK, http_server};
 
@@ -33,4 +33,16 @@ fn account_categories_and_update() {
             r#"{"category_id":15,"stream_title":"Hola"}"#.into()
         )
     );
+}
+
+#[test]
+fn live_reads_the_channel_stream() {
+    let (base, server) = http_server(vec![(
+        OK,
+        r#"{"data":[{"slug":"jane","stream":{"key":"k","is_live":true,"viewer_count":9}}]}"#,
+    )]);
+    let api = Api::at(Platform::Kick, &base, "", "tok");
+    let status = api.live(None).unwrap();
+    assert_eq!((status.stage, status.viewers), (LiveStage::Live, Some(9)));
+    assert_eq!(server.join().unwrap()[0].0, "GET /channels");
 }

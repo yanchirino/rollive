@@ -5,6 +5,7 @@ use serde_json::{Map, Value};
 use crate::account::Account;
 use crate::data::Data;
 use crate::error::BroadcastError;
+use crate::live_status::LiveStatus;
 use crate::session::{Session, send};
 
 pub const API: &str = "https://api.kick.com/public/v1";
@@ -23,6 +24,9 @@ struct Channel {
 #[derive(Debug, Deserialize)]
 struct Stream {
     key: String,
+    #[serde(default)]
+    is_live: bool,
+    viewer_count: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -41,6 +45,14 @@ pub(crate) fn account(session: &Session) -> Result<Account, BroadcastError> {
         channel: channel.slug,
         key: channel.stream.key,
     })
+}
+
+pub(crate) fn live(session: &Session) -> Result<LiveStatus, BroadcastError> {
+    let stream = session
+        .get::<Data<Channel>>("/channels", &[])?
+        .first("channel")?
+        .stream;
+    Ok(LiveStatus::on_air(stream.is_live, stream.viewer_count))
 }
 
 pub(crate) fn categories(

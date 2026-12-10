@@ -29,7 +29,7 @@ function apply(status: StreamingStatus): void {
 
 export async function startStreaming(): Promise<void> {
   apply(await operate('start_streaming', {}));
-  void beginBroadcast();
+  void beginBroadcast().catch(() => undefined);
 }
 
 export async function stopStreaming(): Promise<void> {

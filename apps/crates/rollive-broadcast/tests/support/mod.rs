@@ -5,7 +5,8 @@ use std::thread::{self, JoinHandle};
 /// A request the fake server saw: `METHOD /path?query` plus its body.
 pub type Seen = (String, String);
 
-/// Serves one canned `(status, body)` per request, in order, and returns what it received.
+/// Serves one canned `(status, body)` per request, in order, and returns what it received;
+/// [`DROP`] closes the connection without answering.
 pub fn http_server(replies: Vec<(u16, &'static str)>) -> (String, JoinHandle<Vec<Seen>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -31,6 +32,9 @@ pub fn http_server(replies: Vec<(u16, &'static str)>) -> (String, JoinHandle<Vec
             reader.read_exact(&mut payload).unwrap();
             let target = line.split(' ').take(2).collect::<Vec<_>>().join(" ");
             seen.push((target, String::from_utf8(payload).unwrap()));
+            if status == DROP {
+                continue;
+            }
             write!(
                 reader.get_mut(),
                 "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\
@@ -45,3 +49,6 @@ pub fn http_server(replies: Vec<(u16, &'static str)>) -> (String, JoinHandle<Vec
 }
 
 pub const OK: u16 = 200;
+
+/// Closes the connection without a response, like a server dropping a pooled connection.
+pub const DROP: u16 = 0;

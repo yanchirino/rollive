@@ -1,8 +1,8 @@
 use rollive_setup::{Platform, PlatformCategory, Privacy, YoutubeOptions};
 
 use crate::account::Account;
-use crate::broadcast_health::BroadcastHealth;
 use crate::error::BroadcastError;
+use crate::live_status::LiveStatus;
 use crate::session::Session;
 use crate::{kick, twitch, youtube};
 
@@ -81,11 +81,17 @@ impl Api {
         youtube::go_live(&self.session, broadcast)
     }
 
-    pub fn health(&self, broadcast: &str) -> Result<BroadcastHealth, BroadcastError> {
-        if self.platform != Platform::Youtube {
-            return Err(BroadcastError::Unsupported);
+    /// What the platform reports about the account's stream; YouTube needs the broadcast id.
+    pub fn live(&self, broadcast: Option<&str>) -> Result<LiveStatus, BroadcastError> {
+        match self.platform {
+            Platform::Twitch => twitch::live(&self.session),
+            Platform::Kick => kick::live(&self.session),
+            Platform::Youtube => match broadcast {
+                Some(id) => youtube::live(&self.session, id),
+                None => Ok(LiveStatus::on_air(false, None)),
+            },
+            Platform::Custom => Err(BroadcastError::Unsupported),
         }
-        youtube::health(&self.session, broadcast)
     }
 
     /// Moves a YouTube broadcast to testing; see `youtube::preview` for why callers retry.

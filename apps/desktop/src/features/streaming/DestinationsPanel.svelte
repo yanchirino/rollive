@@ -1,6 +1,5 @@
 <script lang="ts">
   import { Eye, Link2, Plus, Tag, TriangleAlert } from '@lucide/svelte';
-  import Badge from '$src/shared/ui/Badge.svelte';
   import Pill from '$src/shared/ui/Pill.svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Field from '$src/shared/ui/Field.svelte';
@@ -19,12 +18,14 @@
   import { setBroadcast, setDestinations } from '../setups/setupStore.svelte';
   import { openSettings } from '../studio/studioStore.svelte';
   import { accounts, connectAccount } from './accountStore.svelte';
-  import { applyBroadcast, broadcast, goLive } from './broadcastStore.svelte';
+  import { applyBroadcast, broadcast, goLive, liveOf } from './broadcastStore.svelte';
   import LinkDot from './LinkDot.svelte';
   import PlatformLogo from './PlatformLogo.svelte';
   import PlatformOptions from './PlatformOptions.svelte';
   import { platformNames, platforms, TITLE_MAX } from './platforms';
   import UpcomingList from './UpcomingList.svelte';
+  import LiveInfo from './LiveInfo.svelte';
+  import LiveWatch from './LiveWatch.svelte';
   import YoutubeHealth from './YoutubeHealth.svelte';
   import { linkOf, streaming } from './streamingStore.svelte';
 
@@ -48,11 +49,13 @@
   const youtubeLive = $derived(
     streaming.active && all.some((d) => d.platform === 'youtube' && isOn(d) && signedIn('youtube')),
   );
-  const previewing = $derived(youtubeLive && setup.broadcast.youtube.preview && !broadcast.public);
+  const youtube = $derived(youtubeLive ? liveOf('youtube') : undefined);
 
   function setOn(d: Destination, on: boolean) {
-    const others = setup.destinations.filter((id) => id !== d.id);
-    return setDestinations(on ? [...others, d.id] : others);
+    return setDestinations((current) => {
+      const others = current.filter((id) => id !== d.id);
+      return on ? [...others, d.id] : others;
+    });
   }
 
   async function connect(platform: Platform) {
@@ -69,16 +72,17 @@
     setup.broadcast.categories.find((c) => c.platform === platform);
 
   function setCategory(platform: Platform, category: PlatformCategory | undefined) {
-    const others = setup.broadcast.categories.filter((c) => c.platform !== platform);
-    return setBroadcast({
-      ...setup.broadcast,
-      categories: category ? [...others, category] : others,
+    return setBroadcast((current) => {
+      const others = current.categories.filter((c) => c.platform !== platform);
+      return { ...current, categories: category ? [...others, category] : others };
     });
   }
 </script>
 
-{#snippet status(destination: Destination)}
+{#snippet live(destination: Destination)}
   {@const link = linkOf(destination.id)}
+  {@const status = streaming.active && isOn(destination) ? liveOf(destination.platform) : undefined}
+  {#if status}<LiveInfo {status} />{/if}
   {#if broadcast.failed.includes(destination.platform)}
     <Tooltip text={t('dest.applyFailed', { name: platformNames[destination.platform] })}>
       <span class="warning"><Icon icon={TriangleAlert} size={12} /></span>
@@ -90,6 +94,9 @@
       <span class="mono">{formatBytes(link.bytesSent)}</span>
     </span>
   {/if}
+{/snippet}
+
+{#snippet toggle(destination: Destination)}
   <Toggle
     checked={isOn(destination)}
     label={t('dest.onAir', { name: destination.name })}
@@ -97,6 +104,8 @@
     onchange={(on) => setOn(destination, on)}
   />
 {/snippet}
+
+{#if streaming.active}<LiveWatch />{/if}
 
 <div class="panel">
   {#if editable}
@@ -110,7 +119,7 @@
         label={t('dest.title')}
         placeholder={t('dest.title')}
         maxlength={TITLE_MAX}
-        onchange={() => setBroadcast({ ...setup.broadcast, title })}
+        onchange={() => setBroadcast((current) => ({ ...current, title }))}
       />
     </div>
   {/if}
@@ -126,10 +135,7 @@
             {platformNames[platform]}{#if account}&nbsp;· {account}{/if}
           </span>
           {#if destination}
-            {#if platform === 'youtube' && previewing}
-              <Badge tone="warning">{t('yt.previewing')}</Badge>
-            {/if}
-            {@render status(destination)}
+            {@render toggle(destination)}
             {#if signedIn(platform)}
               <PlatformOptions
                 {platform}
@@ -139,8 +145,13 @@
                 youtube={setup.broadcast.youtube}
                 locked={streaming.active}
                 oncategory={(next) => setCategory(platform, next)}
-                onprivacy={(privacy: Privacy) => setBroadcast({ ...setup.broadcast, privacy })}
-                onyoutube={(youtube) => setBroadcast({ ...setup.broadcast, youtube })}
+                onprivacy={(privacy: Privacy) =>
+                  setBroadcast((current) => ({ ...current, privacy }))}
+                onyoutube={(patch) =>
+                  setBroadcast((current) => ({
+                    ...current,
+                    youtube: { ...current.youtube, ...patch },
+                  }))}
               />
             {/if}
           {:else}
@@ -152,19 +163,24 @@
         {#if accounts.failed === platform}
           <span class="failed">{t('dest.connectFailed')}</span>
         {/if}
-        {#if destination && signedIn(platform) && (category || platform === 'youtube')}
+        {#if destination && (signedIn(platform) || linkOf(destination.id))}
           <div class="meta-row">
+            {@render live(destination)}
             {#if category}<Pill icon={Tag}>{category.name}</Pill>{/if}
             {#if platform === 'youtube'}
               <Pill icon={Eye}>{t(`dest.privacy.${setup.broadcast.privacy}`)}</Pill>
             {/if}
           </div>
         {/if}
-        {#if platform === 'youtube' && youtubeLive}
-          {#if previewing}
-            <Button variant="live" onclick={goLive}>{t('yt.goLive')}</Button>
+        {#if platform === 'youtube' && youtube}
+          {#if youtube.stage === 'preview'}
+            <Button variant="live" disabled={broadcast.goingLive} onclick={goLive}>
+              {t(broadcast.goingLive ? 'yt.goingLive' : 'yt.goLive')}
+            </Button>
           {/if}
-          <YoutubeHealth />
+          {#if youtube.health}
+            <YoutubeHealth health={youtube.health} issues={youtube.issues} />
+          {/if}
         {/if}
       </li>
     {/each}
@@ -174,8 +190,11 @@
         <div class="head">
           <PlatformLogo platform="custom" />
           <span class="name">{destination.name}</span>
-          {@render status(destination)}
+          {@render toggle(destination)}
         </div>
+        {#if linkOf(destination.id)}
+          <div class="meta-row">{@render live(destination)}</div>
+        {/if}
       </li>
     {/each}
   </ul>
@@ -254,6 +273,7 @@
 
   .meta-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-sm);
     padding-left: 28px;
@@ -261,6 +281,8 @@
 
   .meta {
     display: flex;
+    flex: none;
+    white-space: nowrap;
     align-items: center;
     gap: var(--space-xs);
     color: var(--color-text-tertiary);

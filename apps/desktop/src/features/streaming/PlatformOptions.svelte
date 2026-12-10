@@ -24,7 +24,7 @@
     locked: boolean;
     oncategory: (category: PlatformCategory | undefined) => void;
     onprivacy: (privacy: Privacy) => void;
-    onyoutube: (options: YoutubeOptions) => void;
+    onyoutube: (patch: Partial<YoutubeOptions>) => void;
   }
 
   let {

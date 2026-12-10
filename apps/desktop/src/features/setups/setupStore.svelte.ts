@@ -125,12 +125,25 @@ export async function setOutput(output: {
 }
 
 /** Picks the shared destinations this setup streams to; applies at once while live. */
-export async function setDestinations(destinations: string[]): Promise<void> {
-  setups.active = await operate('set_streamed_destinations', { destinations });
+let queue: Promise<void> = Promise.resolve();
+
+/** Quick consecutive edits run in order, each on the setup the previous one saved. */
+function serial(task: (setup: Setup) => Promise<Setup>): Promise<void> {
+  const run = queue.then(async () => {
+    if (setups.active) setups.active = await task(setups.active);
+  });
+  queue = run.catch(() => undefined);
+  return run;
 }
 
-export async function setBroadcast(broadcast: BroadcastInfo): Promise<void> {
-  setups.active = await operate('set_broadcast', { broadcast });
+export function setDestinations(change: (current: string[]) => string[]): Promise<void> {
+  return serial((setup) =>
+    operate('set_streamed_destinations', { destinations: change(setup.destinations) }),
+  );
+}
+
+export function setBroadcast(change: (current: BroadcastInfo) => BroadcastInfo): Promise<void> {
+  return serial((setup) => operate('set_broadcast', { broadcast: change(setup.broadcast) }));
 }
 
 /** Follows setup changes made outside the webview, such as a remote control panel. */

@@ -2,11 +2,12 @@
 
 mod account;
 mod api;
-mod broadcast_health;
 mod data;
 mod error;
 mod health_issue;
 pub mod kick;
+mod live_stage;
+mod live_status;
 mod session;
 mod stream_health;
 pub mod twitch;
@@ -14,9 +15,10 @@ pub mod youtube;
 
 pub use account::Account;
 pub use api::Api;
-pub use broadcast_health::BroadcastHealth;
 pub use data::Data;
 pub use error::BroadcastError;
 pub use health_issue::HealthIssue;
+pub use live_stage::LiveStage;
+pub use live_status::LiveStatus;
 pub use session::{Session, send};
 pub use stream_health::StreamHealth;

@@ -14,7 +14,7 @@
     options: YoutubeOptions;
     /** YouTube fixes these when the broadcast is created. */
     locked: boolean;
-    onchange: (options: YoutubeOptions) => void;
+    onchange: (patch: Partial<YoutubeOptions>) => void;
   }
 
   let { options, locked, onchange }: Props = $props();
@@ -22,7 +22,7 @@
   const RULES: readonly RegionRule[] = ['blocked', 'allowed'];
   const ISO_REGION = /^[A-Z]{2}$/;
 
-  const set = (patch: Partial<YoutubeOptions>) => onchange({ ...options, ...patch });
+  const set = (patch: Partial<YoutubeOptions>) => onchange(patch);
   const flags = $derived([
     { key: 'dvr', label: t('yt.dvr') },
     { key: 'embed', label: t('yt.embed') },

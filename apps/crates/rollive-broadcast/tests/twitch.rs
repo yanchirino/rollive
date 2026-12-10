@@ -1,6 +1,6 @@
 mod support;
 
-use rollive_broadcast::{Api, BroadcastError};
+use rollive_broadcast::{Api, BroadcastError, LiveStage};
 use rollive_setup::{Platform, PlatformCategory, Privacy, YoutubeOptions};
 use support::{OK, http_server};
 
@@ -71,4 +71,21 @@ fn an_expired_token_is_told_apart() {
         Err(BroadcastError::Unsupported)
     ));
     assert!(Api::new(Platform::Kick, "", "").is_ok());
+}
+
+#[test]
+fn live_is_whether_twitch_lists_the_stream() {
+    let user = r#"{"data":[{"id":"7","login":"jane","display_name":"Jane"}]}"#;
+    let (base, server) = http_server(vec![
+        (OK, user),
+        (OK, r#"{"data":[{"viewer_count":42,"type":"live"}]}"#),
+        (OK, user),
+        (OK, r#"{"data":[]}"#),
+    ]);
+    let api = Api::at(Platform::Twitch, &base, "id", "tok");
+    let on = api.live(None).unwrap();
+    assert_eq!((on.stage, on.viewers), (LiveStage::Live, Some(42)));
+    let off = api.live(None).unwrap();
+    assert_eq!((off.stage, off.viewers), (LiveStage::Offline, None));
+    assert_eq!(server.join().unwrap()[1].0, "GET /streams?user_id=7");
 }

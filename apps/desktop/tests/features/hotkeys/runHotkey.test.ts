@@ -66,6 +66,7 @@ test('a pair sharing one combination runs only the half that applies', async () 
     'stop_recording',
     'start_streaming',
     'apply_broadcast',
+    'live_status',
     'stop_streaming',
     'start_virtual_camera',
     'stop_virtual_camera',

@@ -5,6 +5,9 @@ use serde::de::DeserializeOwned;
 
 use crate::error::BroadcastError;
 
+/// Enough of an error body to hold the platform's reason without flooding the log.
+const REASON_CHARS: usize = 600;
+
 const CLIENT_ID: &str = "Client-Id";
 
 /// One authenticated base URL; every platform module talks through it.
@@ -48,9 +51,26 @@ impl Session {
 }
 
 pub fn send(request: RequestBuilder) -> Result<Response, BroadcastError> {
-    let response = request.send()?;
+    // A pooled connection the platform already closed fails before anything reaches it, so
+    // one fresh attempt is safe even for requests that change something.
+    let retry = request.try_clone();
+    let response = match request.send() {
+        Err(error) if error.is_request() || error.is_connect() => match retry {
+            Some(again) => again.send()?,
+            None => return Err(error.into()),
+        },
+        sent => sent?,
+    };
     if response.status() == StatusCode::UNAUTHORIZED {
         return Err(BroadcastError::Unauthorized);
     }
-    Ok(response.error_for_status()?)
+    let status = response.status();
+    if status.is_client_error() || status.is_server_error() {
+        let body = response.text().unwrap_or_default();
+        return Err(BroadcastError::Refused {
+            status: status.as_u16(),
+            reason: body.chars().take(REASON_CHARS).collect(),
+        });
+    }
+    Ok(response)
 }

@@ -1,35 +1,25 @@
 <script lang="ts">
   import { t } from '$src/shared/i18n/translator.svelte';
-  import { broadcast, refreshHealth } from './broadcastStore.svelte';
-  import { HEALTH_POLL_MS } from './HEALTH_POLL_MS';
+  import type { HealthIssue } from '$src/shared/bindings/HealthIssue';
+  import type { StreamHealth } from '$src/shared/bindings/StreamHealth';
 
-  const health = $derived(broadcast.health);
+  interface Props {
+    health: StreamHealth;
+    issues: HealthIssue[];
+  }
 
-  $effect(() => {
-    const poll = () => void refreshHealth().catch(() => undefined);
-    poll();
-    const timer = setInterval(poll, HEALTH_POLL_MS);
-    return () => clearInterval(timer);
-  });
+  let { health, issues }: Props = $props();
 </script>
 
-{#if health}
-  <span class="line">
-    <span class="dot" data-health={health.health}></span>
-    {#if health.health === 'noData'}
-      {t('yt.health.noData')}
-    {:else}
-      {t(`yt.health.${health.health}`)}{#if health.viewers !== null}
-        &nbsp;· {t('yt.viewers', { count: String(health.viewers) })}{/if}
-    {/if}
-  </span>
-  {#each health.issues as issue (issue.reason)}
-    <div class="issue" class:error={issue.severity === 'error'}>
-      <strong>{issue.reason}</strong>
-      <span>{issue.description}</span>
-    </div>
-  {/each}
-{/if}
+<span class="line">
+  <span class="dot" data-health={health}></span>{t(`yt.health.${health}`)}
+</span>
+{#each issues as issue (issue.reason)}
+  <div class="issue" class:error={issue.severity === 'error'}>
+    <strong>{issue.reason}</strong>
+    <span>{issue.description}</span>
+  </div>
+{/each}
 
 <style>
   .line {

@@ -1,8 +1,8 @@
 mod support;
 
-use rollive_broadcast::{Api, BroadcastError, StreamHealth};
+use rollive_broadcast::{Api, BroadcastError, LiveStage, StreamHealth};
 use rollive_setup::{Platform, Privacy, Projection, RegionRule, YoutubeLatency, YoutubeOptions};
-use support::{OK, http_server};
+use support::{DROP, OK, http_server};
 
 const STREAMS: &str = r#"{"items":[
     {"id":"s1","snippet":{},"cdn":{"ingestionInfo":{"streamName":"other"}}},
@@ -88,6 +88,7 @@ fn start_creates_and_binds_a_broadcast_then_updates_it() {
             .contains(r#""regionIntervals":[{"regionCode":"MX"}]"#)
     );
     assert!(seen[2].1.contains(r#""privacyStatus":"private""#));
+    assert!(!seen[2].1.contains("enableEmbed"));
     assert_eq!(
         seen[3].0,
         "POST /liveBroadcasts/bind?part=id&id=b1&streamId=s2"
@@ -134,6 +135,7 @@ fn start_takes_over_a_broadcast_already_waiting_on_the_stream() {
         "PUT /liveBroadcasts?part=status%2CcontentDetails"
     );
     assert!(seen[2].1.contains(r#""latencyPreference":"ultraLow""#));
+    assert!(seen[2].1.contains(r#""enableEmbed":true"#));
     assert!(seen[2].1.contains(r#""projection":"360""#));
     assert!(seen[2].1.contains(r#""excludedRegionCodes":["ES"]"#));
     assert!(seen[2].1.contains(r#""enableAutoStart":false"#));
@@ -192,13 +194,15 @@ fn a_preview_moves_the_broadcast_to_testing_once() {
 }
 
 #[test]
-fn health_reads_viewers_and_the_bound_stream() {
-    let broadcast = r#"{"items":[{"statistics":{"concurrentViewers":"128"},
+fn live_reads_stage_viewers_and_the_bound_stream() {
+    let broadcast = r#"{"items":[{"status":{"lifeCycleStatus":"testing"},
+        "statistics":{"concurrentViewers":"128"},
         "contentDetails":{"boundStreamId":"s1"}}]}"#;
     let stream = r#"{"items":[{"status":{"healthStatus":{"status":"bad",
         "configurationIssues":[{"type":"bitrateLow","severity":"warning",
         "reason":"Bitrate bajo","description":"Sube el bitrate"}]}}}]}"#;
-    let hidden = r#"{"items":[{"contentDetails":{"boundStreamId":"s1"}}]}"#;
+    let hidden = r#"{"items":[{"status":{"lifeCycleStatus":"live"},
+        "contentDetails":{"boundStreamId":"s1"}}]}"#;
     let quiet = r#"{"items":[{"status":{"healthStatus":{"status":"noData"}}}]}"#;
     let (base, server) = http_server(vec![
         (OK, broadcast),
@@ -207,22 +211,39 @@ fn health_reads_viewers_and_the_bound_stream() {
         (OK, quiet),
     ]);
     let api = Api::at(Platform::Youtube, &base, "", "tok");
-    let health = api.health("b1").unwrap();
-    assert_eq!(health.viewers, Some(128));
-    assert_eq!(health.health, StreamHealth::Bad);
-    assert_eq!(health.issues[0].reason, "Bitrate bajo");
-    let health = api.health("b1").unwrap();
-    assert_eq!(health.viewers, None);
-    assert_eq!(health.health, StreamHealth::NoData);
-    assert_eq!(health.issues.len(), 0);
+    let status = api.live(Some("b1")).unwrap();
+    assert_eq!(status.stage, LiveStage::Preview);
+    assert_eq!(status.viewers, Some(128));
+    assert_eq!(status.health, Some(StreamHealth::Bad));
+    assert_eq!(status.issues[0].reason, "Bitrate bajo");
+    let status = api.live(Some("b1")).unwrap();
+    assert_eq!(status.stage, LiveStage::Live);
+    assert_eq!(status.viewers, None);
+    assert_eq!(status.health, Some(StreamHealth::NoData));
+    assert_eq!(status.issues.len(), 0);
+    assert_eq!(api.live(None).unwrap().stage, LiveStage::Offline);
     let seen = server.join().unwrap();
     assert_eq!(
         seen[0].0,
-        "GET /liveBroadcasts?part=statistics%2CcontentDetails&id=b1"
+        "GET /liveBroadcasts?part=status%2Cstatistics%2CcontentDetails&id=b1"
     );
     assert_eq!(seen[1].0, "GET /liveStreams?part=status&id=s1");
     assert!(matches!(
-        Api::at(Platform::Twitch, &base, "", "tok").health("b1"),
+        Api::at(Platform::Custom, &base, "", "tok").live(None),
         Err(BroadcastError::Unsupported)
     ));
+}
+
+#[test]
+fn a_dropped_connection_is_tried_once_more() {
+    let (base, server) = http_server(vec![
+        (DROP, ""),
+        (
+            OK,
+            r#"{"items":[{"id":"22","snippet":{"title":"People","assignable":true}}]}"#,
+        ),
+    ]);
+    let api = Api::at(Platform::Youtube, &base, "", "tok");
+    assert_eq!(api.categories("peo").unwrap().len(), 1);
+    assert_eq!(server.join().unwrap().len(), 2);
 }

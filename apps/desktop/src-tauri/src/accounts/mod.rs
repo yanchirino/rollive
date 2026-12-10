@@ -3,6 +3,7 @@ mod credentials;
 mod link_account;
 pub mod operations;
 mod platform_api;
+mod platform_live;
 mod stream_keys;
 
 pub use broadcast_state::BroadcastState;

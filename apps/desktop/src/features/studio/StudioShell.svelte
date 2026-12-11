@@ -28,6 +28,7 @@
   import GuestChatPanel from '../guests/GuestChatPanel.svelte';
   import GuestsPanel from '../guests/GuestsPanel.svelte';
   import ChatPanel from '../chat/ChatPanel.svelte';
+  import { featuredOnAir } from '../chat/featuredOnAir';
   import DestinationsPanel from '../streaming/DestinationsPanel.svelte';
   import Header from './Header.svelte';
   import { recording } from '../recording/recordingStore.svelte';
@@ -164,7 +165,10 @@
         {/each}
       </nav>
       {#if activeTab === SideTab.Chat}
-        <ChatPanel destinations={streamed(setup, prefs.value?.destinations ?? [])} />
+        <ChatPanel
+          destinations={streamed(setup, prefs.value?.destinations ?? [])}
+          featuredShown={featuredOnAir(setup.scenes)}
+        />
       {:else if activeTab === SideTab.Destinations}
         <DestinationsPanel {setup} all={prefs.value?.destinations ?? []} />
       {:else if activeTab === SideTab.GuestChat}

@@ -27,6 +27,10 @@ pub enum FrontendAction {
     EnableStudioMode,
     DisableStudioMode,
     Transition,
+    /// Takes the featured chat message off screen and empties its queue.
+    ClearFeatured,
+    /// Shows the next featured chat message in the queue.
+    SkipFeatured,
 }
 
 impl FrontendAction {

@@ -11,4 +11,8 @@ export const CONTENT_SOURCE_RANGES = {
   customWidth: { min: 0, max: 4096 },
   logLines: { min: 1, max: 1000 },
   fontSize: { min: 1, max: 4096 },
+  overlaySize: { min: 1, max: 4096 },
+  chatLines: { min: 1, max: 50 },
+  chatFadeS: { min: 0, max: 600 },
+  opacity: { min: 0, max: 100 },
 } as const;

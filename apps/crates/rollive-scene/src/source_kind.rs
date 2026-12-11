@@ -2,8 +2,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::browser_settings::BrowserSettings;
 use crate::camera_format::CameraFormat;
+use crate::chat_overlay_settings::ChatOverlaySettings;
 use crate::clamp_to::clamp_to;
 use crate::extension_config::ExtensionConfig;
+use crate::featured_settings::FeaturedSettings;
 use crate::image_settings::ImageSettings;
 use crate::media_settings::MediaSettings;
 use crate::scene_id::SceneId;
@@ -86,6 +88,10 @@ pub enum SourceKind {
     Media(MediaSettings),
     Slideshow(SlideshowSettings),
     Browser(BrowserSettings),
+    /// The audience's live chat, drawn by an internal page.
+    Chat(ChatOverlaySettings),
+    /// The chat message currently featured, drawn by an internal page.
+    FeaturedMessage(FeaturedSettings),
     Scene {
         scene: SceneId,
     },
@@ -162,6 +168,8 @@ impl SourceKind {
             Self::Slideshow(slideshow) => Self::Slideshow(slideshow.sanitized()),
             Self::Browser(browser) => Self::Browser(browser.sanitized()),
             Self::Text(text) => Self::Text(text.sanitized()),
+            Self::Chat(chat) => Self::Chat(chat.sanitized()),
+            Self::FeaturedMessage(featured) => Self::FeaturedMessage(featured.sanitized()),
             Self::Color {
                 rgba,
                 width,

@@ -3,6 +3,7 @@ export const HotkeyGroup = {
   Scenes: 'scenes',
   Audio: 'audio',
   Sources: 'sources',
+  Chat: 'chat',
 } as const;
 
 export type HotkeyGroup = (typeof HotkeyGroup)[keyof typeof HotkeyGroup];

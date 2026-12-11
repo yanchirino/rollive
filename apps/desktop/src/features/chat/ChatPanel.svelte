@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Ban, Clock, MessageSquare, Trash2, TriangleAlert } from '@lucide/svelte';
+  import { tick } from 'svelte';
+  import { Ban, Clock, MessageSquare, MonitorUp, Trash2, TriangleAlert } from '@lucide/svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
-  import IconButton from '$src/shared/ui/IconButton.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import { TooltipPlacement } from '$src/shared/ui/TooltipPlacement';
   import type { MessageKey } from '$src/shared/i18n/types';
@@ -14,9 +14,11 @@
   import ChatBadge from './ChatBadge.svelte';
   import ChatParts from './ChatParts.svelte';
   import ChatComposer from './ChatComposer.svelte';
+  import ChatTool from './ChatTool.svelte';
   import { lengthLimit } from './chatLength';
   import { platformNames } from '../streaming/platforms';
   import { chatPlatforms } from './chatPlatforms';
+  import { featureMessage, spotOf, withdrawFeatured } from './featuredStore.svelte';
   import {
     accountOf,
     banAuthor,
@@ -34,9 +36,11 @@
 
   interface Props {
     destinations: Destination[];
+    /** A visible featured-message source reaches the program. */
+    featuredShown: boolean;
   }
 
-  let { destinations }: Props = $props();
+  let { destinations, featuredShown }: Props = $props();
   let hidden = $state<Platform[]>([]);
   let confirming = $state<BannedAuthor | null>(null);
   // Only YouTube offers a permanent ban through its API.
@@ -70,6 +74,23 @@
   const limit = $derived(lengthLimit(writable));
   const membersOnly = $derived(chat.membersOnly.filter((p) => shown.includes(p)));
   const banned = $derived(chat.banned.filter((b) => shown.includes(b.platform)));
+
+  /** How close to the end still counts as reading the newest lines. */
+  const FOLLOW_SLACK_PX = 48;
+  let list = $state<HTMLOListElement>();
+  let following = true;
+
+  function follow() {
+    if (list) following = list.scrollHeight - list.scrollTop - list.clientHeight < FOLLOW_SLACK_PX;
+  }
+
+  $effect(() => {
+    void visible.at(-1);
+    if (following && list)
+      void tick().then(() => {
+        if (list) list.scrollTop = list.scrollHeight;
+      });
+  });
 
   async function ban(target: BannedAuthor) {
     confirming = null;
@@ -111,7 +132,7 @@
       <Icon icon={MessageSquare} size={18} />{t(followed.length ? 'chat.noMessages' : 'chat.none')}
     </p>
   {/if}
-  <ol class="messages" aria-label={t('side.chat')}>
+  <ol class="messages" aria-label={t('side.chat')} bind:this={list} onscroll={follow}>
     {#each visible as line (keyOf(line))}
       {#if isOwnLine(line)}
         <li>
@@ -152,24 +173,46 @@
             {#if message.amount}
               <span class="amount">{message.amount}</span>
             {/if}
-            {#if message.kind === 'message' && !own && accountOf(message.platform)}
+            {#if message.kind === 'message' && !own}
+              {@const spot = spotOf(message)}
               <span class="tools">
-                <IconButton
-                  icon={Trash2}
-                  label={t('chat.delete')}
-                  onclick={() => deleteMessage(message.platform, message.id)}
-                />
-                <IconButton
-                  icon={Clock}
-                  label={t('chat.timeout', { name: message.author })}
-                  onclick={() => timeoutAuthor(message.platform, message.authorId)}
-                />
-                {#if BANNABLE.includes(message.platform)}
-                  <IconButton
-                    icon={Ban}
-                    label={t('chat.ban', { name: message.author })}
-                    onclick={() => (confirming = message)}
+                {#if spot}
+                  <button
+                    class="spot"
+                    class:on={spot.onScreen}
+                    title={t('chat.withdraw')}
+                    onclick={() => withdrawFeatured(message)}
+                  >
+                    {spot.onScreen ? t('chat.onScreen') : t('chat.queued', { n: spot.place })}
+                  </button>
+                {:else}
+                  <ChatTool
+                    icon={MonitorUp}
+                    label={featuredShown
+                      ? t('chat.feature')
+                      : `${t('chat.feature')} · ${t('chat.featureOffAir')}`}
+                    warning={!featuredShown}
+                    onclick={() => featureMessage(message)}
                   />
+                {/if}
+                {#if accountOf(message.platform)}
+                  <ChatTool
+                    icon={Trash2}
+                    label={t('chat.delete')}
+                    onclick={() => deleteMessage(message.platform, message.id)}
+                  />
+                  <ChatTool
+                    icon={Clock}
+                    label={t('chat.timeout', { name: message.author })}
+                    onclick={() => timeoutAuthor(message.platform, message.authorId)}
+                  />
+                  {#if BANNABLE.includes(message.platform)}
+                    <ChatTool
+                      icon={Ban}
+                      label={t('chat.ban', { name: message.author })}
+                      onclick={() => (confirming = message)}
+                    />
+                  {/if}
                 {/if}
               </span>
             {/if}
@@ -340,17 +383,34 @@
     --paid-color: var(--color-brand-kick);
   }
 
+  .spot {
+    padding: 2px var(--space-sm);
+    border: none;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-overlay);
+    color: var(--color-text-secondary);
+    font: var(--text-label);
+    cursor: pointer;
+  }
+
+  .spot.on {
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-default);
+  }
+
   .tools {
     display: inline-flex;
-    position: absolute;
-    top: 0;
-    right: 0;
-    gap: var(--space-xs);
+    align-items: center;
+    gap: 2px;
+    margin: -3px 0 -3px auto;
+  }
+
+  .tools :global(.tool) {
     opacity: 0;
   }
 
-  li:hover .tools,
-  li:focus-within .tools {
+  li:hover .tools :global(.tool),
+  li:focus-within .tools :global(.tool) {
     opacity: 1;
   }
 

@@ -43,7 +43,7 @@ impl BrowserEngine {
         None
     }
 
-    pub fn answer(&mut self, _source: SourceId, _id: u64, _value: &serde_json::Value) {}
+    pub fn run(&mut self, _source: SourceId, _script: String) {}
 
     pub fn take_audio(&mut self, _source: SourceId) -> Option<AudioBlock> {
         None

@@ -1,0 +1,204 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #root {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        overflow: hidden;
+        gap: 0.4em;
+        color: #eceff3;
+        font-family: var(--font), system-ui, sans-serif;
+        font-size: var(--size);
+        line-height: 1.35;
+      }
+
+      .line {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        animation: enter 0.25s ease-out;
+        overflow-wrap: anywhere;
+      }
+
+      .line.leaving {
+        animation: leave 0.3s ease-in forwards;
+      }
+
+      .author {
+        display: flex;
+        align-items: center;
+        gap: 0.35em;
+        font-size: 0.85em;
+        font-weight: 700;
+      }
+
+      .logo,
+      .badge {
+        height: 0.95em;
+      }
+
+      .emote {
+        height: 1.6em;
+        vertical-align: middle;
+      }
+
+      .panel:not(:empty) {
+        padding: 8px;
+        border-radius: 6px;
+        background: var(--color);
+      }
+
+      .banner .line {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 0.6em;
+        padding: 0.45em 0.8em;
+        border-left: 4px solid #00aeff;
+        background: rgba(17, 20, 24, 0.94);
+      }
+
+      .minimal {
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+      }
+
+      .minimal .text {
+        font-weight: 600;
+      }
+
+      .featured .line {
+        position: relative;
+        animation: arrive 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+        padding: 0.6em 0.9em 0.8em;
+        border-radius: 6px;
+        background: rgba(17, 20, 24, 0.94);
+      }
+
+      .featured.banner .line {
+        flex-direction: column;
+        border-left-color: var(--color);
+        border-radius: 0 6px 6px 0;
+      }
+
+      .featured.minimal .line {
+        background: none;
+      }
+
+      .featured .line.leaving {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        animation: depart 0.3s ease-in forwards;
+      }
+
+      .timer {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        background: var(--color);
+      }
+
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(0.6em);
+        }
+      }
+
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          transform: translateY(0.4em) scale(0.98);
+        }
+      }
+
+      @keyframes depart {
+        to {
+          opacity: 0;
+          transform: translateY(-0.3em);
+        }
+      }
+
+      @keyframes leave {
+        to {
+          opacity: 0;
+          transform: translateY(0.6em);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      (() => {
+        const root = document.getElementById('root');
+        const LEAVE_MS = 300;
+        const faded = new Set();
+        const leave = (el) => {
+          el.classList.add('leaving');
+          setTimeout(() => el.remove(), LEAVE_MS);
+        };
+        root.addEventListener(
+          'error',
+          (event) => {
+            if (event.target.tagName === 'IMG') event.target.replaceWith(event.target.alt);
+          },
+          true,
+        );
+        window.rolliveOverlay = (view) => {
+          root.className = `${view.style}${view.featured ? ' featured' : ''}`;
+          root.style.setProperty('--font', JSON.stringify(view.font));
+          root.style.setProperty('--size', `${view.size}px`);
+          root.style.setProperty('--color', view.color);
+          const wanted = new Set(view.lines.map((line) => line.key));
+          for (const el of root.querySelectorAll('.line:not(.leaving)')) {
+            if (!wanted.has(el.dataset.key)) leave(el);
+          }
+          for (const line of view.lines) {
+            if (faded.has(line.key)) continue;
+            let el = [...root.children].find((c) => c.dataset.key === line.key);
+            if (!el) {
+              el = document.createElement('div');
+              el.className = 'line';
+              el.dataset.key = line.key;
+              el.innerHTML = line.html;
+              root.append(el);
+              if (view.fadeS > 0) {
+                setTimeout(() => {
+                  faded.add(line.key);
+                  leave(el);
+                }, view.fadeS * 1000);
+              }
+            }
+            el.querySelector('.timer')?.remove();
+            if (view.timer) {
+              const bar = document.createElement('div');
+              bar.className = 'timer';
+              const { remainingMs, totalMs } = view.timer;
+              bar.style.width = `${(remainingMs / totalMs) * 100}%`;
+              el.append(bar);
+              bar.animate([{ width: bar.style.width }, { width: '0%' }], {
+                duration: remainingMs,
+                fill: 'forwards',
+              });
+            }
+          }
+        };
+        console.log(READY_LINE);
+      })();
+    </script>
+  </body>
+</html>

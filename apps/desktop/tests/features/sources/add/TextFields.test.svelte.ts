@@ -25,7 +25,7 @@ test('fonts come from the system and keep a style the family has', async () => {
   expect(screen.getByLabelText('Fuente')).toHaveValue('');
   await screen.findByRole('option', { name: 'Arial' });
   await userEvent.selectOptions(screen.getByLabelText('Fuente'), 'Arial');
-  await userEvent.selectOptions(screen.getByLabelText('Estilo'), 'Bold');
+  await userEvent.selectOptions(screen.getByLabelText('Estilo de fuente'), 'Bold');
   expect(props.text.font).toMatchObject({ face: 'Arial', style: 'Bold' });
   await userEvent.selectOptions(screen.getByLabelText('Fuente'), 'Mono');
   expect(props.text.font.style).toBe('Light');

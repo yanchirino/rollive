@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use crate::platform::Platform;
 use crate::platform_category::PlatformCategory;
 use crate::privacy::Privacy;
 use crate::youtube_options::YoutubeOptions;
+use rollive_scene::Platform;
 
 /// What each broadcast of the setup announces; applied to the platforms when it goes live.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema)]

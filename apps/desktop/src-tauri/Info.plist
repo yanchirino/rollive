@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Rollive shows your cameras in your scenes, recordings and streams.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Rollive records and streams the audio of your microphones.</string>
+</dict>
+</plist>

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::platform::Platform;
+use rollive_scene::Platform;
 
 /// A platform's category (Twitch game, YouTube video category, Kick category).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

@@ -23,4 +23,6 @@ export type FrontendAction =
   | 'disablePreview'
   | 'enableStudioMode'
   | 'disableStudioMode'
-  | 'transition';
+  | 'transition'
+  | 'clearFeatured'
+  | 'skipFeatured';

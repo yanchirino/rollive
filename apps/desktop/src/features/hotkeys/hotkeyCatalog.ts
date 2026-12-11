@@ -9,6 +9,7 @@ import {
   Headphones,
   History,
   LayoutGrid,
+  MessageSquareX,
   MicOff,
   Monitor,
   MonitorOff,
@@ -49,7 +50,7 @@ const info = (
   scope: HotkeyScope = HotkeyScope.Global,
 ): HotkeyInfo => ({ label, icon, group, scope });
 
-const { Output, Scenes, Audio, Sources } = HotkeyGroup;
+const { Output, Scenes, Audio, Sources, Chat } = HotkeyGroup;
 const { App } = HotkeyScope;
 
 export const FRONTEND_HOTKEYS: Record<FrontendAction, HotkeyInfo> = {
@@ -72,6 +73,8 @@ export const FRONTEND_HOTKEYS: Record<FrontendAction, HotkeyInfo> = {
   enableStudioMode: info('hotkeys.enableStudioMode', Columns2, Scenes),
   disableStudioMode: info('hotkeys.disableStudioMode', Columns2, Scenes),
   transition: info('hotkeys.transition', ArrowLeftRight, Scenes, App),
+  clearFeatured: info('hotkeys.clearFeatured', MessageSquareX, Chat),
+  skipFeatured: info('hotkeys.skipFeatured', SkipForward, Chat),
 };
 
 export const SOURCE_HOTKEY_INFO: Record<SourceHotkey, HotkeyInfo> = {

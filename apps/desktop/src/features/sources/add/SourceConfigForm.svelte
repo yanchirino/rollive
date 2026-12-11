@@ -14,6 +14,8 @@
   import ScreenCaptureFields from './ScreenCaptureFields.svelte';
   import AudioChannelFields from './AudioChannelFields.svelte';
   import BrowserFields from './BrowserFields.svelte';
+  import ChatOverlayFields from './ChatOverlayFields.svelte';
+  import FeaturedFields from './FeaturedFields.svelte';
   import ImageFields from './ImageFields.svelte';
   import MediaFields from './MediaFields.svelte';
   import SlideshowFields from './SlideshowFields.svelte';
@@ -100,6 +102,10 @@
     {/each}
   {:else if type === 'browser'}
     <BrowserFields bind:browser={config.browser} />
+  {:else if type === 'chat'}
+    <ChatOverlayFields bind:chat={config.chatOverlay} />
+  {:else if type === 'featuredMessage'}
+    <FeaturedFields bind:featured={config.featured} />
   {:else if type === 'scene'}
     <FormRow label={t('add.sceneField')}>
       <Select

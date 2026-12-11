@@ -3,6 +3,7 @@ pub mod audio;
 pub mod browser;
 pub mod catalog;
 pub mod chat;
+pub mod chat_overlay;
 pub mod devices;
 pub mod encoding;
 pub mod ext;

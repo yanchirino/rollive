@@ -8,6 +8,7 @@ mod color;
 mod destination;
 mod encoder;
 mod error;
+mod featured_prefs;
 mod format;
 mod frontend_action;
 mod guest_options;
@@ -24,7 +25,6 @@ mod migrations;
 mod monitor_id;
 mod multiview;
 mod peak_meter;
-mod platform;
 mod platform_category;
 mod prefs_store;
 mod privacy;
@@ -74,6 +74,7 @@ pub use encoder::{
     X264RateControl, X264Settings, X264Tune, preferred_encoder,
 };
 pub use error::{Result, SetupError};
+pub use featured_prefs::{FEATURED_SECONDS_RANGE, FeaturedPrefs};
 pub use frontend_action::FrontendAction;
 pub use guest_options::GuestOptions;
 pub use guest_settings::{GUEST_SLOTS, GuestSettings};
@@ -92,7 +93,6 @@ pub use multiview::{
     MultiviewCell, MultiviewLayout, MultiviewPrefs, MultiviewTile, multiview_cells,
 };
 pub use peak_meter::PeakMeter;
-pub use platform::Platform;
 pub use platform_category::PlatformCategory;
 pub use prefs_store::PrefsStore;
 pub use privacy::Privacy;
@@ -110,6 +110,7 @@ pub use recording::{
 };
 pub use region_rule::RegionRule;
 pub use remote_settings::RemoteSettings;
+pub use rollive_scene::Platform;
 pub use rollive_scene::{Monitoring, TransitionKind};
 pub use room_settings::RoomSettings;
 pub use setup::Setup;

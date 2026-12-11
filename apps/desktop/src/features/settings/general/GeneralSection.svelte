@@ -9,6 +9,7 @@
   import FormRow from '$src/shared/ui/FormRow.svelte';
   import { FormRowLayout } from '$src/shared/ui/FormRowLayout';
   import UpdatesGroup from './UpdatesGroup.svelte';
+  import FeaturedGroup from './FeaturedGroup.svelte';
 
   interface Props {
     draft: SettingsDraft;
@@ -28,5 +29,6 @@
       <Select bind:value={draft.prefs.locale} label={t('general.language')} options={locales} />
     </FormRow>
   </SettingGroup>
+  <FeaturedGroup bind:prefs={draft.prefs.featured} />
   <UpdatesGroup bind:prefs={draft.prefs.updates} />
 </SettingGroups>

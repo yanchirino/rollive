@@ -26,7 +26,7 @@ test('reads without an account and sends only where signed in', async () => {
   await watchChat();
   applyUpdate(message('1'));
   applyUpdate({ ...message('2', 'bob', 'bob se suscribió'), kind: 'event' });
-  render(ChatPanel, { destinations: [youtube, twitch] });
+  render(ChatPanel, { destinations: [youtube, twitch], featuredShown: true });
   expect(screen.getByText('hola')).toBeInTheDocument();
   expect(screen.getByText('bob se suscribió').closest('li')).toHaveClass('event');
   expect(screen.queryByRole('button', { name: /Conectar/ })).not.toBeInTheDocument();
@@ -49,7 +49,7 @@ test('reads without an account and sends only where signed in', async () => {
 test('chips filter the platforms shown', async () => {
   chat.accounts = openChats('twitch');
   applyUpdate(message('1'));
-  render(ChatPanel, { destinations: [twitch] });
+  render(ChatPanel, { destinations: [twitch], featuredShown: true });
   const chip = screen.getByRole('button', { name: 'Twitch' });
   await userEvent.click(chip);
   expect(chip).toHaveAttribute('aria-pressed', 'false');
@@ -61,10 +61,10 @@ test('chips filter the platforms shown', async () => {
 
 test('an empty chat shows a placeholder', () => {
   chat.messages = [];
-  const { unmount } = render(ChatPanel, { destinations: [] });
+  const { unmount } = render(ChatPanel, { destinations: [], featuredShown: true });
   expect(screen.getByText('Sin chats')).toBeInTheDocument();
   unmount();
-  render(ChatPanel, { destinations: [twitch] });
+  render(ChatPanel, { destinations: [twitch], featuredShown: true });
   expect(screen.getByText('Sin mensajes')).toBeInTheDocument();
 });
 
@@ -78,7 +78,7 @@ test('YouTube authors are banned after confirming and can be unbanned', async ()
   chat.banned = [];
   applyUpdate({ ...message('1', 'andres'), platform: 'youtube' });
   applyUpdate({ type: 'membersOnly', platform: 'youtube', on: true });
-  render(ChatPanel, { destinations: [youtube] });
+  render(ChatPanel, { destinations: [youtube], featuredShown: true });
   expect(screen.getByText('YouTube · Solo miembros')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Banear a andres' }));
   await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
@@ -122,6 +122,7 @@ test('emotes, badges, colors and amounts are drawn as the platform sends them', 
   applyUpdate({ ...message('2', 'mira', '¡Sigue así!'), platform: 'youtube', amount: '5,00 €' });
   render(ChatPanel, {
     destinations: [twitch, destination({ id: 'y', platform: 'youtube', name: 'YouTube' })],
+    featuredShown: true,
   });
   const emote = screen.getByRole('img', { name: 'Kappa' });
   expect(emote).toHaveAttribute('src', kappa);
@@ -139,7 +140,7 @@ test('our lines read «Tú» with each platform and the reason a platform refuse
   const kick = destination({ id: 'k', platform: 'kick', name: 'Kick', channel: 'chan' });
   fakeBackend({ ['send_chat']: () => [{ platform: 'kick', error: 'too fast' }] });
   chat.accounts = openChats('twitch', 'kick');
-  render(ChatPanel, { destinations: [twitch, kick] });
+  render(ChatPanel, { destinations: [twitch, kick], featuredShown: true });
   await userEvent.type(await screen.findByLabelText('Escribe un mensaje…'), 'gracias.');
   await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
   expect(await screen.findByRole('img', { name: 'Kick: too fast' })).toHaveClass('failed');
@@ -161,7 +162,7 @@ test('one emoji picker for every platform and the shortest length limit', async 
   const youtube = destination({ id: 'y', platform: 'youtube', name: 'YouTube' });
   const { calls } = fakeBackend({ ['send_chat']: () => [] });
   chat.accounts = openChats('twitch', 'youtube');
-  render(ChatPanel, { destinations: [twitch, youtube] });
+  render(ChatPanel, { destinations: [twitch, youtube], featuredShown: true });
   const input = await screen.findByLabelText('Escribe un mensaje…');
   expect(input).toHaveAttribute('maxlength', '200');
   await userEvent.type(input, 'hola ');
@@ -188,7 +189,7 @@ test('closed chats keep the input but leave them out of the send', async () => {
     { platform: 'youtube', reach: 'notLive' },
     { platform: 'kick', reach: 'expired' },
   ];
-  render(ChatPanel, { destinations: [youtube, kick] });
+  render(ChatPanel, { destinations: [youtube, kick], featuredShown: true });
   expect(screen.getByLabelText('Escribe un mensaje…')).toBeDisabled();
   expect(
     screen.getByRole('img', { name: 'Sin directo: YouTube no tiene chat' }),

@@ -7,6 +7,7 @@ export enum AppEvent {
   'setup-changed' = 'setup-changed',
   'audio-levels' = 'audio-levels',
   'chat-update' = 'chat-update',
+  'featured-update' = 'featured-update',
   'guests-room' = 'guests-room',
   'guest-chat' = 'guest-chat',
   'recording-status' = 'recording-status',

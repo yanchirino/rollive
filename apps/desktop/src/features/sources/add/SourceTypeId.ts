@@ -12,6 +12,8 @@ export type SourceTypeId =
   | 'text'
   | 'color'
   | 'browser'
+  | 'chat'
+  | 'featuredMessage'
   | 'remoteGuest'
   | 'scene'
   | 'extension';

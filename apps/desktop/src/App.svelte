@@ -16,6 +16,7 @@
   import { syncGuestServer, watchGuests } from './features/guests/guestsStore.svelte';
   import { watchGuestChat } from './features/guests/guestChatStore.svelte';
   import { watchChat } from './features/chat/chatStore.svelte';
+  import { watchFeatured } from './features/chat/featuredStore.svelte';
   import { loadOAuthPlatforms } from './features/streaming/accountStore.svelte';
   import { watchSourceSizes } from './features/sources/size/sourceSizes';
   import { watchStoppedCaptures } from './features/sources/capture/stoppedCaptures.svelte';
@@ -77,6 +78,7 @@
       watchRecording(),
       watchStreaming(),
       watchChat(),
+      watchFeatured(),
       watchGuests(),
       watchGuestChat(),
       watchSetup(),

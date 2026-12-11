@@ -4,6 +4,8 @@ import { configOfKind } from '$src/features/sources/properties/configOfKind';
 import type { SourceKind } from '$src/shared/bindings/SourceKind';
 import {
   BROWSER_DEFAULTS,
+  CHAT_OVERLAY_DEFAULTS,
+  FEATURED_DEFAULTS,
   IMAGE_DEFAULTS,
   MEDIA_DEFAULTS,
   SLIDESHOW_DEFAULTS,
@@ -54,6 +56,8 @@ const kinds: SourceKind[] = [
   { type: 'browser', ...BROWSER_DEFAULTS, input: { type: 'localFile', path: '/p.html' } },
   { type: 'scene', scene: 's2' },
   { type: 'remoteGuest', slot: 1, followsGuest: true },
+  { type: 'chat', ...CHAT_OVERLAY_DEFAULTS, platforms: ['kick'], maxLines: 3 },
+  { type: 'featuredMessage', ...FEATURED_DEFAULTS, style: 'minimal' },
 ];
 
 test('every kind survives a round trip through the form', () => {

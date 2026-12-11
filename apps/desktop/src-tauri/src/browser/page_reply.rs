@@ -49,6 +49,7 @@ impl PageReply {
             PageCall::StopRecording => Self::Act(RemoteAction::StopRecording),
             PageCall::StartStreaming => Self::Act(RemoteAction::StartStreaming),
             PageCall::StopStreaming => Self::Act(RemoteAction::StopStreaming),
+            PageCall::OverlayReady => Self::Answer(Value::Null),
         }
     }
 }

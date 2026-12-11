@@ -26,6 +26,8 @@ app_events! {
     SetupChanged => "setup-changed",
     AudioLevels => "audio-levels",
     ChatUpdate => "chat-update",
+    /// The featured chat message queue whenever it changes.
+    FeaturedUpdate => "featured-update",
     GuestsRoom => "guests-room",
     GuestChat => "guest-chat",
     RecordingStatus => "recording-status",

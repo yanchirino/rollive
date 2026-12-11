@@ -7,6 +7,7 @@ use rollive_desktop::audio::{self, TalkHandle};
 use rollive_desktop::browser::{self, BrowserHub};
 use rollive_desktop::catalog;
 use rollive_desktop::chat;
+use rollive_desktop::chat_overlay;
 use rollive_desktop::ext::{ExtCatalog, ExtHub};
 use rollive_desktop::guests::GuestHub;
 use rollive_desktop::logs::LogHandle;
@@ -102,6 +103,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     pages.start();
     app.manage(pages);
     browser::watch(app.handle().clone());
+    app.manage(Mutex::new(chat::ChatActions::default()));
+    app.manage(chat::HistoryState::default());
+    app.manage(chat_overlay::FeaturedQueueState::default());
+    app.manage(chat_overlay::DrawnOverlays::default());
     let media_hub = MediaHub::default();
     app.manage(media_hub.clone());
     app.manage(ProjectorHub::default());
@@ -147,9 +152,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let _ = plugins.reload(&requester);
     app.manage(plugins);
     remote::watch(app.handle().clone());
-    app.manage(Mutex::new(chat::ChatActions::default()));
-    app.manage(chat::HistoryState::default());
     chat::start(app.handle());
+    chat_overlay::start_featured_timer(app.handle());
     let movies = app.path().video_dir()?;
     let folders: Vec<_> = service_folders(&app.state::<setups::support::SetupState>(), &movies);
     std::thread::spawn(move || {

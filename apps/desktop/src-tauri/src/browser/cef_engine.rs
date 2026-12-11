@@ -35,7 +35,7 @@ use rollive_scene::{
     BrowserEvent, BrowserSettings, KeyAction, KeyModifiers, MouseButton, SourceId,
 };
 
-use super::bridge_script::{answer_script, bridge_script};
+use super::bridge_script::bridge_script;
 use super::css_script::css_script;
 use super::framework;
 use super::main_thread::MainThread;
@@ -239,8 +239,8 @@ impl BrowserEngine {
         lock(self.outputs.get(&source)?).frame.take()
     }
 
-    pub fn answer(&mut self, source: SourceId, id: u64, value: &serde_json::Value) {
-        let script = answer_script(id, value);
+    /// Runs `script` in `source`'s page.
+    pub fn run(&mut self, source: SourceId, script: String) {
         self.on_main(move || {
             PAGES.with(|pages| {
                 if let Some(frame) = pages

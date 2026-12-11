@@ -20,6 +20,8 @@
   import type { Size } from './Size';
   import { applyDrag } from './applyDrag';
   import { commitTransforms } from './commitTransforms';
+  import { pagedKind, pageResize } from './pageResize';
+  import { applySceneCommand } from '../setups/setupStore.svelte';
   import { editableItems } from './editableItems';
   import { boundsOf } from './boundsOf';
   import { frameCorners } from './frameCorners';
@@ -133,7 +135,9 @@
     } else {
       const id = drag.item;
       const item = scene.items.find((i) => i.id === id);
-      const keys = { shift: event.shiftKey, control: controlKey(event) };
+      // A page that re-lays out at any size stretches freely: its text never distorts.
+      const paged = pagedKind(sources.find((s) => s.id === item?.source)) !== null;
+      const keys = { shift: event.shiftKey !== paged, control: controlKey(event) };
       const context = { canvas, source: item && sizeOfItem(item) };
       drafts = { [id]: applyDrag(drag.start, drag.mode, { dx, dy, pointer, ...keys }, context) };
     }
@@ -163,7 +167,18 @@
     } else if (done?.type === 'move' && !done.moved) {
       select(scene.id, [done.clicked]);
     }
-    if (changed.length > 0) await commitTransforms(scene.id, changed);
+    const resized = done?.type === 'handle' && done.mode.type === 'resize' ? changed[0] : undefined;
+    const source = sources.find(
+      (s) => s.id === scene.items.find((i) => i.id === resized?.item)?.source,
+    );
+    const kind = pagedKind(source);
+    const paged = resized && source && kind && pageResize(kind, resized.transform);
+    if (paged && source) {
+      await applySceneCommand({ op: 'updateSource', source: source.id, kind: paged.kind });
+      await commitTransforms(scene.id, [{ item: resized.item, transform: paged.transform }]);
+    } else if (changed.length > 0) {
+      await commitTransforms(scene.id, changed);
+    }
     drafts = {};
   }
 

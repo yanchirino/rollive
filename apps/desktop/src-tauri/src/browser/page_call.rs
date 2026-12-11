@@ -12,11 +12,15 @@ pub enum PageCall {
     GetStatus,
     GetCurrentScene,
     GetScenes,
-    SetCurrentScene { name: String },
+    SetCurrentScene {
+        name: String,
+    },
     StartRecording,
     StopRecording,
     StartStreaming,
     StopStreaming,
+    /// An internal chat page loaded and waits for what to draw; no bridge method makes it.
+    OverlayReady,
 }
 
 /// One bridge method: its name, the argument it takes, if any, and the call it makes.
@@ -41,9 +45,13 @@ pub const PAGE_METHODS: [PageMethod; 8] = [
 ];
 
 impl PageCall {
+    /// The wire name of `OverlayReady`.
+    pub const OVERLAY_READY: &'static str = "overlayReady";
+
     /// The lowest level a page needs for this call to run.
     pub fn required(&self) -> PagePermission {
         match self {
+            Self::OverlayReady => PagePermission::None,
             Self::GetStatus => PagePermission::ReadStatus,
             Self::GetCurrentScene | Self::GetScenes => PagePermission::ReadUser,
             Self::SetCurrentScene { .. } => PagePermission::Basic,

@@ -387,6 +387,7 @@ impl Renderer {
         }
         let pages = self.app.state::<BrowserHub>();
         pages.sync(&setup.scenes, setup.video.frame_rate().as_f64());
+        crate::chat_overlay::draw_changed(&self.app, &setup.scenes);
         for (id, change) in pages.frames() {
             change.apply(&mut self.compositor, id);
         }

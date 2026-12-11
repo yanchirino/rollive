@@ -44,6 +44,10 @@ export function buildKind(type: SourceTypeId, c: SourceConfig): SourceKind {
       return { type: 'color', rgba: c.rgba, width: c.width, height: c.height };
     case 'browser':
       return { type: 'browser', ...c.browser };
+    case 'chat':
+      return { type: 'chat', ...c.chatOverlay };
+    case 'featuredMessage':
+      return { type: 'featuredMessage', ...c.featured };
     case 'remoteGuest':
       return { type: 'remoteGuest', slot: c.slot, followsGuest: true };
     case 'scene':

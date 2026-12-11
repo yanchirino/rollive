@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::platform::Platform;
 use crate::stream::{SrtSettings, StreamProtocol};
+use rollive_scene::Platform;
 
 const SEPARATOR: char = '/';
 

@@ -78,5 +78,6 @@ impl ChatHistory {
 /// Records an update and hands it to the webview.
 pub fn publish(app: &AppHandle, update: ChatUpdate) {
     lock(&app.state::<HistoryState>()).apply(&update);
+    crate::chat_overlay::on_chat_update(app, &update);
     let _ = app.emit(AppEvent::ChatUpdate.name(), update);
 }

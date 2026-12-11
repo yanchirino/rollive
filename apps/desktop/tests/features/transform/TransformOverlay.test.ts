@@ -9,6 +9,8 @@ import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
 import { sceneItem } from '$tests/support/sceneItem';
+import { source } from '$tests/support/source';
+import { CHAT_OVERLAY_DEFAULTS } from '$src/features/sources/add/CONTENT_SOURCE_DEFAULTS';
 
 const canvas = { width: 1920, height: 1080 };
 
@@ -208,4 +210,27 @@ test('a selected item without a box shows its source size, scene size and spacin
   for (const px of ['50 px', '670 px', '100 px', '1180 px'])
     expect(screen.getByText(px)).toBeInTheDocument();
   sourceSizes.delete('cam');
+});
+
+test('resizing a chat source stretches freely and moves the size into its page', async () => {
+  const current = richSetup();
+  current.scenes.sources.push(source('chat', 'Chat', { type: 'chat', ...CHAT_OVERLAY_DEFAULTS }));
+  at(current.scenes.scenes, 0).items = [
+    sceneItem('chat', { ...boxTransform(0, 0, 0, 0), bounds: 'none' }),
+  ];
+  sourceSizes.set('chat', { width: 400, height: 600 });
+  const { commands } = mount(current);
+  await gesture('w', { clientX: -200, clientY: 0 });
+  sourceSizes.clear();
+  expect(commands()).toEqual([
+    {
+      op: 'updateSource',
+      source: 'chat',
+      kind: expect.objectContaining({ type: 'chat', width: 600, height: 600 }),
+    },
+    expect.objectContaining({
+      op: 'setTransform',
+      transform: expect.objectContaining({ scaleX: 1, scaleY: 1, x: -200 }),
+    }),
+  ]);
 });

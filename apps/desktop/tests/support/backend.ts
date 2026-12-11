@@ -28,6 +28,7 @@ export const DEFAULT_PREFS: AppPrefs = {
   multiview: { layout: 'horizontalTop8', labels: true, safeArea: true, clickToSwitch: true },
   disabledExtensions: [],
   updates: { autoCheck: true },
+  featured: { seconds: 10, untilRemoved: false },
   destinations: [],
 };
 export const COMMON_FRAME_RATES = [
@@ -86,6 +87,7 @@ export function fakeBackend(handlers: Handlers) {
     ['nvidia_audio_available']: () => false,
     ['media_statuses']: () => [],
     ['browser_available']: () => true,
+    ['featured_status']: () => ({ current: null, waiting: [], remainingMs: null }),
     ['list_fonts']: () => [],
     ['list_monitors']: () => [],
     ['set_tile_labels']: () => null,

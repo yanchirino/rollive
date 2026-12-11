@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 
@@ -10,10 +10,12 @@ use rollive_scene::{
 };
 
 use super::BrowserEngine;
+use super::bridge_script::answer_script;
 use super::browser_action::BrowserAction;
 use super::browser_slot::BrowserSlot;
 use super::main_thread::MainThread;
 use super::page_request::PageRequest;
+use crate::chat_overlay::{overlay_browser, write_overlay_page};
 use crate::media::MediaFrame;
 use crate::shared::lock;
 
@@ -22,6 +24,8 @@ struct Pages {
     slots: HashMap<SourceId, BrowserSlot>,
     engine: BrowserEngine,
     cleared: Vec<SourceId>,
+    /// The internal page chat sources load; `None` when it could not be written.
+    overlay_page: Option<PathBuf>,
 }
 
 /// Every browser source's page, shared by the preview, the mixer and the page controls.
@@ -35,10 +39,14 @@ impl BrowserHub {
     /// `cache` is where pages keep cookies and storage between runs.
     pub fn new(main_thread: MainThread, cache: PathBuf) -> Self {
         let (sender, requests) = mpsc::channel();
+        let overlay_page = write_overlay_page(&cache)
+            .inspect_err(|e| tracing::warn!("chat overlay page not written: {e}"))
+            .ok();
         Self {
             pages: Arc::new(Mutex::new(Pages {
                 slots: HashMap::new(),
                 engine: BrowserEngine::new(main_thread, cache, sender),
+                overlay_page,
                 cleared: Vec::new(),
             })),
             requests: Arc::new(Mutex::new(requests)),
@@ -73,7 +81,7 @@ impl BrowserHub {
             .filter(|id| {
                 !scenes
                     .source(**id)
-                    .is_ok_and(|s| matches!(s.kind, SourceKind::Browser(_)))
+                    .is_ok_and(|s| page_settings(&s.kind, pages.overlay_page.as_deref()).is_some())
             })
             .copied()
             .collect();
@@ -83,12 +91,12 @@ impl BrowserHub {
             }
         }
         for source in scenes.all_sources() {
-            let SourceKind::Browser(settings) = &source.kind else {
+            let Some(settings) = page_settings(&source.kind, pages.overlay_page.as_deref()) else {
                 continue;
             };
             let settings = &BrowserSettings {
                 fps: settings.render_fps(canvas_fps),
-                ..settings.clone()
+                ..settings
             };
             let slot = pages
                 .slots
@@ -175,9 +183,14 @@ impl BrowserHub {
 
     /// Hands `value` back to the page script that made request `id`.
     pub fn answer(&self, source: SourceId, id: u64, value: &serde_json::Value) {
+        self.run(source, answer_script(id, value));
+    }
+
+    /// Runs `script` in `source`'s page when it is open.
+    pub fn run(&self, source: SourceId, script: String) {
         let mut pages = lock(&self.pages);
         if pages.slots.get(&source).is_some_and(BrowserSlot::is_open) {
-            pages.engine.answer(source, id, value);
+            pages.engine.run(source, script);
         }
     }
 
@@ -199,5 +212,13 @@ impl BrowserHub {
         }
         pages.engine.send(source, event);
         true
+    }
+}
+
+/// The page a source shows: its own for browser sources, the internal chat page for chat ones.
+fn page_settings(kind: &SourceKind, overlay_page: Option<&Path>) -> Option<BrowserSettings> {
+    match kind {
+        SourceKind::Browser(settings) => Some(settings.clone()),
+        other => overlay_browser(other, overlay_page?),
     }
 }

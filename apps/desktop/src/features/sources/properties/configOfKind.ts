@@ -62,6 +62,10 @@ export function configOfKind(kind: SourceKind): SourceConfig {
       return { ...c, rgba: kind.rgba, width: kind.width, height: kind.height };
     case 'browser':
       return { ...c, browser: kind };
+    case 'chat':
+      return { ...c, chatOverlay: kind };
+    case 'featuredMessage':
+      return { ...c, featured: kind };
     case 'remoteGuest':
       return { ...c, slot: kind.slot };
     case 'scene':

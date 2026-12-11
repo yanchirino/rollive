@@ -1,14 +1,12 @@
 <script lang="ts">
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
-  import { Globe } from '@lucide/svelte';
   import Field from '$src/shared/ui/Field.svelte';
-  import Icon from '$src/shared/ui/Icon.svelte';
   import NumberField from '$src/shared/ui/NumberField.svelte';
   import Select from '$src/shared/ui/Select.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { BrowserSettings } from '$src/shared/bindings/BrowserSettings';
-  import { browserAvailable } from '../browser/browserAvailable';
+  import BrowserUnavailable from '../browser/BrowserUnavailable.svelte';
   import { CONTENT_SOURCE_RANGES } from './CONTENT_SOURCE_RANGES';
   import { FILE_EXTENSIONS } from './FILE_EXTENSIONS';
   import FilePicker from '$src/shared/ui/FilePicker.svelte';
@@ -21,20 +19,13 @@
 
   let { browser = $bindable() }: Props = $props();
   const URL_PLACEHOLDER = 'https://';
-  let available = $state(true);
-
-  $effect(() => {
-    void browserAvailable().then((value) => (available = value));
-  });
 
   function setLocal(local: boolean) {
     browser.input = local ? { type: 'localFile', path: '' } : { type: 'url', url: '' };
   }
 </script>
 
-{#if !available}
-  <p class="unavailable"><Icon icon={Globe} size={14} />{t('browser.unavailable')}</p>
-{/if}
+<BrowserUnavailable />
 <FormRow label={t('media.localFile')}>
   <Toggle
     checked={browser.input.type === 'localFile'}
@@ -105,19 +96,6 @@
 </FormRow>
 
 <style>
-  .unavailable {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    margin: 0;
-    padding: var(--space-sm) var(--space-md);
-    border: 1px solid var(--color-warning-default);
-    border-radius: var(--radius-md);
-    background: var(--color-warning-subtle);
-    color: var(--color-warning-default);
-    font: var(--text-label);
-  }
-
   .css {
     display: flex;
     gap: var(--space-md);

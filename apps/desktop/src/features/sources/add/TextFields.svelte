@@ -1,7 +1,6 @@
 <script lang="ts">
   import NumberField from '$src/shared/ui/NumberField.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
-  import Select from '$src/shared/ui/Select.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { TextInput } from '$src/shared/bindings/TextInput';
@@ -10,51 +9,24 @@
   import { CONTENT_SOURCE_RANGES } from './CONTENT_SOURCE_RANGES';
   import { FILE_EXTENSIONS } from './FILE_EXTENSIONS';
   import FilePicker from '$src/shared/ui/FilePicker.svelte';
-  import type { FontFamily } from '$src/shared/bindings/FontFamily';
   import FormRow from '$src/shared/ui/FormRow.svelte';
-  import { TEXT_STYLES } from './TEXT_STYLES';
-  import { fontFamilies } from './fontFamilies';
+  import FontFields from './FontFields.svelte';
 
   interface Props {
     text: TextSettings;
   }
 
   let { text = $bindable() }: Props = $props();
-  const SYSTEM_FACE = '';
-  let families = $state<FontFamily[]>([]);
-
-  $effect(() => {
-    void fontFamilies().then((list) => (families = list));
-  });
 
   const origins: readonly { value: TextInput['type']; label: string }[] = $derived([
     { value: 'manual', label: t('text.origin.manual') },
     { value: 'file', label: t('text.origin.file') },
   ]);
-  const faces = $derived.by(() => {
-    const names = families.map((f) => f.name);
-    const saved = text.font.face;
-    const listed = saved === SYSTEM_FACE || names.includes(saved) ? names : [saved, ...names];
-    return [
-      { value: SYSTEM_FACE, label: t('text.systemFont') },
-      ...listed.map((name) => ({ value: name, label: name })),
-    ];
-  });
-  const styles = $derived.by(() => {
-    const own = families.find((f) => f.name === text.font.face)?.styles ?? TEXT_STYLES;
-    const listed = own.includes(text.font.style) ? own : [text.font.style, ...own];
-    return listed.map((style) => ({ value: style, label: style }));
-  });
 
   function setOrigin(origin: TextInput['type']) {
     if (origin === text.input.type) return;
     text.input = origin === 'file' ? { type: 'file', path: '' } : { type: 'manual', text: '' };
     if (origin === 'manual') text.logMode = false;
-  }
-
-  function setFace(face: string) {
-    const own = families.find((f) => f.name === face)?.styles ?? TEXT_STYLES;
-    if (!own.includes(text.font.style)) text.font.style = own[0] ?? TEXT_STYLES[0] ?? '';
   }
 </script>
 
@@ -92,19 +64,7 @@
     </FormRow>
   {/if}
 {/if}
-<FormRow label={t('text.font')}>
-  <Select bind:value={text.font.face} label={t('text.font')} options={faces} onchange={setFace} />
-</FormRow>
-<FormRow label={t('text.style')}>
-  <Select bind:value={text.font.style} label={t('text.style')} options={styles} />
-</FormRow>
-<FormRow label={t('add.size')}>
-  <NumberField
-    bind:value={text.font.size}
-    label={t('add.size')}
-    {...CONTENT_SOURCE_RANGES.fontSize}
-  />
-</FormRow>
+<FontFields bind:font={text.font} />
 <FormRow label={t('text.color1')}>
   <ColorField bind:value={text.color1} label={t('text.color1')} />
 </FormRow>

@@ -1,8 +1,8 @@
 use uuid::Uuid;
 
 use crate::destination::Destination;
-use crate::platform::Platform;
 use crate::setup::Setup;
+use rollive_scene::Platform;
 
 /// Moves the destinations an older setup carried into the app-wide list: one account per
 /// platform, so a platform already there absorbs the setup's own; custom ones are kept by id.

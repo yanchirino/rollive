@@ -1,3 +1,5 @@
+import type { ChatOverlaySettings } from '$src/shared/bindings/ChatOverlaySettings';
+import type { FeaturedSettings } from '$src/shared/bindings/FeaturedSettings';
 import type { BrowserSettings } from '$src/shared/bindings/BrowserSettings';
 import type { ImageSettings } from '$src/shared/bindings/ImageSettings';
 import type { MediaInput } from '$src/shared/bindings/MediaInput';
@@ -75,4 +77,23 @@ export const IMAGE_DEFAULTS: ImageSettings = {
   path: '',
   unloadWhenHidden: false,
   linearAlpha: false,
+};
+
+export const CHAT_OVERLAY_DEFAULTS: ChatOverlaySettings = {
+  style: 'panel',
+  platforms: ['twitch', 'youtube', 'kick'],
+  maxLines: 50,
+  fadeS: 0,
+  background: 0x0b0d1061,
+  font: { face: SYSTEM_FACE, style: 'Regular', size: 13 },
+  width: 400,
+  height: 600,
+};
+
+export const FEATURED_DEFAULTS: FeaturedSettings = {
+  style: 'banner',
+  accent: 0x00aeffff,
+  font: { face: SYSTEM_FACE, style: 'Regular', size: 18 },
+  width: 800,
+  height: 160,
 };

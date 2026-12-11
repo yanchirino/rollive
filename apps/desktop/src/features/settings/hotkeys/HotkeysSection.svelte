@@ -45,6 +45,7 @@
     { value: HotkeyGroup.Scenes, label: 'hotkeys.filter.scenes' },
     { value: HotkeyGroup.Audio, label: 'hotkeys.group.audio' },
     { value: HotkeyGroup.Sources, label: 'hotkeys.filter.sources' },
+    { value: HotkeyGroup.Chat, label: 'hotkeys.group.chat' },
   ];
 
   let query = $state('');

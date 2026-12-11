@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::accessibility::Accessibility;
 use crate::destination::Destination;
+use crate::featured_prefs::FeaturedPrefs;
 use crate::locale::Locale;
 use crate::log_level::LogLevel;
 use crate::multiview::MultiviewPrefs;
@@ -34,6 +35,7 @@ pub struct AppPrefs {
     /// Manifest ids of installed extensions the user switched off.
     pub disabled_extensions: Vec<String>,
     pub updates: UpdatePrefs,
+    pub featured: FeaturedPrefs,
     /// Streaming destinations every setup can pick from.
     pub destinations: Vec<Destination>,
     /// Read once to move an older app-wide push-to-talk onto each microphone.

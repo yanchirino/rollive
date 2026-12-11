@@ -1,3 +1,5 @@
+import type { ChatOverlaySettings } from '$src/shared/bindings/ChatOverlaySettings';
+import type { FeaturedSettings } from '$src/shared/bindings/FeaturedSettings';
 import type { BrowserSettings } from '$src/shared/bindings/BrowserSettings';
 import type { ExtensionConfig } from '$src/shared/bindings/ExtensionConfig';
 import type { CameraFormat } from '$src/shared/bindings/CameraFormat';
@@ -8,6 +10,8 @@ import type { TextSettings } from '$src/shared/bindings/TextSettings';
 import type { CaptureMethod } from './CaptureMethod';
 import {
   BROWSER_DEFAULTS,
+  CHAT_OVERLAY_DEFAULTS,
+  FEATURED_DEFAULTS,
   IMAGE_DEFAULTS,
   MEDIA_DEFAULTS,
   SLIDESHOW_DEFAULTS,
@@ -38,6 +42,8 @@ export interface SourceConfig {
   textSource: TextSettings;
   image: ImageSettings;
   extension: ExtensionConfig;
+  chatOverlay: ChatOverlaySettings;
+  featured: FeaturedSettings;
 }
 
 export const DEFAULT_CONFIG: SourceConfig = {
@@ -63,4 +69,6 @@ export const DEFAULT_CONFIG: SourceConfig = {
   textSource: TEXT_DEFAULTS,
   image: IMAGE_DEFAULTS,
   extension: { extension: '', properties: {} },
+  chatOverlay: CHAT_OVERLAY_DEFAULTS,
+  featured: FEATURED_DEFAULTS,
 };

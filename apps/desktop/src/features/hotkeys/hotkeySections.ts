@@ -47,6 +47,7 @@ export function hotkeySections({ sources, scenes, transitions }: HotkeyOwners): 
   const sections: HotkeySection[] = [
     frontendSection(HotkeyGroup.Output, t('hotkeys.group.output')),
     frontendSection(HotkeyGroup.Scenes, t('hotkeys.group.scenes')),
+    frontendSection(HotkeyGroup.Chat, t('hotkeys.group.chat')),
     {
       key: 'scene',
       heading: select,

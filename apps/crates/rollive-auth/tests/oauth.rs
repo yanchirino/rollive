@@ -4,7 +4,8 @@ use std::sync::Mutex;
 use std::thread;
 
 use rollive_auth::{
-    AuthError, CALLBACK_PORT, Callback, Loopback, Pkce, Provider, authorize, authorize_url, refresh,
+    AuthError, CALLBACK_PORT, Callback, Loopback, Pkce, Provider, SignInOutcome, authorize,
+    authorize_url, refresh,
 };
 use rollive_setup::Platform;
 
@@ -80,6 +81,16 @@ fn callbacks_need_a_code_or_token() {
     let token = Callback::from_target("/callback?access_token=t&state=s").unwrap();
     assert_eq!(token.access_token.as_deref(), Some("t"));
     assert_eq!(Callback::from_target("/callback"), None);
+    let denied = Callback::from_target("/callback?error=access_denied&state=s").unwrap();
+    assert_eq!(denied.error.as_deref(), Some("access_denied"));
+}
+
+#[test]
+fn result_pages_carry_their_outcome() {
+    for outcome in [SignInOutcome::Connected, SignInOutcome::Failed] {
+        let page = outcome.page();
+        assert!(page.contains(&format!("<body class=\"{}\">", outcome.as_str())));
+    }
 }
 
 #[test]
@@ -94,13 +105,28 @@ fn loopback_relays_fragments_and_checks_state() {
     let callback = loopback.wait("good").unwrap();
     let (first, second) = browser.join().unwrap();
     assert!(first.contains("location.hash"));
-    assert!(second.contains("Rollive"));
+    assert!(second.contains(SignInOutcome::Connected.as_str()));
     assert_eq!(callback.access_token.as_deref(), Some("tok"));
     let loopback = Loopback::bind(0).unwrap();
     let redirect = loopback.redirect_uri().unwrap();
     let browser = thread::spawn(move || get(&format!("{redirect}?code=c&state=evil")));
     assert!(matches!(loopback.wait("good"), Err(AuthError::Denied)));
-    browser.join().unwrap();
+    assert!(
+        browser
+            .join()
+            .unwrap()
+            .contains(SignInOutcome::Failed.as_str())
+    );
+    let loopback = Loopback::bind(0).unwrap();
+    let redirect = loopback.redirect_uri().unwrap();
+    let browser = thread::spawn(move || get(&format!("{redirect}?error=access_denied&state=good")));
+    assert!(matches!(loopback.wait("good"), Err(AuthError::Denied)));
+    assert!(
+        browser
+            .join()
+            .unwrap()
+            .contains(SignInOutcome::Failed.as_str())
+    );
 }
 
 #[test]

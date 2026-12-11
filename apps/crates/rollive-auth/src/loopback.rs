@@ -3,16 +3,15 @@ use std::net::{Ipv4Addr, TcpListener};
 
 use crate::auth_error::AuthError;
 use crate::callback::Callback;
+use crate::sign_in_outcome::SignInOutcome;
 
 /// Twitch only accepts the exact redirect registered for the app, so the port cannot vary.
 pub const CALLBACK_PORT: u16 = 47123;
 const PATH: &str = "/callback";
 /// Implicit flows put the token in the URL fragment, which browsers never send; this page
 /// re-requests the same path with the fragment as the query string.
-const FRAGMENT_PAGE: &str = "<!doctype html><script>\
+const FRAGMENT_PAGE: &str = "<!doctype html><script>if (location.hash) \
     location.replace(location.pathname + '?' + location.hash.slice(1))</script>";
-const DONE_PAGE: &str = "<!doctype html><title>Rollive</title><p>Rollive ✓</p>\
-    <script>window.close()</script>";
 
 /// A one-shot local HTTP server that receives the OAuth redirect.
 #[derive(Debug)]
@@ -34,7 +33,7 @@ impl Loopback {
         ))
     }
 
-    /// Serves requests until one carries a code or token whose `state` matches.
+    /// Serves requests until the provider answers; only a matching `state` without error succeeds.
     pub fn wait(&self, state: &str) -> Result<Callback, AuthError> {
         loop {
             let (mut stream, _) = self.listener.accept()?;
@@ -47,23 +46,29 @@ impl Loopback {
                 header.clear();
             }
             let target = request_line.split(' ').nth(1).unwrap_or_default();
-            let callback = Callback::from_target(target);
-            let page = if callback.is_some() {
-                DONE_PAGE
-            } else {
-                FRAGMENT_PAGE
+            let Some(callback) = Callback::from_target(target) else {
+                reply(&mut stream, FRAGMENT_PAGE)?;
+                continue;
             };
-            write!(
-                stream,
-                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\
-                 Content-Length: {}\r\nConnection: close\r\n\r\n{page}",
-                page.len()
-            )?;
-            match callback {
-                Some(callback) if callback.state == state => return Ok(callback),
-                Some(_) => return Err(AuthError::Denied),
-                None => {}
-            }
+            let outcome = if callback.error.is_none() && callback.state == state {
+                SignInOutcome::Connected
+            } else {
+                SignInOutcome::Failed
+            };
+            reply(&mut stream, &outcome.page())?;
+            return match outcome {
+                SignInOutcome::Connected => Ok(callback),
+                SignInOutcome::Failed => Err(AuthError::Denied),
+            };
         }
     }
+}
+
+fn reply(stream: &mut impl Write, page: &str) -> std::io::Result<()> {
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\
+         Content-Length: {}\r\nConnection: close\r\n\r\n{page}",
+        page.len()
+    )
 }

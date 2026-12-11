@@ -89,9 +89,8 @@ jobs:
           Invoke-WebRequest $tunnel -OutFile "$libs\cloudflared.exe"
           pnpm --dir apps/desktop tauri build --features browser --no-bundle
           $runtime = Get-ChildItem $env:CEF_PATH -Recurse -Filter libcef.dll | Select-Object -First 1
-          $cef = $runtime.Directory.Parent.FullName
-          Copy-Item "$cef\Release\*" $libs -Recurse
-          Copy-Item "$cef\Resources\*" $libs -Recurse
+          $sdk = 'include', 'cmake', 'libcef_dll', 'CMakeLists.txt', 'CREDITS.html', '*.lib'
+          Get-ChildItem $runtime.Directory -Exclude $sdk | Copy-Item -Destination $libs -Recurse
           $resources = '{\"bundle\":{\"createUpdaterArtifacts\":' + $env:UPDATER + ',' +
             '\"resources\":{\"bundle-libs/*\":\"./\",\"bundle-libs/locales/*\":\"./locales/\"}}}'
           pnpm --dir apps/desktop tauri build --bundles nsis msi --features browser --config $resources

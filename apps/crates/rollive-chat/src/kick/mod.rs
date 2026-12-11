@@ -1,4 +1,6 @@
+mod badges;
 mod client;
+mod emotes;
 mod payload;
 mod updates;
 

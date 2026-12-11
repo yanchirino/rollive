@@ -1,4 +1,6 @@
 mod actions;
+mod chat_account;
+mod chat_delivery;
 mod endpoints;
 mod history;
 pub mod operations;
@@ -8,6 +10,8 @@ pub mod support;
 mod watcher;
 
 pub use actions::ChatActions;
+pub use chat_account::ChatAccount;
+pub use chat_delivery::ChatDelivery;
 pub use endpoints::Endpoints;
 pub use history::{ChatHistory, HistoryState, publish};
 pub use reader::Reader;

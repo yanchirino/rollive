@@ -1,7 +1,8 @@
 use reqwest::Method;
-use rollive_broadcast::{Session, send, twitch};
+use rollive_broadcast::{Data, Session, send, twitch};
 use serde_json::json;
 
+use super::badge_images::{BadgeImages, BadgeSet};
 use crate::error::ChatError;
 
 /// Twitch moderation, which IRC no longer offers.
@@ -54,5 +55,18 @@ impl Helix {
                 .json(&json!({ "data": { "user_id": user_id, "duration": seconds } })),
         )?;
         Ok(())
+    }
+
+    /// Global badges first so the channel's own subscriber badges replace them.
+    pub fn badge_images(&self) -> Result<BadgeImages, ChatError> {
+        let global = self
+            .session
+            .get::<Data<BadgeSet>>("/chat/badges/global", &[])?;
+        let channel = self
+            .session
+            .get::<Data<BadgeSet>>("/chat/badges", &[("broadcaster_id", &self.broadcaster)])?;
+        Ok(BadgeImages::from_sets(
+            global.data.into_iter().chain(channel.data),
+        ))
     }
 }

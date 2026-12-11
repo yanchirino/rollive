@@ -44,6 +44,7 @@ pub struct ItemSnippet {
     pub display_message: String,
     pub message_deleted_details: Option<Deleted>,
     pub user_banned_details: Option<Banned>,
+    pub super_chat_details: Option<SuperChat>,
     pub super_sticker_details: Option<SuperSticker>,
     pub gift_details: Option<Gift>,
     pub poll_details: Option<Poll>,
@@ -51,9 +52,21 @@ pub struct ItemSnippet {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "mirrors the flags of YouTube's authorDetails"
+)]
 pub struct Author {
     pub channel_id: String,
     pub display_name: String,
+    #[serde(default)]
+    pub is_chat_owner: bool,
+    #[serde(default)]
+    pub is_chat_moderator: bool,
+    #[serde(default)]
+    pub is_chat_sponsor: bool,
+    #[serde(default)]
+    pub is_verified: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -72,6 +85,22 @@ pub struct Banned {
 #[serde(rename_all = "camelCase")]
 pub struct SuperSticker {
     pub amount_display_string: String,
+    pub super_sticker_metadata: Option<StickerMetadata>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StickerMetadata {
+    #[serde(default)]
+    pub alt_text: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuperChat {
+    pub amount_display_string: String,
+    #[serde(default)]
+    pub user_comment: String,
 }
 
 #[derive(Debug, Deserialize)]

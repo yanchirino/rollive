@@ -2,6 +2,7 @@ use rollive_setup::Platform;
 use serde::{Deserialize, Serialize};
 
 use crate::chat_message::ChatMessage;
+use crate::chat_reach::ChatReach;
 
 /// Something that changes the chat panel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,5 +23,9 @@ pub enum ChatUpdate {
     MembersOnly {
         platform: Platform,
         on: bool,
+    },
+    Reach {
+        platform: Platform,
+        reach: ChatReach,
     },
 }

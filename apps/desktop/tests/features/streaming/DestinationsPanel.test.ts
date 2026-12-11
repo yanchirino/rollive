@@ -1,3 +1,4 @@
+import { openChats } from '$tests/support/chatAccounts';
 import type { Operation } from '$src/shared/bindings/OperationMap';
 import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
@@ -35,7 +36,7 @@ function mount(all: Destination[], on: string[], live = false) {
     }),
     set_broadcast: (args) => ({ ...current, broadcast: args.broadcast }),
     ['connect_account']: () => ({ ...DEFAULT_PREFS, destinations: [...all, kick] }),
-    ['chat_accounts']: () => ['twitch', 'kick'],
+    ['chat_accounts']: () => openChats('twitch', 'kick'),
     ['search_categories']: () => [justChatting],
   });
   prefs.value = { ...DEFAULT_PREFS, destinations: all };
@@ -48,7 +49,7 @@ function mount(all: Destination[], on: string[], live = false) {
 beforeEach(() => {
   closeView();
   Object.assign(streaming, IDLE_STREAMING);
-  chat.accounts = ['twitch'];
+  chat.accounts = openChats('twitch');
   broadcast.failed = [];
   broadcast.live = [];
   accounts.oauth = ['twitch', 'youtube', 'kick'];
@@ -170,7 +171,7 @@ test('a failed sign-in says so on its row', async () => {
 });
 
 test('YouTube broadcasts start private and the visibility is saved', async () => {
-  chat.accounts = ['youtube'];
+  chat.accounts = openChats('youtube');
   const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
   const sent = mount([youtube], ['yt']);
   expect(screen.getByText('Privada')).toBeInTheDocument();
@@ -199,7 +200,7 @@ test('with stream keys only, rows show the channel and nothing that needs an acc
 });
 
 test('YouTube options are saved and locked once live', async () => {
-  chat.accounts = ['youtube'];
+  chat.accounts = openChats('youtube');
   const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
   const sent = mount([youtube], ['yt']);
   await userEvent.click(screen.getByRole('button', { name: 'Opciones de YouTube' }));
@@ -223,7 +224,7 @@ test('YouTube options are saved and locked once live', async () => {
 });
 
 test('platform stages come from their APIs and a preview goes live', async () => {
-  chat.accounts = ['youtube', 'twitch'];
+  chat.accounts = openChats('youtube', 'twitch');
   const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
   let stage: LiveStage = 'preview';
   const backend = fakeBackend({
@@ -267,7 +268,7 @@ test('platform stages come from their APIs and a preview goes live', async () =>
 });
 
 test('YouTube without a signal says so', async () => {
-  chat.accounts = ['youtube'];
+  chat.accounts = openChats('youtube');
   const youtube = destination({ id: 'yt', platform: 'youtube', name: 'janedoe' });
   fakeBackend({
     ['streaming_status']: () => ({ ...IDLE_STREAMING, active: true }),

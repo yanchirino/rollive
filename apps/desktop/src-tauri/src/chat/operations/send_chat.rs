@@ -1,10 +1,13 @@
 use super::super::endpoints::Endpoints;
-use crate::accounts::account_token;
+use crate::accounts::{account_token, renew_token};
 use crate::catalog::{Operation, OperationError};
 #[allow(unused_imports)]
 use crate::chat::support::{ActionsState, targets};
+use crate::chat::{ChatDelivery, publish};
 use crate::setups::support::SetupState;
 use crate::shared::lock;
+use rollive_broadcast::BroadcastError;
+use rollive_chat::{ChatError, ChatReach, ChatUpdate};
 use rollive_setup::Platform;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -23,13 +26,16 @@ pub struct SendChat;
 
 impl Operation<AppHandle> for SendChat {
     const NAME: &'static str = "send_chat";
-    const DESCRIPTION: &'static str =
-        "Posts `text` to the chat of every followed destination on `platforms`.";
+    const DESCRIPTION: &'static str = "Posts `text` to the chat of every followed destination on `platforms` and reports how \
+         each platform took it.";
     type Args = SendChatArgs;
-    type Output = ();
+    type Output = Vec<ChatDelivery>;
 
-    fn run(app: &AppHandle, args: SendChatArgs) -> std::result::Result<(), OperationError> {
-        perform(app.clone(), args.text, args.platforms).map_err(OperationError::failed)
+    fn run(
+        app: &AppHandle,
+        args: SendChatArgs,
+    ) -> std::result::Result<Vec<ChatDelivery>, OperationError> {
+        Ok(perform(app.clone(), args.text, args.platforms))
     }
 }
 
@@ -37,24 +43,39 @@ impl Operation<AppHandle> for SendChat {
     clippy::needless_pass_by_value,
     reason = "arguments arrive deserialized and owned"
 )]
-fn perform(app: AppHandle, text: String, platforms: Vec<Platform>) -> Result<(), String> {
+fn perform(app: AppHandle, text: String, platforms: Vec<Platform>) -> Vec<ChatDelivery> {
     let setups = app.state::<SetupState>();
     let actions = app.state::<ActionsState>();
     let mut actions = lock(&actions);
-    // One platform refusing must not keep the message from the others.
-    let mut failed = Vec::new();
-    for platform in platforms {
-        for target in targets(&setups, platform) {
-            if let Err(error) =
-                actions.send(&Endpoints::live(), &target, &account_token(platform), &text)
+    platforms
+        .into_iter()
+        .map(|platform| {
+            let token = account_token(platform);
+            let mut send = |token: &str| {
+                targets(&setups, platform)
+                    .iter()
+                    .find_map(|target| actions.send(&Endpoints::live(), target, token, &text).err())
+            };
+            let mut failure = send(&token);
+            if matches!(failure, Some(ChatError::Api(BroadcastError::Unauthorized)))
+                && let Some(renewed) = renew_token(platform)
             {
-                failed.push(format!("{platform:?}: {error}"));
+                failure = send(&renewed.access_token);
             }
-        }
-    }
-    if failed.is_empty() {
-        Ok(())
-    } else {
-        Err(failed.join("; "))
-    }
+            let reach = match &failure {
+                None => Some(ChatReach::Open),
+                Some(ChatError::Api(BroadcastError::Unauthorized)) => Some(ChatReach::Expired),
+                Some(ChatError::NoLiveChat | ChatError::Ended) => Some(ChatReach::NotLive),
+                Some(_) => None,
+            };
+            if let Some(reach) = reach {
+                publish(&app, ChatUpdate::Reach { platform, reach });
+            }
+            let error = failure.map(|error| error.to_string());
+            if let Some(error) = &error {
+                tracing::warn!(?platform, %error, "chat message refused");
+            }
+            ChatDelivery { platform, error }
+        })
+        .collect()
 }

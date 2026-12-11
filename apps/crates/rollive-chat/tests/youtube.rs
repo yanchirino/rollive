@@ -2,7 +2,7 @@
 mod support;
 
 use rollive_chat::youtube::YoutubeChat;
-use rollive_chat::{ChatError, ChatKind, ChatUpdate};
+use rollive_chat::{Badge, BadgeRole, ChatError, ChatKind, ChatPart, ChatUpdate};
 use support::{OK, http_server};
 
 const BROADCASTS: &str = r#"{"items":[{"snippet":{}},{"snippet":{"liveChatId":"LC"}}]}"#;
@@ -101,7 +101,8 @@ fn without_a_live_broadcast_there_is_no_chat() {
 
 const EVENTS: &str = r#"[{"items":[
   {"id":"s1","snippet":{"type":"superStickerEvent",
-   "superStickerDetails":{"amountDisplayString":"5,00 €"}},
+   "superStickerDetails":{"amountDisplayString":"5,00 €",
+   "superStickerMetadata":{"altText":"Gato bailando"}}},
    "authorDetails":{"channelId":"UC1","displayName":"Ana"}},
   {"id":"g1","snippet":{"type":"giftEvent","giftDetails":{"giftName":"Corazón","comboCount":3}},
    "authorDetails":{"channelId":"UC2","displayName":"Bob"}},
@@ -122,14 +123,23 @@ fn events_tombstones_and_members_only_mode_are_mapped() {
     let (api, server) = http_server(vec![(OK, BROADCASTS), (OK, EVENTS)]);
     let mut chat = YoutubeChat::connect(&api, "tok").unwrap();
     let updates = chat.read().unwrap();
-    let texts: Vec<&str> = updates
+    let texts: Vec<(String, Option<&str>)> = updates
         .iter()
         .filter_map(|u| match u {
-            ChatUpdate::Message(m) if m.kind == ChatKind::Event => Some(m.text.as_str()),
+            ChatUpdate::Message(m) if m.kind == ChatKind::Event => {
+                Some((m.text(), m.amount.as_deref()))
+            }
             _ => None,
         })
         .collect();
-    assert_eq!(texts, ["5,00 €", "Corazón × 3", "¿Juego? · A 5 · B 3"]);
+    assert_eq!(
+        texts,
+        [
+            ("Gato bailando".to_string(), Some("5,00 €")),
+            ("Corazón × 3".to_string(), None),
+            ("¿Juego? · A 5 · B 3".to_string(), None),
+        ]
+    );
     assert!(matches!(&updates[3], ChatUpdate::Deleted { id, .. } if id == "m9"));
     assert!(matches!(
         updates[4],
@@ -154,4 +164,51 @@ fn a_permanent_ban_returns_the_id_that_lifts_it() {
     assert!(seen[1].1.contains(r#""channelId":"UC9""#));
     assert!(!seen[1].1.contains("banDurationSeconds"));
     assert_eq!(seen[2].0, "DELETE /liveChat/bans?id=B1");
+}
+
+const RICH: &str = r#"[{"items":[
+  {"id":"r1","snippet":{"type":"textMessageEvent",
+   "displayMessage":"hola :face-blue-smiling: a las 10:30: ok :_miembro:"},
+   "authorDetails":{"channelId":"UC1","displayName":"Mod","isChatModerator":true,
+   "isChatSponsor":true}},
+  {"id":"r2","snippet":{"type":"superChatEvent","displayMessage":"5,00 € de Bob",
+   "superChatDetails":{"amountDisplayString":"5,00 €","userComment":"¡Sigue así!"}},
+   "authorDetails":{"channelId":"UC2","displayName":"Bob","isChatOwner":true}}
+]}]"#;
+
+#[test]
+fn shortcodes_badges_and_super_chats_are_read() {
+    let (api, server) = http_server(vec![(OK, BROADCASTS), (OK, RICH)]);
+    let mut chat = YoutubeChat::connect(&api, "tok").unwrap();
+    let updates = chat.read().unwrap();
+    let [ChatUpdate::Message(text), ChatUpdate::Message(paid)] = &updates[..] else {
+        panic!("expected two messages");
+    };
+    let emoji = |name: &str| ChatPart::Emote {
+        name: name.into(),
+        url: None,
+    };
+    assert_eq!(
+        text.parts,
+        [
+            ChatPart::text("hola "),
+            emoji("face blue smiling"),
+            ChatPart::text(" a las 10:30: ok "),
+            emoji("miembro"),
+        ]
+    );
+    let roles: Vec<BadgeRole> = text.badges.iter().map(|b| b.role).collect();
+    assert_eq!(roles, [BadgeRole::Moderator, BadgeRole::Member]);
+    assert_eq!(text.color, None);
+    assert_eq!(paid.text(), "¡Sigue así!");
+    assert_eq!(paid.amount.as_deref(), Some("5,00 €"));
+    assert_eq!(
+        paid.badges,
+        [Badge {
+            role: BadgeRole::Owner,
+            label: "owner".into(),
+            image: None,
+        }]
+    );
+    server.join().unwrap();
 }

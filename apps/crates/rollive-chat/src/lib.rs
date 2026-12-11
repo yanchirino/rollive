@@ -1,12 +1,20 @@
+mod badge;
+mod badge_role;
 mod chat_kind;
 mod chat_message;
+mod chat_part;
+mod chat_reach;
 mod chat_update;
 mod error;
 pub mod kick;
 pub mod twitch;
 pub mod youtube;
 
+pub use badge::Badge;
+pub use badge_role::BadgeRole;
 pub use chat_kind::ChatKind;
 pub use chat_message::ChatMessage;
+pub use chat_part::ChatPart;
+pub use chat_reach::ChatReach;
 pub use chat_update::ChatUpdate;
 pub use error::ChatError;

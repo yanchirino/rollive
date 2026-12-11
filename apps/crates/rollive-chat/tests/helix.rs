@@ -39,3 +39,31 @@ fn unknown_users_are_rejected() {
     ));
     server.join().unwrap();
 }
+
+#[test]
+fn channel_badges_replace_global_ones() {
+    let users = r#"{"data":[{"id":"u","login":"u","display_name":"U"}]}"#;
+    let (api, server) = http_server(vec![
+        (OK, users),
+        (OK, users),
+        (
+            OK,
+            r#"{"data":[{"set_id":"subscriber","versions":[{"id":"0","image_url_2x":"g.png"}]},
+            {"set_id":"vip","versions":[{"id":"1","image_url_2x":"v.png"}]}]}"#,
+        ),
+        (
+            OK,
+            r#"{"data":[{"set_id":"subscriber","versions":[{"id":"0","image_url_2x":"c.png"}]}]}"#,
+        ),
+    ]);
+    let images = Helix::connect(&api, "cid", "tok", "u")
+        .unwrap()
+        .badge_images()
+        .unwrap();
+    assert_eq!(images.get("subscriber", "0").as_deref(), Some("c.png"));
+    assert_eq!(images.get("vip", "1").as_deref(), Some("v.png"));
+    assert_eq!(images.get("vip", "2"), None);
+    let seen = server.join().unwrap();
+    assert_eq!(seen[2].0, "GET /chat/badges/global");
+    assert_eq!(seen[3].0, "GET /chat/badges?broadcaster_id=u");
+}

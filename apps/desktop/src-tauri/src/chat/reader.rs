@@ -6,11 +6,12 @@ use std::time::Duration;
 
 use rollive_broadcast::BroadcastError;
 use rollive_chat::kick::KickChat;
-use rollive_chat::twitch::TwitchChat;
+use rollive_chat::twitch::{BadgeImages, TwitchChat};
 use rollive_chat::youtube::YoutubeChat;
-use rollive_chat::{ChatError, ChatUpdate};
+use rollive_chat::{ChatError, ChatReach, ChatUpdate};
 use rollive_setup::Platform;
 
+use super::actions::helix;
 use super::endpoints::Endpoints;
 use super::readers::ChatTarget;
 
@@ -40,7 +41,7 @@ impl Reader {
                     stop: &stopped,
                 };
                 let ended = match target.platform {
-                    Platform::Twitch => session.twitch(&endpoints, &target.channel),
+                    Platform::Twitch => session.twitch(&endpoints, &target, &token_of),
                     Platform::Kick => session.kick(&endpoints, &target.channel),
                     Platform::Youtube => session.youtube(&endpoints, &token_of, &renew),
                     Platform::Custom => return,
@@ -92,12 +93,18 @@ impl Session<'_> {
             .ok()
     }
 
-    fn twitch(&self, endpoints: &Endpoints, channel: &str) -> bool {
-        let Some(mut chat) =
-            self.connected(TwitchChat::connect(&endpoints.twitch_irc, channel, None))
-        else {
+    fn twitch(
+        &self,
+        endpoints: &Endpoints,
+        target: &ChatTarget,
+        token_of: &impl Fn(Platform) -> String,
+    ) -> bool {
+        let connected = TwitchChat::connect(&endpoints.twitch_irc, &target.channel, None);
+        let Some(chat) = self.connected(connected) else {
             return false;
         };
+        let mut chat =
+            chat.with_badges(badge_images(endpoints, target, &token_of(Platform::Twitch)));
         self.pump(|| chat.read())
     }
 
@@ -127,10 +134,24 @@ impl Session<'_> {
             },
             other => other,
         };
+        self.reach(match &connected {
+            Ok(_) => ChatReach::Open,
+            Err(ChatError::Api(BroadcastError::Unauthorized)) => ChatReach::Expired,
+            Err(_) => ChatReach::NotLive,
+        });
         let Some(mut chat) = self.connected(connected) else {
             return false;
         };
-        self.pump(|| chat.read())
+        let stopped = self.pump(|| chat.read());
+        if !stopped {
+            self.reach(ChatReach::NotLive);
+        }
+        stopped
+    }
+
+    fn reach(&self, reach: ChatReach) {
+        let platform = self.platform;
+        let _ = self.sender.send(ChatUpdate::Reach { platform, reach });
     }
 
     fn pump(&self, mut read: impl FnMut() -> Result<Vec<ChatUpdate>, ChatError>) -> bool {
@@ -142,4 +163,15 @@ impl Session<'_> {
             }
         }
     }
+}
+
+/// Badge images need a Helix token; without an account, badges show as icons.
+fn badge_images(endpoints: &Endpoints, target: &ChatTarget, token: &str) -> BadgeImages {
+    if token.is_empty() {
+        return BadgeImages::default();
+    }
+    helix(endpoints, target, token)
+        .and_then(|helix| helix.badge_images())
+        .inspect_err(|error| tracing::debug!(%error, "twitch badges unavailable"))
+        .unwrap_or_default()
 }

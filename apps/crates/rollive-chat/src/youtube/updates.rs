@@ -1,8 +1,11 @@
 use rollive_setup::Platform;
 
+use super::badges;
 use super::payload::{Item, ItemSnippet};
+use super::shortcodes;
 use crate::chat_kind::ChatKind;
 use crate::chat_message::ChatMessage;
+use crate::chat_part::ChatPart;
 use crate::chat_update::ChatUpdate;
 
 const TEXT: &str = "textMessageEvent";
@@ -59,16 +62,41 @@ pub fn to_update(item: Item) -> Option<ChatUpdate> {
     } else {
         return None;
     };
-    let text = text_of(&item.snippet)?;
+    let (parts, amount) = content_of(&item.snippet)?;
     let author = item.author_details?;
     Some(ChatUpdate::Message(ChatMessage {
         id: item.id,
         platform,
+        badges: badges::of(&author),
         author: author.display_name,
         author_id: author.channel_id,
-        text,
+        parts,
+        color: None,
+        amount,
         kind,
     }))
+}
+
+/// Paid messages carry their amount apart; a Super Sticker's image is not in the API, only its
+/// description.
+fn content_of(snippet: &ItemSnippet) -> Option<(Vec<ChatPart>, Option<String>)> {
+    if let Some(chat) = &snippet.super_chat_details {
+        let comment = shortcodes::parts(&chat.user_comment);
+        return Some((comment, Some(chat.amount_display_string.clone())));
+    }
+    if let Some(sticker) = &snippet.super_sticker_details {
+        let alt = sticker
+            .super_sticker_metadata
+            .as_ref()
+            .map_or("", |m| m.alt_text.as_str());
+        let parts = [alt]
+            .into_iter()
+            .filter(|a| !a.is_empty())
+            .map(ChatPart::text)
+            .collect();
+        return Some((parts, Some(sticker.amount_display_string.clone())));
+    }
+    Some((shortcodes::parts(&text_of(snippet)?), None))
 }
 
 /// YouTube's own wording when it sends one; polls are silent and only their final tally is
@@ -89,9 +117,6 @@ fn text_of(snippet: &ItemSnippet) -> Option<String> {
     }
     if !snippet.display_message.is_empty() {
         return Some(snippet.display_message.clone());
-    }
-    if let Some(sticker) = &snippet.super_sticker_details {
-        return Some(sticker.amount_display_string.clone());
     }
     if let Some(gift) = &snippet.gift_details {
         return Some(match gift.combo_count {

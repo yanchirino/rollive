@@ -33,11 +33,19 @@ impl KickChat {
             .error_for_status()?
             .json()?;
         let (mut socket, _) = tungstenite::connect(pusher)?;
-        let subscribe = json!({
-            "event": "pusher:subscribe",
-            "data": { "auth": "", "channel": format!("chatrooms.{}.v2", channel.chatroom.id) },
-        });
-        socket.send(Message::text(subscribe.to_string()))?;
+        // Gifts and other channel-wide events arrive on the channel's own topics, not the chatroom.
+        let topics = [
+            format!("chatrooms.{}.v2", channel.chatroom.id),
+            format!("chatroom_{}", channel.chatroom.id),
+            format!("channel_{}", channel.id),
+        ];
+        for topic in topics {
+            let subscribe = json!({
+                "event": "pusher:subscribe",
+                "data": { "auth": "", "channel": topic },
+            });
+            socket.send(Message::text(subscribe.to_string()))?;
+        }
         Ok(Self { socket })
     }
 
@@ -53,7 +61,11 @@ impl KickChat {
             let pong = json!({ "event": "pusher:pong", "data": {} });
             self.socket.send(Message::text(pong.to_string()))?;
         }
-        Ok(to_update(&frame).into_iter().collect())
+        let update = to_update(&frame);
+        if update.is_none() && !frame.event.starts_with("pusher") {
+            tracing::info!(event = %frame.event, data = %frame.data, "unhandled Kick event");
+        }
+        Ok(update.into_iter().collect())
     }
 }
 

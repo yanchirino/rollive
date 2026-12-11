@@ -3,6 +3,7 @@ use std::net::TcpStream;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
+use super::badge_images::BadgeImages;
 use super::irc_line::IrcLine;
 use super::updates::to_update;
 use crate::chat_update::ChatUpdate;
@@ -19,6 +20,7 @@ const PING: &str = "PING";
 pub struct TwitchChat {
     socket: WebSocket<MaybeTlsStream<TcpStream>>,
     channel: String,
+    badges: BadgeImages,
 }
 
 impl TwitchChat {
@@ -38,7 +40,11 @@ impl TwitchChat {
             socket.send(Message::text(format!("NICK {ANONYMOUS}")))?;
         }
         socket.send(Message::text(format!("JOIN #{channel}")))?;
-        Ok(Self { socket, channel })
+        Ok(Self {
+            socket,
+            channel,
+            badges: BadgeImages::default(),
+        })
     }
 
     /// Blocks for the next frame and returns the chat updates it carried; answers pings.
@@ -51,11 +57,17 @@ impl TwitchChat {
             if line.command == PING {
                 self.socket
                     .send(Message::text(format!("PONG :{}", line.trailing)))?;
-            } else if let Some(update) = to_update(&line) {
+            } else if let Some(update) = to_update(&line, &self.badges) {
                 updates.push(update);
             }
         }
         Ok(updates)
+    }
+
+    #[must_use]
+    pub fn with_badges(mut self, badges: BadgeImages) -> Self {
+        self.badges = badges;
+        self
     }
 
     pub fn send(&mut self, text: &str) -> Result<(), ChatError> {

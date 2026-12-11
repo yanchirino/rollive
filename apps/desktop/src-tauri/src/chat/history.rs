@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 use std::sync::Mutex;
 
-use rollive_chat::{ChatMessage, ChatUpdate};
+use rollive_chat::{ChatMessage, ChatReach, ChatUpdate};
 use rollive_setup::Platform;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -12,7 +12,10 @@ const KEPT: usize = 500;
 
 /// The chat as the panel shows it, so a reloaded webview starts where it was.
 #[derive(Debug, Default)]
-pub struct ChatHistory(VecDeque<ChatMessage>);
+pub struct ChatHistory {
+    lines: VecDeque<ChatMessage>,
+    reach: Vec<(Platform, ChatReach)>,
+}
 
 pub type HistoryState = Mutex<ChatHistory>;
 
@@ -21,33 +24,50 @@ impl ChatHistory {
         match update {
             ChatUpdate::Message(message) => {
                 let same = |m: &ChatMessage| m.platform == message.platform && m.id == message.id;
-                if let Some(kept) = self.0.iter_mut().find(|m| same(m)) {
+                if let Some(kept) = self.lines.iter_mut().find(|m| same(m)) {
                     *kept = message.clone();
                 } else {
-                    self.0.push_back(message.clone());
-                    if self.0.len() > KEPT {
-                        self.0.pop_front();
+                    self.lines.push_back(message.clone());
+                    if self.lines.len() > KEPT {
+                        self.lines.pop_front();
                     }
                 }
             }
             ChatUpdate::Deleted { platform, id } => {
-                self.0.retain(|m| !(m.platform == *platform && m.id == *id));
+                self.lines
+                    .retain(|m| !(m.platform == *platform && m.id == *id));
             }
             ChatUpdate::Cleared { platform, author } => {
-                self.0
+                self.lines
                     .retain(|m| !(m.platform == *platform && m.author == *author));
             }
             ChatUpdate::MembersOnly { .. } => {}
+            ChatUpdate::Reach { platform, reach } => {
+                self.reach.retain(|(p, _)| p != platform);
+                self.reach.push((*platform, *reach));
+            }
         }
     }
 
+    /// YouTube's chat is closed until its reader finds a live broadcast.
+    pub fn reach(&self, platform: Platform) -> ChatReach {
+        self.reach.iter().find(|(p, _)| *p == platform).map_or(
+            if platform == Platform::Youtube {
+                ChatReach::NotLive
+            } else {
+                ChatReach::Open
+            },
+            |(_, reach)| *reach,
+        )
+    }
+
     pub fn messages(&self) -> Vec<ChatMessage> {
-        self.0.iter().cloned().collect()
+        self.lines.iter().cloned().collect()
     }
 
     /// The author's lines still shown, for platforms that keep them after a timeout or ban.
     pub fn by_author(&self, platform: Platform, author_id: &str) -> Vec<ChatMessage> {
-        self.0
+        self.lines
             .iter()
             .filter(|m| m.platform == platform && m.author_id == author_id)
             .cloned()

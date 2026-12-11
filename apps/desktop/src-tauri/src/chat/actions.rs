@@ -162,7 +162,7 @@ impl ChatActions {
     }
 }
 
-fn helix(endpoints: &Endpoints, target: &ChatTarget, token: &str) -> Result<Helix, ChatError> {
+pub fn helix(endpoints: &Endpoints, target: &ChatTarget, token: &str) -> Result<Helix, ChatError> {
     let client_id = Provider::of(Platform::Twitch)
         .and_then(|p| p.client_id)
         .ok_or(ChatError::Denied)?;

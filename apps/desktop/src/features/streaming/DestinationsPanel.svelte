@@ -14,7 +14,7 @@
   import type { YoutubeOptions } from '$src/shared/bindings/YoutubeOptions';
   import type { Setup } from '$src/shared/bindings/Setup';
   import { formatBytes } from '$src/shared/format/formatBytes';
-  import { chat, loadAccounts } from '../chat/chatStore.svelte';
+  import { accountOf as chatAccount, loadAccounts } from '../chat/chatStore.svelte';
   import { SettingsSection } from '../settings/SettingsSection';
   import { setBroadcast, setDestinations } from '../setups/setupStore.svelte';
   import { openSettings } from '../studio/studioStore.svelte';
@@ -51,7 +51,7 @@
   // Opus is only encoded when the stream started with a WHIP destination.
   const hasOpus = $derived(all.some((d) => isOn(d) && isWhip(d)));
   const blocked = (d: Destination) => streaming.active && isWhip(d) && !isOn(d) && !hasOpus;
-  const signedIn = (platform: Platform) => chat.accounts.includes(platform);
+  const signedIn = (platform: Platform) => chatAccount(platform) !== undefined;
   // Title and category only reach platforms Rollive is signed in to.
   const editable = $derived(all.some((d) => isOn(d) && signedIn(d.platform)));
   const accountOf = (d: Destination) => (signedIn(d.platform) ? d.name : d.channel);

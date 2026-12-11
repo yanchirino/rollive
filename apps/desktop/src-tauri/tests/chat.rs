@@ -11,7 +11,7 @@ use std::thread;
 use std::time::Duration;
 
 use http::http_server;
-use rollive_chat::{ChatKind, ChatMessage, ChatUpdate};
+use rollive_chat::{ChatKind, ChatMessage, ChatPart, ChatReach, ChatUpdate};
 use rollive_desktop::chat::{
     ChatActions, ChatHistory, ChatTarget, Endpoints, Readers, chat_targets,
 };
@@ -74,6 +74,19 @@ fn readers() -> (Readers, Receiver<ChatUpdate>) {
     (Readers::new(updates), received)
 }
 
+/// Updates up to the first message, so a reach update ahead of it is seen too.
+fn until_message(received: &Receiver<ChatUpdate>) -> Vec<ChatUpdate> {
+    let mut seen = Vec::new();
+    while let Ok(update) = received.recv_timeout(Duration::from_secs(5)) {
+        let done = matches!(update, ChatUpdate::Message(_));
+        seen.push(update);
+        if done {
+            break;
+        }
+    }
+    seen
+}
+
 fn first_update(received: &Receiver<ChatUpdate>) -> Vec<ChatUpdate> {
     received
         .recv_timeout(Duration::from_secs(5))
@@ -112,7 +125,7 @@ fn twitch_reader_forwards_messages_until_unfollowed() {
     readers.sync(&targets, &endpoints(&url), &token_of, &no_renew);
     readers.sync(&targets, &endpoints(&url), &token_of, &no_renew);
     let updates = first_update(&received);
-    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.text == "hola"));
+    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.text() == "hola"));
     readers.sync(&[], &endpoints(&url), &token_of, &no_renew);
     assert_eq!(received.try_iter().count(), 0);
     assert!(server.join().unwrap().contains(&"JOIN #chan".to_string()));
@@ -132,8 +145,11 @@ fn youtube_reader_polls_with_the_account_token() {
         &token_of,
         &no_renew,
     );
-    let updates = first_update(&received);
-    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.author == "Ana"));
+    let updates = until_message(&received);
+    assert!(matches!(
+        &updates[..],
+        [ChatUpdate::Reach { reach: ChatReach::Open, .. }, ChatUpdate::Message(m)] if m.author == "Ana"
+    ));
     server.join().unwrap();
 }
 
@@ -159,17 +175,20 @@ fn youtube_reader_renews_an_expired_token() {
         &token_of,
         &renew,
     );
-    let updates = first_update(&received);
-    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.author == "Ana"));
+    let updates = until_message(&received);
+    assert!(matches!(
+        &updates[..],
+        [ChatUpdate::Reach { reach: ChatReach::Open, .. }, ChatUpdate::Message(m)] if m.author == "Ana"
+    ));
     assert!(renewed.load(Ordering::Relaxed));
     server.join().unwrap();
 }
 
 #[test]
 fn kick_reader_subscribes_to_the_chatroom() {
-    let (site, http) = http_server(vec![r#"{"chatroom":{"id":5}}"#]);
+    let (site, http) = http_server(vec![r#"{"id":7,"chatroom":{"id":5}}"#]);
     let message = r#"{"event":"App\\Events\\ChatMessageEvent","data":"{\"id\":\"k\",\"content\":\"yo\",\"sender\":{\"id\":1,\"username\":\"bo\"}}"}"#;
-    let (pusher, socket) = fake_socket(message, "{");
+    let (pusher, socket) = fake_socket(message, r#"{"data":{"auth":"","channel":"channel_"#);
     let (mut readers, received) = readers();
     let mut points = endpoints(&site);
     points.kick_pusher = pusher;
@@ -180,8 +199,10 @@ fn kick_reader_subscribes_to_the_chatroom() {
         &no_renew,
     );
     let updates = first_update(&received);
-    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.text == "yo"));
-    assert!(socket.join().unwrap()[0].contains("chatrooms.5.v2"));
+    assert!(matches!(&updates[..], [ChatUpdate::Message(m)] if m.text() == "yo"));
+    let subscribed = socket.join().unwrap();
+    assert!(subscribed[0].contains("chatrooms.5.v2"));
+    assert!(subscribed.iter().any(|s| s.contains("\"chatroom_5\"")));
     http.join().unwrap();
 }
 
@@ -276,7 +297,10 @@ fn line(id: &str, author: &str) -> ChatUpdate {
         platform: Platform::Youtube,
         author: author.into(),
         author_id: format!("{author}-id"),
-        text: "hola".into(),
+        parts: vec![ChatPart::text("hola")],
+        color: None,
+        badges: Vec::new(),
+        amount: None,
         kind: ChatKind::Message,
     })
 }
@@ -312,4 +336,21 @@ fn history_follows_what_the_panel_shows() {
     }
     assert_eq!(history.messages().len(), 500);
     assert_eq!(history.messages()[0].id, "100");
+}
+
+#[test]
+fn youtube_chat_stays_closed_until_its_reader_opens_it() {
+    let mut history = ChatHistory::default();
+    assert_eq!(history.reach(Platform::Youtube), ChatReach::NotLive);
+    assert_eq!(history.reach(Platform::Twitch), ChatReach::Open);
+    history.apply(&ChatUpdate::Reach {
+        platform: Platform::Youtube,
+        reach: ChatReach::Open,
+    });
+    history.apply(&ChatUpdate::Reach {
+        platform: Platform::Kick,
+        reach: ChatReach::Expired,
+    });
+    assert_eq!(history.reach(Platform::Youtube), ChatReach::Open);
+    assert_eq!(history.reach(Platform::Kick), ChatReach::Expired);
 }

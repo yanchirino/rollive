@@ -26,6 +26,23 @@ pub struct ChatMessageData {
 pub struct Sender {
     pub id: u64,
     pub username: String,
+    #[serde(default)]
+    pub identity: Identity,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct Identity {
+    pub color: Option<String>,
+    #[serde(default)]
+    pub badges: Vec<KickBadge>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct KickBadge {
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub text: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,7 +73,27 @@ pub struct SubscriptionData {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct KicksGiftedData {
+    #[serde(default)]
+    pub message: String,
+    pub sender: GiftSender,
+    pub gift: Gift,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GiftSender {
+    pub id: u64,
+    pub username: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Gift {
+    pub amount: u64,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct Channel {
+    pub id: u64,
     pub chatroom: Chatroom,
 }
 

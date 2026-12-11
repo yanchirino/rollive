@@ -41,12 +41,20 @@ fn perform(app: AppHandle, text: String, platforms: Vec<Platform>) -> Result<(),
     let setups = app.state::<SetupState>();
     let actions = app.state::<ActionsState>();
     let mut actions = lock(&actions);
+    // One platform refusing must not keep the message from the others.
+    let mut failed = Vec::new();
     for platform in platforms {
         for target in targets(&setups, platform) {
-            actions
-                .send(&Endpoints::live(), &target, &account_token(platform), &text)
-                .map_err(|e| e.to_string())?;
+            if let Err(error) =
+                actions.send(&Endpoints::live(), &target, &account_token(platform), &text)
+            {
+                failed.push(format!("{platform:?}: {error}"));
+            }
         }
     }
-    Ok(())
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(failed.join("; "))
+    }
 }

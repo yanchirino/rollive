@@ -35,5 +35,8 @@ fn schema<A: JsonSchema>() -> Schema {
 
 fn call<C, O: Operation<C>>(context: &C, args: Value) -> Result<Value, OperationError> {
     let args = serde_json::from_value(args).map_err(OperationError::InvalidArgs)?;
-    serde_json::to_value(O::run(context, args)?).map_err(OperationError::Output)
+    let output = O::run(context, args).inspect_err(|error| {
+        tracing::warn!(operation = O::NAME, %error, "operation failed");
+    })?;
+    serde_json::to_value(output).map_err(OperationError::Output)
 }

@@ -197,6 +197,7 @@
 
   li {
     display: flex;
+    position: relative;
     flex-direction: column;
     gap: 2px;
   }
@@ -217,13 +218,17 @@
   }
 
   .tools {
-    display: none;
+    display: inline-flex;
+    position: absolute;
+    top: 0;
+    right: 0;
     gap: var(--space-xs);
-    margin-left: auto;
+    opacity: 0;
   }
 
-  li:hover .tools {
-    display: inline-flex;
+  li:hover .tools,
+  li:focus-within .tools {
+    opacity: 1;
   }
 
   .text {

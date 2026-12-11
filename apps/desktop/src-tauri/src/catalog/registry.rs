@@ -36,6 +36,7 @@ pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<crate::browser::operations::BrowserRefresh>(),
     Entry::of::<crate::browser::operations::BrowserInteract>(),
     Entry::of::<crate::chat::operations::ChatAccounts>(),
+    Entry::of::<crate::chat::operations::ChatHistory>(),
     Entry::of::<crate::chat::operations::SendChat>(),
     Entry::of::<crate::chat::operations::DeleteChatMessage>(),
     Entry::of::<crate::chat::operations::TimeoutChatUser>(),

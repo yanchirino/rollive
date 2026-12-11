@@ -2,7 +2,7 @@ use super::super::endpoints::Endpoints;
 use crate::accounts::account_token;
 use crate::catalog::{Operation, OperationError};
 #[allow(unused_imports)]
-use crate::chat::support::{ActionsState, targets};
+use crate::chat::support::{ActionsState, clear_author, targets};
 use crate::setups::support::SetupState;
 use crate::shared::lock;
 use rollive_setup::Platform;
@@ -49,6 +49,7 @@ fn perform(app: AppHandle, platform: Platform, author_id: String) -> Result<(), 
                 &author_id,
             )
             .map_err(|e| e.to_string())?;
+        clear_author(&app, &mut actions, &target, &author_id);
     }
     Ok(())
 }

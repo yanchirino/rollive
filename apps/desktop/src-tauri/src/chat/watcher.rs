@@ -1,13 +1,13 @@
 use std::sync::mpsc;
 use std::thread;
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
 use super::endpoints::Endpoints;
+use super::history::publish;
 use super::readers::{Readers, chat_targets};
 use crate::accounts::{account_token, renew_token};
 use crate::setups::SetupFeed;
-use crate::shared::AppEvent;
 
 /// Follows the chats of the active setup's destinations and forwards updates to the webview.
 pub fn start(app: &AppHandle) {
@@ -15,7 +15,7 @@ pub fn start(app: &AppHandle) {
     let forwarder = app.clone();
     thread::spawn(move || {
         for update in received {
-            let _ = forwarder.emit(AppEvent::ChatUpdate.name(), update);
+            publish(&forwarder, update);
         }
     });
     let feed = app.state::<SetupFeed>().inner().clone();

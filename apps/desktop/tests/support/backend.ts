@@ -62,6 +62,7 @@ export function fakeBackend(handlers: Handlers) {
     ['recording_status']: () => IDLE_RECORDING,
     ['streaming_status']: () => IDLE_STREAMING,
     ['chat_accounts']: () => [],
+    ['chat_history']: () => [],
     ['default_hotkeys']: () => [],
     ['app_prefs']: () => DEFAULT_PREFS,
     ['virtual_camera_status']: () => UNAVAILABLE_CAMERA,

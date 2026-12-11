@@ -115,14 +115,18 @@ test('while live: link state, rejected platforms, apply and no WHIP without Opus
   const sent = mount([twitch, whip], ['tw'], true);
   fakeBackend({
     ['streaming_status']: () => ({ ...IDLE_STREAMING, active: true, startedAt: 1, links }),
-    ['apply_broadcast']: () => ['twitch'],
+    ['apply_broadcast']: () => [{ platform: 'twitch', reason: 'refused' }],
   });
   await watchStreaming();
   expect(await screen.findByText('2.0 KB')).toBeInTheDocument();
   expect(screen.getByRole('switch', { name: 'Emitir a Sala' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: 'Aplicar título y categoría' }));
-  await vi.waitFor(() => expect(broadcast.failed).toEqual(['twitch']));
+  await vi.waitFor(() =>
+    expect(broadcast.failed).toEqual([{ platform: 'twitch', reason: 'refused' }]),
+  );
   expect(sent('set_streamed_destinations')).toEqual([]);
+  broadcast.failed = [{ platform: 'twitch', reason: 'quotaExceeded' }];
+  expect(await screen.findByText('Cuota diaria agotada')).toBeInTheDocument();
 });
 
 test('without sign-in for the platform, connect opens its stream key editor', async () => {

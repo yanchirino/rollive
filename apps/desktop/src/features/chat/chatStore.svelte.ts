@@ -78,9 +78,6 @@ export async function timeoutAuthor(platform: Platform, authorId: string): Promi
 export async function banAuthor(target: BannedAuthor): Promise<void> {
   const { platform, authorId } = target;
   await operate('ban_chat_user', { platform, authorId });
-  chat.messages = chat.messages.filter(
-    (m) => !(m.platform === platform && m.authorId === authorId),
-  );
   chat.banned = [...chat.banned, target];
 }
 
@@ -93,5 +90,9 @@ export async function unbanAuthor(target: BannedAuthor): Promise<void> {
 /** Follows chat updates from the backend; returns the unsubscribe function. */
 export async function watchChat(): Promise<() => void> {
   await loadAccounts();
-  return listen<ChatUpdate>(AppEvent['chat-update'], (event) => applyUpdate(event.payload));
+  const unlisten = await listen<ChatUpdate>(AppEvent['chat-update'], (event) =>
+    applyUpdate(event.payload),
+  );
+  chat.messages = await operate('chat_history', {});
+  return unlisten;
 }

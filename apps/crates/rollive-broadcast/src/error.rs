@@ -4,6 +4,8 @@ pub enum BroadcastError {
     Http(#[from] reqwest::Error),
     #[error("the platform refused the request ({status}): {reason}")]
     Refused { status: u16, reason: String },
+    #[error("the platform's daily API quota is used up")]
+    QuotaExceeded,
     #[error("the token expired or was revoked")]
     Unauthorized,
     #[error("the platform returned no {0}")]

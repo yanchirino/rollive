@@ -831,6 +831,9 @@ export const es = {
   'dest.addCustom': 'Destino personalizado',
   'dest.useKey': 'Usar clave de emisión',
   'dest.applyFailed': '{name} no aceptó el título o la categoría',
+  'dest.quotaExceeded': 'Cuota diaria agotada',
+  'dest.quotaReset':
+    'Se renueva a medianoche, hora del Pacífico. Hasta entonces la emisión no se crea ni pasa a directo.',
   'dest.onAir': 'Emitir a {name}',
   'dest.connectFailed': 'No se pudo conectar',
   'dest.keyWhere.twitch':

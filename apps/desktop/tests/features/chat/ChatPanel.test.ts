@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import ChatPanel from '$src/features/chat/ChatPanel.svelte';
@@ -84,9 +85,19 @@ test('YouTube authors are banned after confirming and can be unbanned', async ()
   await userEvent.click(screen.getByRole('button', { name: 'Banear a andres' }));
   await userEvent.click(screen.getByRole('button', { name: 'Banear' }));
   expect(argsOf(calls, 'ban_chat_user')).toEqual([{ platform: 'youtube', authorId: 'andres-id' }]);
+  applyUpdate({ type: 'cleared', platform: 'youtube', author: 'andres' });
+  await tick();
   expect(screen.queryByText('hola')).toBeNull();
   await userEvent.click(await screen.findByRole('button', { name: 'Quitar ban' }));
   expect(argsOf(calls, 'unban_chat_user')).toHaveLength(1);
   expect(screen.queryByText('andres está baneado')).toBeNull();
   applyUpdate({ type: 'membersOnly', platform: 'youtube', on: false });
+});
+
+test('a reloaded panel starts from the lines already received', async () => {
+  const line = message('7', 'lucia');
+  fakeBackend({ ['chat_history']: () => [line] });
+  chat.messages = [];
+  await watchChat();
+  expect(chat.messages.map((m) => m.id)).toEqual(['7']);
 });

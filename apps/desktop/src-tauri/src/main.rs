@@ -148,6 +148,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(plugins);
     remote::watch(app.handle().clone());
     app.manage(Mutex::new(chat::ChatActions::default()));
+    app.manage(chat::HistoryState::default());
     chat::start(app.handle());
     let movies = app.path().video_dir()?;
     let folders: Vec<_> = service_folders(&app.state::<setups::support::SetupState>(), &movies);

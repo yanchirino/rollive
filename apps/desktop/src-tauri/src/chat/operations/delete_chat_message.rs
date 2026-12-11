@@ -1,10 +1,12 @@
 use super::super::endpoints::Endpoints;
 use crate::accounts::account_token;
 use crate::catalog::{Operation, OperationError};
+use crate::chat::publish;
 #[allow(unused_imports)]
 use crate::chat::support::{ActionsState, targets};
 use crate::setups::support::SetupState;
 use crate::shared::lock;
+use rollive_chat::ChatUpdate;
 use rollive_setup::Platform;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -48,5 +50,8 @@ fn perform(app: AppHandle, platform: Platform, id: String) -> Result<(), String>
             .delete(&Endpoints::live(), &target, &account_token(platform), &id)
             .map_err(|e| e.to_string())?;
     }
+    drop(actions);
+    // YouTube does not report deletions on its chat stream, so the panel is told here.
+    publish(&app, ChatUpdate::Deleted { platform, id });
     Ok(())
 }

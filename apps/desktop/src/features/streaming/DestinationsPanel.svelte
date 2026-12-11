@@ -22,6 +22,7 @@
   import {
     applyBroadcast,
     broadcast,
+    failureOf,
     goLive,
     liveOf,
     sendThumbnail,
@@ -97,7 +98,14 @@
 
 {#snippet live(destination: Destination)}
   {@const link = linkOf(destination.id)}
-  {#if broadcast.failed.includes(destination.platform)}
+  {@const failure = failureOf(destination.platform)}
+  {#if failure?.reason === 'quotaExceeded'}
+    <Tooltip text={t('dest.quotaReset')}>
+      <span class="warning quota">
+        <Icon icon={TriangleAlert} size={12} />{t('dest.quotaExceeded')}
+      </span>
+    </Tooltip>
+  {:else if failure}
     <Tooltip text={t('dest.applyFailed', { name: platformNames[destination.platform] })}>
       <span class="warning"><Icon icon={TriangleAlert} size={12} /></span>
     </Tooltip>
@@ -178,7 +186,7 @@
           {#if status}
             <div class="meta-row"><LiveInfo {status} /></div>
           {/if}
-          {#if linkOf(destination.id) || broadcast.failed.includes(platform) || (platform === 'youtube' && youtube?.health)}
+          {#if linkOf(destination.id) || failureOf(platform) || (platform === 'youtube' && youtube?.health)}
             <div class="meta-row">
               {@render live(destination)}
               {#if platform === 'youtube' && youtube?.health}
@@ -331,6 +339,12 @@
   .warning {
     display: flex;
     color: var(--color-warning-default);
+  }
+
+  .quota {
+    align-items: center;
+    gap: var(--space-xs);
+    font: var(--text-label);
   }
 
   .mono {

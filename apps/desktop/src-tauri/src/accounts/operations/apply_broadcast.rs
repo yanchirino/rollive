@@ -1,10 +1,13 @@
+use super::super::broadcast_failure::BroadcastFailure;
 use super::super::broadcast_state::BroadcastState;
 use super::super::credentials::has_account;
+use super::super::failure_reason::FailureReason;
 use super::super::platform_api::with_api;
 #[allow(unused_imports)]
 use crate::catalog::{NoArgs, Operation, OperationError};
 use crate::setups::support::SetupState;
 use crate::shared::lock;
+use rollive_broadcast::BroadcastError;
 use rollive_setup::Platform;
 use std::thread;
 use std::time::Duration;
@@ -20,9 +23,12 @@ impl Operation<AppHandle> for ApplyBroadcast {
     const NAME: &'static str = "apply_broadcast";
     const DESCRIPTION: &'static str = "Sends the setup's title and categories to every streamed account; the platforms that failed come back so their rows can warn. The first call of a stream creates its YouTube broadcast.";
     type Args = NoArgs;
-    type Output = Vec<Platform>;
+    type Output = Vec<BroadcastFailure>;
 
-    fn run(app: &AppHandle, _: NoArgs) -> std::result::Result<Vec<Platform>, OperationError> {
+    fn run(
+        app: &AppHandle,
+        _: NoArgs,
+    ) -> std::result::Result<Vec<BroadcastFailure>, OperationError> {
         Ok(perform(app.clone()))
     }
 }
@@ -31,7 +37,7 @@ impl Operation<AppHandle> for ApplyBroadcast {
     clippy::needless_pass_by_value,
     reason = "arguments arrive deserialized and owned"
 )]
-fn perform(app: AppHandle) -> Vec<Platform> {
+fn perform(app: AppHandle) -> Vec<BroadcastFailure> {
     let setups = app.state::<SetupState>();
     let broadcast = app.state::<BroadcastState>();
     let (info, streamed) = {
@@ -62,7 +68,11 @@ fn perform(app: AppHandle) -> Vec<Platform> {
             Ok(None) => {}
             Err(error) => {
                 tracing::warn!(?platform, %error, "broadcast info not applied");
-                failed.push(platform);
+                let reason = match error {
+                    BroadcastError::QuotaExceeded => FailureReason::QuotaExceeded,
+                    _ => FailureReason::Refused,
+                };
+                failed.push(BroadcastFailure { platform, reason });
             }
         }
     }

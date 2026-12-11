@@ -30,7 +30,7 @@ test('starts and stops the stream', async () => {
   const { calls } = fakeBackend({
     ['start_streaming']: () => ({ ...IDLE_STREAMING, active: true, startedAt }),
     ['stop_streaming']: () => IDLE_STREAMING,
-    ['apply_broadcast']: () => ['twitch'],
+    ['apply_broadcast']: () => [{ platform: 'twitch', reason: 'refused' }],
     ['live_status']: () => [],
     ['send_thumbnail']: () => 'skipped',
   });
@@ -49,7 +49,7 @@ test('starts and stops the stream', async () => {
     'live_status',
     'stop_streaming',
   ]);
-  expect(broadcast.failed).toEqual(['twitch']);
+  expect(broadcast.failed).toEqual([{ platform: 'twitch', reason: 'refused' }]);
 });
 
 test('while connecting the button waits and ignores more clicks', async () => {

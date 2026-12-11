@@ -1,5 +1,13 @@
 <script lang="ts">
-  import { Columns2, LayoutGrid, MessageSquare, Projector, Square, Users } from '@lucide/svelte';
+  import {
+    Columns2,
+    LayoutGrid,
+    MessageSquare,
+    Projector,
+    Radio,
+    Square,
+    Users,
+  } from '@lucide/svelte';
   import IconButton from '$src/shared/ui/IconButton.svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
@@ -57,7 +65,7 @@
     ...(isStreaming(setup.kind)
       ? [
           { id: SideTab.Chat, label: 'side.chat' as const, icon: MessageSquare },
-          { id: SideTab.Destinations, label: 'side.destinations' as const, icon: undefined },
+          { id: SideTab.Destinations, label: 'side.destinations' as const, icon: Radio },
         ]
       : [{ id: SideTab.GuestChat, label: 'side.chat' as const, icon: MessageSquare }]),
     ...(guestsOn ? [{ id: SideTab.Guests, label: 'side.guests' as const, icon: Users }] : []),

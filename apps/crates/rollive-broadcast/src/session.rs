@@ -6,6 +6,8 @@ use serde::de::DeserializeOwned;
 use crate::error::BroadcastError;
 
 /// Enough of an error body to hold the platform's reason without flooding the log.
+/// YouTube's reason when the project's daily units are spent; nothing works until they reset.
+const QUOTA_EXCEEDED: &str = "quotaExceeded";
 const REASON_CHARS: usize = 600;
 
 const CLIENT_ID: &str = "Client-Id";
@@ -83,6 +85,9 @@ pub fn send(request: RequestBuilder) -> Result<Response, BroadcastError> {
     let status = response.status();
     if status.is_client_error() || status.is_server_error() {
         let body = response.text().unwrap_or_default();
+        if status == StatusCode::FORBIDDEN && body.contains(QUOTA_EXCEEDED) {
+            return Err(BroadcastError::QuotaExceeded);
+        }
         return Err(BroadcastError::Refused {
             status: status.as_u16(),
             reason: body.chars().take(REASON_CHARS).collect(),

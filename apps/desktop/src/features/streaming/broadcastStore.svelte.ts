@@ -1,16 +1,20 @@
 import { operate } from '$src/shared/ipc/operate';
+import type { BroadcastFailure } from '$src/shared/bindings/BroadcastFailure';
 import type { Platform } from '$src/shared/bindings/Platform';
 import type { PlatformLive } from '$src/shared/bindings/PlatformLive';
 import type { ThumbnailOutcome } from '$src/shared/bindings/ThumbnailOutcome';
 
 export const broadcast = $state<{
-  /** Platforms that rejected the last title or category sent to them. */
-  failed: Platform[];
+  /** Platforms that rejected the last title, category or start, and why. */
+  failed: BroadcastFailure[];
   /** What each streamed platform last reported about the stream. */
   live: PlatformLive[];
   goingLive: boolean;
   thumbnail: ThumbnailOutcome | null;
 }>({ failed: [], live: [], goingLive: false, thumbnail: null });
+
+export const failureOf = (platform: Platform) =>
+  broadcast.failed.find((failure) => failure.platform === platform);
 
 export const liveOf = (platform: Platform) =>
   broadcast.live.find((entry) => entry.platform === platform)?.status;

@@ -11,8 +11,10 @@ use std::thread;
 use std::time::Duration;
 
 use http::http_server;
-use rollive_chat::ChatUpdate;
-use rollive_desktop::chat::{ChatActions, ChatTarget, Endpoints, Readers, chat_targets};
+use rollive_chat::{ChatKind, ChatMessage, ChatUpdate};
+use rollive_desktop::chat::{
+    ChatActions, ChatHistory, ChatTarget, Endpoints, Readers, chat_targets,
+};
 use rollive_setup::{Destination, Platform};
 use tungstenite::{Message, accept};
 
@@ -266,4 +268,48 @@ fn youtube_bans_are_lifted_by_the_id_they_got() {
             .ban(&offline, &target(Platform::Twitch), "tok", "x")
             .is_err()
     );
+}
+
+fn line(id: &str, author: &str) -> ChatUpdate {
+    ChatUpdate::Message(ChatMessage {
+        id: id.into(),
+        platform: Platform::Youtube,
+        author: author.into(),
+        author_id: format!("{author}-id"),
+        text: "hola".into(),
+        kind: ChatKind::Message,
+    })
+}
+
+#[test]
+fn history_follows_what_the_panel_shows() {
+    let mut history = ChatHistory::default();
+    for update in [
+        line("1", "ana"),
+        line("2", "luis"),
+        line("3", "ana"),
+        line("2", "luis"),
+    ] {
+        history.apply(&update);
+    }
+    assert_eq!(history.messages().len(), 3);
+    assert_eq!(history.by_author(Platform::Youtube, "ana-id").len(), 2);
+    history.apply(&ChatUpdate::Deleted {
+        platform: Platform::Youtube,
+        id: "2".into(),
+    });
+    history.apply(&ChatUpdate::Cleared {
+        platform: Platform::Youtube,
+        author: "ana".into(),
+    });
+    history.apply(&ChatUpdate::MembersOnly {
+        platform: Platform::Youtube,
+        on: true,
+    });
+    assert_eq!(history.messages(), Vec::new());
+    for n in 0..600 {
+        history.apply(&line(&n.to_string(), "ana"));
+    }
+    assert_eq!(history.messages().len(), 500);
+    assert_eq!(history.messages()[0].id, "100");
 }

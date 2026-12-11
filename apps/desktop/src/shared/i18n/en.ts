@@ -832,6 +832,9 @@ export const en: Dictionary = {
   'dest.addCustom': 'Custom destination',
   'dest.useKey': 'Use stream key',
   'dest.applyFailed': '{name} rejected the title or category',
+  'dest.quotaExceeded': 'Daily quota used up',
+  'dest.quotaReset':
+    'It renews at midnight Pacific time. Until then the broadcast is not created or taken live.',
   'dest.onAir': 'Stream to {name}',
   'dest.connectFailed': 'Could not connect',
   'dest.keyWhere.twitch': 'Creator Dashboard › Settings › Stream › Primary Stream key',

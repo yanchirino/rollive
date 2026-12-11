@@ -4,7 +4,9 @@
   "type": "module",
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "lint": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && taplo fmt --check && eslint . && stylelint \"apps/**/*.{css,svelte}\" && prettier --check . && markdownlint-cli2 \"**/*.md\" && pnpm -r run check",
+    "lint": "pnpm run lint:static && pnpm run lint:rust",
+    "lint:static": "cargo fmt --all --check && taplo fmt --check && eslint . && stylelint \"apps/**/*.{css,svelte}\" && prettier --check . && markdownlint-cli2 \"**/*.md\" && pnpm -r run check",
+    "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings",
     "format": "cargo fmt --all && taplo fmt && prettier --write . && stylelint --fix \"apps/**/*.{css,svelte}\"",
     "test": "cargo test --workspace && pnpm -r run test",
     "guardrails": "bash apps/scripts/guardrails.sh",

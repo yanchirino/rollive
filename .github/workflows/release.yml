@@ -8,11 +8,38 @@ permissions:
   contents: read
 
 jobs:
+  # The tag usually lands on a commit whose CI already ran on main; reuse that result, waiting for
+  # it when still running, and run CI here only when there is none.
+  ci-status:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.main.outputs.passed }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - id: main
+        run: |
+          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+            --event push --limit 1 --json databaseId -q '.[0].databaseId')
+          passed=false
+          if [[ -n "$run" ]] && gh run watch -R "$GITHUB_REPOSITORY" "$run" --exit-status \
+            > /dev/null; then
+            passed=true
+          fi
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+
   ci:
+    needs: ci-status
+    if: needs.ci-status.outputs.passed != 'true'
     uses: ./.github/workflows/ci.yml
 
   bundle:
-    needs: ci
+    needs: [ci-status, ci]
+    if: >-
+      always() &&
+      (needs.ci-status.outputs.passed == 'true' || needs.ci.result == 'success')
     strategy:
       fail-fast: false
       matrix:
@@ -138,8 +165,11 @@ jobs:
             target/release/bundle/deb/*.deb
 
   # Stable channel: the app reads latest.json from the newest release that is not a prerelease.
+  # Each system ships as soon as its own bundle is ready; a failed one is added to the same
+  # release by re-running the failed jobs.
   publish:
     needs: bundle
+    if: always() && (needs.bundle.result == 'success' || needs.bundle.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -160,9 +190,12 @@ jobs:
         with:
           path: dist
       - run: |
+          if [[ -z "$(find dist -type f)" ]]; then exit 1; fi
           prerelease=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${prerelease[@]}"
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${prerelease[@]}"
+          fi
           gh release view "$GITHUB_REF_NAME" --json body --jq .body > notes.md
           bash apps/scripts/updater-manifest.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist \
             notes.md > latest.json
@@ -174,4 +207,4 @@ jobs:
           stable '*.AppImage' Rollive-Linux.AppImage
           stable '*.deb' Rollive-Linux.deb
           find dist stable -type f -print0 |
-            xargs -0 gh release upload "$GITHUB_REF_NAME" latest.json
+            xargs -0 gh release upload --clobber "$GITHUB_REF_NAME" latest.json

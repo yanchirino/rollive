@@ -32,7 +32,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt, llvm-tools-preview
-      - uses: taiki-e/install-action@cargo-llvm-cov
+      - if: runner.os == 'Linux'
+        uses: taiki-e/install-action@cargo-llvm-cov
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -76,14 +77,20 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run guardrails
-        shell: bash
       # The desktop crate bundles the guest page as a resource, so it must exist before cargo runs.
       - run: pnpm --filter @rollive/guest-web build
       - run: pnpm --filter @rollive/desktop build
-      - run: pnpm run lint
+      # Checks whose result does not depend on the system run on Linux only; coverage is gated
+      # there too, while the other systems just run their own code paths.
+      - if: runner.os == 'Linux'
+        run: |
+          pnpm run guardrails
+          pnpm run lint:static
+          bash apps/scripts/coverage.sh
+      - run: pnpm run lint:rust
         shell: bash
-      - run: pnpm run coverage
+      - if: runner.os != 'Linux'
+        run: cargo test --workspace
         shell: bash
       - name: browser feature
         shell: bash

@@ -175,6 +175,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      # The manual checkout leaves no git remote for gh to infer the repository from.
+      GH_REPO: ${{ github.repository }}
     steps:
       # The repository uses SHA-256 objects, which actions/checkout cannot fetch.
       - name: Checkout

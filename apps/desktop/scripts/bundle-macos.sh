@@ -59,5 +59,35 @@ codesign --force --deep --sign - "$app"
 codesign --verify --deep "$app"
 
 rm -f "$dmg"
-hdiutil create -volname "Rollive" -srcfolder "$app" -ov -format UDZO "$dmg" >/dev/null
+stage="$(mktemp -d)"
+mount=""
+trap '[[ -n "$mount" ]] && hdiutil detach "$mount" -quiet 2>/dev/null; rm -rf "$stage"' EXIT
+mkdir "$stage/content"
+cp -R "$app" "$stage/content/"
+ln -s /Applications "$stage/content/Applications"
+hdiutil create -volname "Rollive" -srcfolder "$stage/content" -ov -format UDRW \
+  "$stage/rw.dmg" >/dev/null
+# Finder only lays out volumes mounted under /Volumes.
+mount="$(hdiutil attach "$stage/rw.dmg" -noautoopen | awk -F'\t' '/\/Volumes\//{print $NF}')"
+# Finder stores the window layout in the volume; without a GUI session the default layout stays.
+osascript <<EOF || true
+tell application "Finder"
+  tell disk "Rollive"
+    open
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set bounds of container window to {200, 120, 740, 480}
+    set arrangement of icon view options of container window to not arranged
+    set icon size of icon view options of container window to 112
+    set position of item "Rollive.app" of container window to {140, 170}
+    set position of item "Applications" of container window to {400, 170}
+    close
+  end tell
+end tell
+EOF
+sync
+hdiutil detach "$mount" -quiet
+mount=""
+hdiutil convert "$stage/rw.dmg" -format UDZO -o "$dmg" >/dev/null
 echo "$dmg"

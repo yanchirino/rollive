@@ -44,6 +44,15 @@
     "resources": {
       "resources/templates/*": "templates/",
       "../../guest-web/dist/": "guest-web/"
+    },
+    "licenseFile": "../../../LICENSE",
+    "windows": {
+      "nsis": {
+        "installMode": "both",
+        "languages": ["Spanish", "English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
     }
   },
   "plugins": {

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yanchirino.github.io/rollive/sitemap.xml

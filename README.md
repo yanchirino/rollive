@@ -73,10 +73,16 @@ guests who join from a browser link, and isolated per-source recordings for edit
 | Recording        | Hardware encoders, crash-resistant files with automatic recovery, pause, split, chapters, replay buffer, isolated per-source (ISO) recordings and FCPXML export |
 | Streaming        | RTMP/RTMPS, SRT and WHIP; multistream to Twitch, YouTube, Kick and custom servers with one encode and independent reconnection                                  |
 | Live production  | Studio mode (preview/program), transitions including stingers, multiview, global hotkeys                                                                        |
-| Unified chat     | Twitch, YouTube and Kick chat in one panel, with replies and basic moderation                                                                                   |
+| Unified chat     | Twitch, YouTube and Kick chat in one panel with replies and basic moderation; on-screen chat and featured-message sources                                       |
 | Remote guests    | Guests join from a browser link over WebRTC — no install, no open ports (Cloudflare Tunnel) — with mix-minus and return feed                                    |
 | Setups           | One saved setup per use case (scenes, audio, output, hotkeys) instead of separate profiles and collections                                                      |
 | Integrations     | WebSocket remote-control API, WASM extensions, English and Spanish UI                                                                                           |
+
+### Chat on screen
+
+| On-screen chat                                                                                         | Featured message                                                                                      |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| ![Chat source showing Twitch, YouTube and Kick messages in the scene](.github/assets/overlay-chat.png) | ![Featured message source spotlighting one comment in the scene](.github/assets/overlay-featured.png) |
 
 ## Status
 

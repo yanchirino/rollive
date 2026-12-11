@@ -2,8 +2,9 @@
 
 > Open-source desktop studio to record and live stream, written in Rust (Tauri 2 + Svelte 5,
 > wgpu compositor, FFmpeg/libav encoders): scenes and sources, video and audio filters,
-> multistreaming over RTMP/SRT/WHIP, a unified Twitch/YouTube/Kick chat and browser-based remote
-> guests over WebRTC. Licensed GPL-3.0-or-later. In active development; macOS first.
+> multistreaming over RTMP/SRT/WHIP, a unified Twitch/YouTube/Kick chat with on-screen overlays,
+> browser-based remote guests over WebRTC. Licensed GPL-3.0-or-later. In active development;
+> macOS first.
 
 ## Docs
 

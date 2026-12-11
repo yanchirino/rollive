@@ -3,3 +3,4 @@ dist
 coverage
 pnpm-lock.yaml
 apps/desktop/src-tauri/gen
+apps/site/google*.html

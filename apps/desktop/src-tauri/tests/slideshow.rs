@@ -330,7 +330,8 @@ fn the_loader_keeps_only_slides_near_the_current_one() {
     let mut loader = SlideLoader::new(paths, (8, 4));
     loader.keep_near(0, &[]);
     let deadline = Instant::now() + Duration::from_secs(5);
-    while loader.slide(5).is_none() && Instant::now() < deadline {
+    // Slides load in no fixed order, so wait for both ends the assertions read.
+    while (loader.slide(0).is_none() || loader.slide(5).is_none()) && Instant::now() < deadline {
         loader.receive();
         thread::sleep(Duration::from_millis(5));
     }

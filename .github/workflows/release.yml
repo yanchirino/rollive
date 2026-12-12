@@ -3,6 +3,8 @@ name: release
 on:
   push:
     tags: ['v*']
+  # Dry run: builds and checks every bundle from any branch without publishing.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -169,7 +171,9 @@ jobs:
   # release by re-running the failed jobs.
   publish:
     needs: bundle
-    if: always() && (needs.bundle.result == 'success' || needs.bundle.result == 'failure')
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/') &&
+      (needs.bundle.result == 'success' || needs.bundle.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       contents: write

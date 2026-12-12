@@ -199,14 +199,20 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${prerelease[@]}"
           fi
           gh release view "$GITHUB_REF_NAME" --json body --jq .body > notes.md
-          bash apps/scripts/updater-manifest.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist \
-            notes.md > latest.json
-          # Fixed names keep the README download links pointing at the newest release.
+          # Only fixed names ship: the README links always reach the newest release and the
+          # manifest points at the same files. Signatures go into the manifest, not the release.
           mkdir stable
-          stable() { find dist -type f -name "$1" -exec cp {} "stable/$2" \; ; }
+          stable() {
+            find dist -type f -name "$1" -exec cp {} "stable/$2" \;
+            find dist -type f -name "$1.sig" -exec cp {} "stable/$2.sig" \;
+          }
           stable '*.dmg' Rollive-macOS.dmg
+          stable '*.app.tar.gz' Rollive-macOS.app.tar.gz
           stable '*-setup.exe' Rollive-Windows-setup.exe
+          stable '*.msi' Rollive-Windows.msi
           stable '*.AppImage' Rollive-Linux.AppImage
           stable '*.deb' Rollive-Linux.deb
-          find dist stable -type f -print0 |
+          bash apps/scripts/updater-manifest.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" stable \
+            notes.md > latest.json
+          find stable -type f ! -name '*.sig' -print0 |
             xargs -0 gh release upload --clobber "$GITHUB_REF_NAME" latest.json

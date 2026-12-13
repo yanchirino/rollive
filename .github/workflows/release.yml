@@ -84,6 +84,7 @@ jobs:
       - if: runner.os == 'macOS'
         run: |
           brew install ffmpeg pkg-config cloudflared cmake ninja
+          pipx install dmgbuild==2.0.0
           pnpm --dir apps/desktop run bundle:macos
           # The app is relinked after the Tauri build, so its updater archive is made here.
           if [[ "$UPDATER" == "true" ]]; then

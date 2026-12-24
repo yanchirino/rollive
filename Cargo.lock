@@ -6179,7 +6179,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-audio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cc",
  "ffmpeg-next",
@@ -6191,7 +6191,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-auth"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "reqwest",
@@ -6205,7 +6205,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-broadcast"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "image",
@@ -6220,7 +6220,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-capture"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "block2",
  "cpal",
@@ -6247,7 +6247,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-chat"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "reqwest",
  "rollive-broadcast",
@@ -6262,7 +6262,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-content"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cosmic-text",
  "ffmpeg-next",
@@ -6277,7 +6277,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arc-swap",
  "cef",
@@ -6331,7 +6331,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-ext"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rollive-media",
  "rollive-remote",
@@ -6347,7 +6347,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-guest"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "ffmpeg-next",
@@ -6370,7 +6370,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-http"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "hyper-util",
@@ -6383,7 +6383,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "reqwest",
@@ -6395,7 +6395,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-media"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "half",
  "objc2-core-foundation",
@@ -6405,7 +6405,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-output"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytes",
  "chrono",
@@ -6431,7 +6431,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-realtime"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "objc2",
@@ -6441,7 +6441,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-remote"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "futures-util",
@@ -6455,7 +6455,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-render"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "image",
@@ -6473,7 +6473,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-scene"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "schemars 1.2.3",
  "serde",
@@ -6485,7 +6485,7 @@ dependencies = [
 
 [[package]]
 name = "rollive-setup"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rollive-scene",
  "schemars 1.2.3",

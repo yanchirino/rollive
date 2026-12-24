@@ -80,6 +80,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let window = app
         .get_webview_window(MAIN_WINDOW)
         .ok_or("main window missing")?;
+    #[cfg(target_os = "macos")]
+    rollive_desktop::library::disable_picture_in_picture(&window)?;
     let recording_handle = RecordingHandle::default();
     app.manage(recording_handle.clone());
     let guest_hub = GuestHub::default();

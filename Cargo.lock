@@ -6287,6 +6287,7 @@ dependencies = [
  "image",
  "keyring",
  "objc2",
+ "objc2-foundation",
  "qrcode",
  "rollive-audio",
  "rollive-auth",

@@ -63,12 +63,17 @@ cef = { version = "=158.0.0", optional = true, default-features = false, feature
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2 = { version = "=0.6.5", optional = true }
+objc2 = "=0.6.5"
+objc2-foundation = "=0.3.2"
 
 [[test]]
 name = "browser_live"
 harness = false
 required-features = ["browser"]
+
+[[test]]
+name = "picture_in_picture"
+harness = false
 
 [dev-dependencies]
 tempfile.workspace = true
@@ -78,7 +83,7 @@ tungstenite.workspace = true
 
 [features]
 # Off-screen web pages for browser sources; needs the CEF runtime packaged with the app.
-browser = ["dep:cef", "dep:objc2"]
+browser = ["dep:cef"]
 ts = [
     "dep:ts-rs",
     "rollive-scene/ts",

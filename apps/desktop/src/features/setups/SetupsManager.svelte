@@ -296,14 +296,16 @@
   }
 
   h2 {
+    min-height: 32px;
     margin: 0;
     font: var(--text-title);
+    align-content: center;
   }
 
   .title {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-sm);
   }
 
   .icon:hover {

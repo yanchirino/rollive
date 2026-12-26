@@ -3,6 +3,8 @@ name: release
 on:
   push:
     tags: ['v*']
+  # Dry run: builds and checks every bundle from any branch without publishing.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -70,7 +72,7 @@ jobs:
           url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
           git fetch -q --depth 1 "$url" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -82,6 +84,7 @@ jobs:
       - if: runner.os == 'macOS'
         run: |
           brew install ffmpeg pkg-config cloudflared cmake ninja
+          pipx install dmgbuild==2.0.0
           pnpm --dir apps/desktop run bundle:macos
           # The app is relinked after the Tauri build, so its updater archive is made here.
           if [[ "$UPDATER" == "true" ]]; then
@@ -169,12 +172,16 @@ jobs:
   # release by re-running the failed jobs.
   publish:
     needs: bundle
-    if: always() && (needs.bundle.result == 'success' || needs.bundle.result == 'failure')
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/') &&
+      (needs.bundle.result == 'success' || needs.bundle.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      # The manual checkout leaves no git remote for gh to infer the repository from.
+      GH_REPO: ${{ github.repository }}
     steps:
       # The repository uses SHA-256 objects, which actions/checkout cannot fetch.
       - name: Checkout
@@ -197,14 +204,20 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${prerelease[@]}"
           fi
           gh release view "$GITHUB_REF_NAME" --json body --jq .body > notes.md
-          bash apps/scripts/updater-manifest.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist \
-            notes.md > latest.json
-          # Fixed names keep the README download links pointing at the newest release.
+          # Only fixed names ship: the README links always reach the newest release and the
+          # manifest points at the same files. Signatures go into the manifest, not the release.
           mkdir stable
-          stable() { find dist -type f -name "$1" -exec cp {} "stable/$2" \; ; }
+          stable() {
+            find dist -type f -name "$1" -exec cp {} "stable/$2" \;
+            find dist -type f -name "$1.sig" -exec cp {} "stable/$2.sig" \;
+          }
           stable '*.dmg' Rollive-macOS.dmg
+          stable '*.app.tar.gz' Rollive-macOS.app.tar.gz
           stable '*-setup.exe' Rollive-Windows-setup.exe
+          stable '*.msi' Rollive-Windows.msi
           stable '*.AppImage' Rollive-Linux.AppImage
           stable '*.deb' Rollive-Linux.deb
-          find dist stable -type f -print0 |
+          bash apps/scripts/updater-manifest.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" stable \
+            notes.md > latest.json
+          find stable -type f ! -name '*.sig' -print0 |
             xargs -0 gh release upload --clobber "$GITHUB_REF_NAME" latest.json

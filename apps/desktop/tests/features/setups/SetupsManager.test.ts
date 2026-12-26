@@ -8,12 +8,14 @@ import SetupsManager from '$src/features/setups/SetupsManager.svelte';
 import { loadSetups, setups } from '$src/features/setups/setupStore.svelte';
 import { PluginCommand } from '$tests/support/PluginCommand';
 import { argsOf, fakeBackend, sceneCommands } from '$tests/support/backend';
+import { dragRow } from '$tests/support/drag';
 import { guestSettings, setup, summary } from '$tests/support/fixtures';
 
 function backend(confirmDelete = true) {
+  let names = ['Podcast', 'Tutorial'];
   return fakeBackend({
     active_setup: () => setup('Podcast'),
-    list_setups: () => [summary('Podcast'), summary('Tutorial')],
+    list_setups: () => names.map((name) => summary(name)),
     activate_setup: (args) => setup(String(args.name)),
     create_setup: (args) => setup(String(args.name)),
     duplicate_setup: () => setup('Podcast copia'),
@@ -23,12 +25,23 @@ function backend(confirmDelete = true) {
     [PluginCommand.DialogSave]: () => '/tmp/out.rollive',
     [PluginCommand.DialogMessage]: () => (confirmDelete ? 'Borrar' : 'Cancelar'),
     set_setup_kind: (args) => ({ ...setup('Podcast'), kind: args.kind }),
-    rename_setup: (args) => setup(String(args.to)),
+    rename_setup: (args) => {
+      names = names.map((name) => (name === args.from ? String(args.to) : name));
+      return setup(String(args.to));
+    },
     delete_setup: () => null,
+    ['order_setups']: (args) => (args.names as string[]).map((name) => summary(name)),
     apply_scene_command: (args) =>
       (args.command as SceneCommand).op === 'createVertical' ? verticalSetup() : setup('Podcast'),
     ['set_guest_settings']: (args) => ({ ...setup('Podcast'), guests: args.settings }),
   });
+}
+
+async function editName() {
+  await userEvent.click(screen.getByRole('button', { name: 'Renombrar' }));
+  const field = screen.getByRole('textbox', { name: 'Nombre del setup' });
+  await userEvent.clear(field);
+  return field;
 }
 
 async function renderManager() {
@@ -153,14 +166,55 @@ test('the vertical format stays while an output is on air', async () => {
 test('renames inline', async () => {
   const { calls } = backend();
   await renderManager();
-  await userEvent.click(screen.getByRole('button', { name: 'Renombrar' }));
-  const field = screen.getByRole('textbox', { name: 'Renombrar' });
-  await userEvent.clear(field);
+  const field = await editName();
   await userEvent.type(field, 'Radio{Enter}');
-  expect(argsOf(calls, 'rename_setup')[0]).toEqual({
-    from: 'Podcast',
-    to: 'Radio',
-  });
+  expect(argsOf(calls, 'rename_setup')).toEqual([{ from: 'Podcast', to: 'Radio' }]);
+  expect(screen.getByRole('button', { name: 'Renombrar' })).toBeInTheDocument();
+});
+
+test('the pencil becomes a save button while the name is edited', async () => {
+  const { calls } = backend();
+  await renderManager();
+  const field = await editName();
+  expect(field).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Renombrar' })).not.toBeInTheDocument();
+  const save = screen.getByRole('button', { name: 'Guardar' });
+  expect(save).toBeDisabled();
+  await userEvent.type(field, 'Tutorial{Enter}');
+  expect(save).toBeDisabled();
+  expect(argsOf(calls, 'rename_setup')).toEqual([]);
+  await userEvent.clear(field);
+  await userEvent.type(field, ' Radio ');
+  await userEvent.click(save);
+  expect(argsOf(calls, 'rename_setup')).toEqual([{ from: 'Podcast', to: 'Radio' }]);
+  expect(setups.active?.name).toBe('Radio');
+  expect(screen.getByRole('button', { name: /^Radio/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
+});
+
+test('Escape or another setup leaves the name as it was', async () => {
+  const { calls } = backend();
+  const onclose = await renderManager();
+  await userEvent.type(await editName(), 'Radio{Escape}');
+  expect(screen.getByRole('heading', { name: 'Podcast' })).toBeInTheDocument();
+  expect(onclose).not.toHaveBeenCalled();
+  await editName();
+  await userEvent.click(screen.getByRole('button', { name: /Tutorial/ }));
+  expect(screen.getByRole('heading', { name: 'Tutorial' })).toBeInTheDocument();
+  expect(argsOf(calls, 'rename_setup')).toEqual([]);
+});
+
+test('dragging a setup saves the new order', async () => {
+  const { calls } = backend();
+  await renderManager();
+  const cards = () => screen.getAllByRole('button', { name: /escenas/ });
+  dragRow(cards(), 0, 1);
+  await vi.waitFor(() => expect(setups.list[0]?.name).toBe('Tutorial'));
+  expect(argsOf(calls, 'order_setups')).toEqual([{ names: ['Tutorial', 'Podcast'] }]);
+  expect(cards().map((card) => card.textContent)).toEqual([
+    expect.stringContaining('Tutorial'),
+    expect.stringContaining('Podcast'),
+  ]);
 });
 
 test('delete asks first and respects cancel', async () => {

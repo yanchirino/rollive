@@ -1,6 +1,6 @@
 <script lang="ts">
   import { frameRate } from '../settings/video/frameRate';
-  import { Copy, Download, Pencil, Plus, Trash2, Upload } from '@lucide/svelte';
+  import { Check, Copy, Download, Pencil, Plus, Trash2, Upload } from '@lucide/svelte';
   import { ask, open, save } from '@tauri-apps/plugin-dialog';
   import Badge from '$src/shared/ui/Badge.svelte';
   import Button from '$src/shared/ui/Button.svelte';
@@ -9,6 +9,7 @@
   import IconButton from '$src/shared/ui/IconButton.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
   import Window from '$src/shared/ui/Window.svelte';
+  import { sortable } from '$src/shared/ui/sortable';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { SetupSummary } from '$src/shared/bindings/SetupSummary';
   import { SETUP_EXTENSION } from './SETUP_EXTENSION';
@@ -23,6 +24,8 @@
     duplicateSetup,
     exportSetup,
     importSetup,
+    isNameTaken,
+    moveSetup,
     renameSetup,
     setSetupKind,
     setups,
@@ -39,6 +42,8 @@
   const kindOptions = setupKindOptions();
 
   const selected = $derived(setups.list.find((s) => s.name === selectedName));
+  const newName = $derived(renaming?.trim() ?? '');
+  const taken = $derived(newName !== selected?.name && isNameTaken(newName));
   const filters = [{ name: t('setups.fileFilter'), extensions: [SETUP_EXTENSION] }];
 
   function summaryLine(s: SetupSummary): string {
@@ -50,6 +55,7 @@
   }
 
   async function choose(name: string) {
+    renaming = null;
     selectedName = name;
     await activateSetup(name);
   }
@@ -66,13 +72,19 @@
     if (file) await importSetup(file);
   }
 
-  async function commitRename(event: SubmitEvent) {
-    event.preventDefault();
-    if (selected && renaming && renaming !== selected.name) {
-      await renameSetup(selected.name, renaming);
-      selectedName = renaming;
+  async function saveName() {
+    const name = newName;
+    if (!selected || !name || taken) return;
+    if (name !== selected.name) {
+      await renameSetup(selected.name, name);
+      selectedName = name;
     }
     renaming = null;
+  }
+
+  function submitName(event: SubmitEvent) {
+    event.preventDefault();
+    return saveName();
   }
 
   async function deleteSelected() {
@@ -101,19 +113,21 @@
         <span>{t('setups.mine')}</span>
         <IconButton icon={Download} label={t('setups.import')} onclick={importFromFile} />
       </header>
-      {#each setups.list as summary (summary.name)}
-        {@const active = summary.name === setups.active?.name}
-        <button class="card" class:active onclick={() => choose(summary.name)}>
-          <span class="tile {summary.kind}">
-            <Icon icon={setupKinds[summary.kind].icon} />
-          </span>
-          <span class="text">
-            <span class="name">{summary.name}</span>
-            <span class="meta">{summaryLine(summary)}</span>
-          </span>
-          {#if active}<Badge tone="success">{t('setups.active')}</Badge>{/if}
-        </button>
-      {/each}
+      <div class="cards" use:sortable={moveSetup}>
+        {#each setups.list as summary (summary.name)}
+          {@const active = summary.name === setups.active?.name}
+          <button class="card" class:active onclick={() => choose(summary.name)}>
+            <span class="tile {summary.kind}">
+              <Icon icon={setupKinds[summary.kind].icon} />
+            </span>
+            <span class="text">
+              <span class="name">{summary.name}</span>
+              <span class="meta">{summaryLine(summary)}</span>
+            </span>
+            {#if active}<Badge tone="success">{t('setups.active')}</Badge>{/if}
+          </button>
+        {/each}
+      </div>
       {#if creating}
         <NewSetupForm oncreated={created} oncancel={() => (creating = false)} />
       {:else}
@@ -128,8 +142,14 @@
         <header class="head">
           <div class="title">
             {#if renaming !== null}
-              <form onsubmit={commitRename}>
-                <Field bind:value={renaming} label={t('setups.rename')} />
+              <form onsubmit={submitName}>
+                <Field
+                  bind:value={renaming}
+                  label={t('setups.name')}
+                  invalid={taken}
+                  focus
+                  oncancel={() => (renaming = null)}
+                />
               </form>
             {:else}
               <h2>{selected.name}</h2>
@@ -145,11 +165,22 @@
             {/if}
           </div>
           <div class="actions">
-            <IconButton
-              icon={Pencil}
-              label={t('setups.rename')}
-              onclick={() => (renaming = selected.name)}
-            />
+            {#if renaming !== null}
+              <IconButton
+                icon={Check}
+                label={t('common.save')}
+                tooltip={taken ? t('setups.nameTaken') : t('common.save')}
+                active
+                disabled={!newName || taken}
+                onclick={saveName}
+              />
+            {:else}
+              <IconButton
+                icon={Pencil}
+                label={t('setups.rename')}
+                onclick={() => (renaming = selected.name)}
+              />
+            {/if}
             <IconButton icon={Trash2} label={t('setups.delete')} onclick={deleteSelected} />
             <Button variant="ghost" onclick={() => duplicateSetup(selected.name)}>
               <Icon icon={Copy} />{t('setups.duplicate')}
@@ -189,7 +220,8 @@
     text-transform: uppercase;
   }
 
-  .list {
+  .list,
+  .cards {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);

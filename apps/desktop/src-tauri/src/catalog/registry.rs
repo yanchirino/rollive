@@ -5,11 +5,12 @@ use super::{Entry, OperationError};
 use crate::mcp::RegenerateMcpToken;
 use crate::setups::operations::{
     ActivateSetup, ActiveSetup, CreateSetup, DeleteSetup, DuplicateSetup, ExportSetup, ImportSetup,
-    ListSetups, RenameSetup, SetBroadcast, SetSetupKind,
+    ListSetups, OrderSetups, RenameSetup, SetBroadcast, SetSetupKind,
 };
 
 pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<ListSetups>(),
+    Entry::of::<OrderSetups>(),
     Entry::of::<ActiveSetup>(),
     Entry::of::<CreateSetup>(),
     Entry::of::<DuplicateSetup>(),

@@ -28,6 +28,12 @@ async function refreshList(): Promise<void> {
   setups.list = await operate('list_setups', {});
 }
 
+export async function moveSetup(from: number, to: number): Promise<void> {
+  const names = setups.list.map((s) => s.name);
+  names.splice(to, 0, ...names.splice(from, 1));
+  setups.list = await operate('order_setups', { names });
+}
+
 /** Loads the last active setup; returns whether one exists. */
 export async function loadSetups(): Promise<boolean> {
   setups.active = await operate('active_setup', {});

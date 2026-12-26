@@ -71,6 +71,12 @@ impl SetupService {
         Ok(self.store.summaries()?)
     }
 
+    /// Lists the setups in the order of `names` from now on.
+    pub fn reorder(&self, names: &[String]) -> Result<Vec<SetupSummary>> {
+        self.store.reorder(names)?;
+        self.list()
+    }
+
     pub fn active(&self) -> Option<&Setup> {
         self.session.as_ref().map(|s| &s.setup)
     }

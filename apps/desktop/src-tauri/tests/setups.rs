@@ -1,6 +1,6 @@
 use rollive_desktop::setups::{ServiceError, SetupService};
 use rollive_scene::{SceneCommand, SourceKind};
-use rollive_setup::SetupKind;
+use rollive_setup::{SetupKind, SetupSummary};
 use tempfile::TempDir;
 
 const SCENE: &str = "Escena";
@@ -90,6 +90,19 @@ fn rename_and_delete_track_active_setup() {
     assert_eq!(service.list().unwrap().len(), 0);
     let reopened = SetupService::open(dir.path()).unwrap();
     assert_eq!(reopened.prefs().active_setup, None);
+}
+
+#[test]
+fn the_setup_order_survives_a_restart() {
+    let (dir, mut service) = service();
+    for name in ["A", "B"] {
+        service.create(name, SetupKind::Stream, SCENE).unwrap();
+    }
+    let names = |list: Vec<SetupSummary>| list.into_iter().map(|s| s.name).collect::<Vec<_>>();
+    let order = ["B", "A"].map(String::from);
+    assert_eq!(names(service.reorder(&order).unwrap()), order);
+    let reopened = SetupService::open(dir.path()).unwrap();
+    assert_eq!(names(reopened.list().unwrap()), order);
 }
 
 #[test]

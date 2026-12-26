@@ -59,6 +59,7 @@ import type { MultiviewCell } from './MultiviewCell';
 import type { MultiviewLayoutCellsArgs } from './MultiviewLayoutCellsArgs';
 import type { NoArgs } from './NoArgs';
 import type { OpenProjectorArgs } from './OpenProjectorArgs';
+import type { OrderSetupsArgs } from './OrderSetupsArgs';
 import type { Platform } from './Platform';
 import type { PlatformCategory } from './PlatformCategory';
 import type { PlatformLive } from './PlatformLive';
@@ -123,6 +124,7 @@ import type { WindowInfo } from './WindowInfo';
 
 export type OperationMap = {
   list_setups: { args: NoArgs; result: Array<SetupSummary> };
+  order_setups: { args: OrderSetupsArgs; result: Array<SetupSummary> };
   active_setup: { args: NoArgs; result: Setup | null };
   create_setup: { args: CreateSetupArgs; result: Setup };
   duplicate_setup: { args: DuplicateSetupArgs; result: Setup };

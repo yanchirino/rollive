@@ -10,6 +10,7 @@ use crate::setup_summary::SetupSummary;
 use crate::write_atomic::write_atomic;
 
 const EXTENSION: &str = "rollive";
+const ORDER_FILE: &str = "order.json";
 
 /// Setups live as `<name>.rollive` files in one directory.
 #[derive(Debug, Clone)]
@@ -33,6 +34,7 @@ impl SetupStore {
         Ok(self.dir.join(format!("{name}.{EXTENSION}")))
     }
 
+    /// Every setup in the order the user gave them, then the ones never ordered by name.
     pub fn list(&self) -> Result<Vec<String>> {
         let mut names: Vec<String> = fs::read_dir(&self.dir)?
             .filter_map(|entry| {
@@ -41,8 +43,32 @@ impl SetupStore {
                     .then(|| path.file_stem()?.to_str().map(String::from))?
             })
             .collect();
-        names.sort();
+        let order = self.order();
+        let place = |name: &String| order.iter().position(|n| n == name).unwrap_or(order.len());
+        names.sort_by(|a, b| (place(a), a).cmp(&(place(b), b)));
         Ok(names)
+    }
+
+    pub fn reorder(&self, names: &[String]) -> Result<()> {
+        write_atomic(&self.dir.join(ORDER_FILE), &serde_json::to_vec(names)?)
+    }
+
+    /// An unreadable order is no order: the setups still have to be listed.
+    fn order(&self) -> Vec<String> {
+        fs::read(self.dir.join(ORDER_FILE))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    /// Lets `change` edit the saved order, if there is one.
+    fn update_order(&self, change: impl FnOnce(&mut Vec<String>)) -> Result<()> {
+        let mut order = self.order();
+        if order.is_empty() {
+            return Ok(());
+        }
+        change(&mut order);
+        self.reorder(&order)
     }
 
     /// Summaries of every readable setup; unreadable files are skipped.
@@ -81,11 +107,17 @@ impl SetupStore {
         setup.name = to.into();
         let setup = self.insert(setup)?;
         fs::remove_file(self.path(from)?)?;
+        self.update_order(|order| {
+            for name in order.iter_mut().filter(|name| *name == from) {
+                *name = to.into();
+            }
+        })?;
         Ok(setup)
     }
 
     pub fn delete(&self, name: &str) -> Result<()> {
-        fs::remove_file(self.path(name)?).map_err(not_found(name))
+        fs::remove_file(self.path(name)?).map_err(not_found(name))?;
+        self.update_order(|order| order.retain(|n| n != name))
     }
 
     /// Copies an external `.rollive` into the store, renaming it if the name is taken.

@@ -169,6 +169,25 @@ fn io_errors_surface() {
 }
 
 #[test]
+fn setups_keep_the_order_the_user_gives_them() {
+    let (dir, store) = store();
+    for name in ["A", "B", "C"] {
+        store.create(name, SetupKind::Stream, SCENE).unwrap();
+    }
+    assert_eq!(store.list().unwrap(), ["A", "B", "C"]);
+    store.reorder(&["C", "A", "B"].map(String::from)).unwrap();
+    store.rename("A", "Z").unwrap();
+    store.create("D", SetupKind::Stream, SCENE).unwrap();
+    let reopened = SetupStore::open(dir.path().join("setups")).unwrap();
+    assert_eq!(reopened.list().unwrap(), ["C", "Z", "B", "D"]);
+    store.delete("C").unwrap();
+    store.create("C", SetupKind::Stream, SCENE).unwrap();
+    assert_eq!(store.list().unwrap(), ["Z", "B", "C", "D"]);
+    fs::write(dir.path().join("setups").join("order.json"), "{").unwrap();
+    assert_eq!(store.list().unwrap(), ["B", "C", "D", "Z"]);
+}
+
+#[test]
 fn summaries_skip_broken_files() {
     let (dir, store) = store();
     store.create("Podcast", SetupKind::Stream, SCENE).unwrap();

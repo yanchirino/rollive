@@ -7,6 +7,8 @@
   interface Props {
     icon: LucideIcon;
     label: string;
+    /** Shown on hover instead of the label. */
+    tooltip?: string;
     hint?: string;
     placement?: TooltipPlacement;
     tone?: 'default' | 'danger';
@@ -20,6 +22,7 @@
   let {
     icon,
     label,
+    tooltip = label,
     hint,
     placement,
     tone = 'default',
@@ -30,7 +33,7 @@
   }: Props = $props();
 </script>
 
-<Tooltip text={label} {hint} {placement}>
+<Tooltip text={tooltip} {hint} {placement}>
   <button
     class="icon {tone}"
     class:active

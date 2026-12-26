@@ -2,7 +2,6 @@
   import {
     Columns2,
     LayoutGrid,
-    Link2,
     MessageSquare,
     Projector,
     Radio,
@@ -41,7 +40,6 @@
   import Rail from './Rail.svelte';
   import { canvasSize } from '../scenes/canvasSize';
   import { isCued } from '../transition/isCued';
-  import { applySceneCommand } from '../setups/setupStore.svelte';
   import { editedSceneId } from './editedSceneId';
   import { cssColor } from '../canvas/cssColor';
   import { previewLayer, syncLayers } from '../canvas/previewLayers';
@@ -225,16 +223,6 @@
       {#if vertical}
         {@const ratio = vertical.width / vertical.height}
         <section class="stage" aria-label={t('studio.vertical')} use:previewLayer={stageFill}>
-          <div class="toolbar">
-            <IconButton
-              icon={Link2}
-              label={t(vertical.linked ? 'studio.unlink' : 'studio.link')}
-              hint={t('studio.linkHint')}
-              placement={TooltipPlacement.Below}
-              active={vertical.linked}
-              onclick={() => applySceneCommand({ op: 'linkVertical', linked: !vertical.linked })}
-            />
-          </div>
           <div
             class="canvases"
             role="presentation"
@@ -413,13 +401,13 @@
   }
 
   .docks.paneled {
-    grid-template-columns: 240px 316px minmax(0, 1fr) 320px;
+    grid-template-columns: 240px 316px minmax(0, 1fr) 308px;
   }
 
   .docks.split.paneled {
     grid-template-columns:
-      minmax(0, 200fr) minmax(0, 200fr) minmax(0, 264fr) minmax(0, 320fr)
-      minmax(300px, 320fr);
+      minmax(0, 200fr) minmax(0, 200fr) minmax(0, 272fr) minmax(0, 324fr)
+      minmax(300px, 308fr);
   }
 
   .side {

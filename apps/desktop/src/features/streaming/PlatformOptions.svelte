@@ -3,6 +3,7 @@
   import Icon from '$src/shared/ui/Icon.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
   import { clickOutside } from '$src/shared/ui/clickOutside';
+  import { popover } from '$src/shared/ui/popover';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { Platform } from '$src/shared/bindings/Platform';
   import type { PlatformCategory } from '$src/shared/bindings/PlatformCategory';
@@ -62,7 +63,7 @@
     <Icon icon={EllipsisVertical} size={14} />
   </button>
   {#if open}
-    <div class="popover" role="dialog" aria-label={t('dest.options', { name })}>
+    <div class="popover" role="dialog" aria-label={t('dest.options', { name })} use:popover>
       <span class="head"><PlatformLogo {platform} size={16} />{name} · {account}</span>
       <span class="caption">{t('dest.categoryLabel')}</span>
       <CategoryPicker {platform} value={category} onchange={oncategory} />
@@ -85,10 +86,6 @@
 </div>
 
 <style>
-  .options {
-    position: relative;
-  }
-
   .trigger {
     display: grid;
     place-items: center;
@@ -108,10 +105,6 @@
   }
 
   .popover {
-    position: absolute;
-    top: calc(100% + var(--space-xs));
-    right: 0;
-    z-index: 20;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);

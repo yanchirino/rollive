@@ -3,6 +3,7 @@
   import { CircleHelp } from '@lucide/svelte';
   import Icon from './Icon.svelte';
   import { clickOutside } from './clickOutside';
+  import { popover } from './popover';
 
   interface Props {
     label: string;
@@ -24,13 +25,14 @@
     <Icon icon={CircleHelp} size={14} />
   </button>
   {#if open}
-    <span class="popover" role="dialog" aria-label={label}>{@render children()}</span>
+    <span class="popover" role="dialog" aria-label={label} use:popover={'start'}>
+      {@render children()}
+    </span>
   {/if}
 </span>
 
 <style>
   .help {
-    position: relative;
     display: inline-flex;
   }
 
@@ -53,10 +55,6 @@
   }
 
   .popover {
-    position: absolute;
-    top: calc(100% + var(--space-xs));
-    left: 0;
-    z-index: 20;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);

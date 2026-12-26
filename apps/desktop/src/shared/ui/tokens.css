@@ -58,5 +58,6 @@
   --text-mono: 500 12px/1.3 var(--font-mono);
   --text-mono-small: 500 11px/1.3 var(--font-mono);
   --shadow-window: 0 24px 64px rgb(0 0 0 / 55%);
+  --shadow-menu: 0 8px 24px rgb(0 0 0 / 50%);
   --shadow-popover: 0 4px 12px rgb(0 0 0 / 40%);
 }

@@ -90,7 +90,10 @@ test('a vertical canvas adds its view, its scene list and the link', async () =>
   expect(screen.getByText('Programa · 16:9')).toBeInTheDocument();
   await userEvent.click(vertical.getByRole('toolbar', { name: 'Lienzo' }));
   expect(screen.getByText('Fuentes · Conversación').parentElement).toHaveTextContent('9:16');
-  await userEvent.click(vertical.getByRole('button', { name: 'Desenlazar escenas' }));
+  expect(vertical.queryByRole('button', { name: /enlazar escenas/i })).not.toBeInTheDocument();
+  const link = within(screen.getAllByRole('region', { name: 'Escenas' })[1] as HTMLElement);
+  expect(link.getByText('Une las escenas de la misma fila')).toHaveAttribute('role', 'tooltip');
+  await userEvent.click(link.getByRole('button', { name: 'Desenlazar escenas' }));
   expect(sceneCommands(calls)).toEqual([{ op: 'linkVertical', linked: false }]);
   studio.canvas = StudioCanvas.Main;
 });

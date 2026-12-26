@@ -7,6 +7,7 @@
   import Select from '$src/shared/ui/Select.svelte';
   import TallyDot from '$src/shared/ui/TallyDot.svelte';
   import { clickOutside } from '$src/shared/ui/clickOutside';
+  import { popover } from '$src/shared/ui/popover';
   import { PERCENT } from '$src/shared/units/units';
   import { openContextMenu } from '$src/shared/ui/contextMenuStore.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
@@ -175,7 +176,7 @@
         onclick={() => (showOptions = !showOptions)}
       />
       {#if showOptions}
-        <div class="popover"><MultiviewOptions {options} /></div>
+        <div use:popover={'start'}><MultiviewOptions {options} /></div>
       {/if}
     </div>
     <Select
@@ -296,17 +297,6 @@
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-md);
     background: var(--color-bg-surface);
-  }
-
-  .options {
-    position: relative;
-  }
-
-  .popover {
-    position: absolute;
-    bottom: calc(100% + var(--space-sm));
-    left: 0;
-    z-index: 10;
   }
 
   .transition {

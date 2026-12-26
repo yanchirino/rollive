@@ -15,6 +15,8 @@
     onaction?: () => void;
     /** Stands in for the content while there is none. */
     placeholder?: string;
+    /** Controls before the action. */
+    controls?: Snippet;
     children: Snippet;
   }
 
@@ -26,6 +28,7 @@
     actionLabel,
     onaction,
     placeholder,
+    controls,
     children,
   }: Props = $props();
 </script>
@@ -37,6 +40,7 @@
       <span class="title">{title}</span>
       {#if detail}<span class="detail">· {detail}</span>{/if}
     </h2>
+    {@render controls?.()}
     {#if onaction}
       <Tooltip text={actionLabel ?? title}>
         <button class="add" aria-label={actionLabel} onclick={onaction}>

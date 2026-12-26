@@ -1,12 +1,14 @@
 <script lang="ts">
   import { openView, studio } from '../studio/studioStore.svelte';
   import { View } from '../studio/View';
-  import { Clapperboard, EllipsisVertical, GripVertical } from '@lucide/svelte';
+  import { Clapperboard, EllipsisVertical, GripVertical, Link2 } from '@lucide/svelte';
   import Badge from '$src/shared/ui/Badge.svelte';
   import Dock from '$src/shared/ui/Dock.svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
+  import IconButton from '$src/shared/ui/IconButton.svelte';
   import Menu from '$src/shared/ui/Menu.svelte';
+  import { TooltipPlacement } from '$src/shared/ui/TooltipPlacement';
   import { sortable } from '$src/shared/ui/sortable';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { Hotkey } from '$src/shared/bindings/Hotkey';
@@ -65,16 +67,23 @@
     }
   }
 
+  /** While linked, both canvases run the transition of the main scene in the same row. */
+  function transitionScene(scene: Scene): SceneId {
+    const linked = vertical && collection.vertical?.linked;
+    const paired = linked ? listedScenes(collection)[scenes.indexOf(scene)] : undefined;
+    return (paired ?? scene).id;
+  }
+
   function menuItems(scene: Scene) {
     return [
       {
         label: t('scenes.rename'),
         onselect: () => (renaming = { scene: scene.id, name: scene.name }),
       },
-      // While linked, both canvases run the transition of the main scene.
-      ...(vertical && collection.vertical?.linked
-        ? []
-        : [{ label: t('transition.sceneMenu'), onselect: () => openSceneTransition(scene.id) }]),
+      {
+        label: t('transition.sceneMenu'),
+        onselect: () => openSceneTransition(transitionScene(scene)),
+      },
       {
         label: t('scenes.delete'),
         danger: true,
@@ -85,12 +94,29 @@
   }
 </script>
 
+{#snippet link()}
+  {#if vertical && collection.vertical}
+    {@const linked = collection.vertical.linked}
+    <span class="link">
+      <IconButton
+        icon={Link2}
+        label={t(linked ? 'studio.unlink' : 'studio.link')}
+        tooltip={t('studio.linkHint')}
+        placement={TooltipPlacement.Below}
+        active={linked}
+        onclick={() => applySceneCommand({ op: 'linkVertical', linked: !linked })}
+      />
+    </span>
+  {/if}
+{/snippet}
+
 <Dock
   title={t('scenes.title')}
   detail={format && t(format.label)}
   icon={format?.icon ?? Clapperboard}
   actionLabel={t('scenes.add')}
   onaction={add}
+  controls={link}
 >
   <ul use:sortable={move}>
     {#each scenes as scene (scene.id)}
@@ -134,6 +160,15 @@
 </Dock>
 
 <style>
+  .link {
+    margin-right: -4px;
+  }
+
+  .link :global(.icon) {
+    width: 28px;
+    height: 28px;
+  }
+
   ul {
     display: flex;
     flex-direction: column;

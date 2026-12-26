@@ -1,5 +1,6 @@
 <script lang="ts">
   import { clickOutside } from '$src/shared/ui/clickOutside';
+  import { popover } from '$src/shared/ui/popover';
   import { onMount } from 'svelte';
   import { ChevronDown, LoaderCircle, Lock, Video } from '@lucide/svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
@@ -65,7 +66,7 @@
       </button>
     </Tooltip>
     {#if open}
-      <div class="popover">
+      <div use:popover>
         <MenuList {items} label={t('virtualCamera.output')} onchoose={choose} />
       </div>
     {/if}
@@ -85,7 +86,6 @@
 
 <style>
   .split {
-    position: relative;
     display: inline-flex;
     height: 32px;
     border: 1px solid var(--color-border-default);
@@ -132,17 +132,5 @@
     display: inline-flex;
     color: var(--color-accent-default);
     animation: spin 1s linear infinite;
-  }
-
-  .popover {
-    position: absolute;
-    top: calc(100% + var(--space-xs));
-    right: 0;
-    z-index: 20;
-  }
-
-  .popover :global(.nested) {
-    right: 100%;
-    left: auto;
   }
 </style>

@@ -22,6 +22,19 @@ body {
   user-select: none;
 }
 
+/* A popover starts from nothing: each one brings its own look. */
+.floating {
+  position: fixed;
+  inset: auto;
+  z-index: 200;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: visible;
+  background: none;
+  color: inherit;
+}
+
 /* The dragged row, following the pointer. */
 .drag-card {
   border-radius: var(--radius-md);

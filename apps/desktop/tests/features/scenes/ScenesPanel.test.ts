@@ -109,6 +109,29 @@ test('the scene menu opens its own transition', async () => {
   closeSceneTransition();
 });
 
+test('both canvases offer the same scene menu, and linked rows share their transition', async () => {
+  backend();
+  const { scenes } = verticalSetup();
+  const open = async (row: number) => {
+    await userEvent.click(
+      at(screen.getAllByRole('button', { name: 'Opciones de la escena' }), row),
+    );
+    return screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
+  };
+  const { unmount } = render(ScenesPanel, { collection: scenes });
+  const main = await open(1);
+  unmount();
+  const view = render(ScenesPanel, { collection: scenes, canvas: StudioCanvas.Vertical });
+  expect(await open(1)).toEqual(main);
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Transición de la escena' }));
+  expect(sceneTransitionDialog.scene).toBe('s2');
+  await view.rerender({ collection: verticalSetup(false).scenes });
+  await open(1);
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Transición de la escena' }));
+  expect(sceneTransitionDialog.scene).toBe('v2');
+  closeSceneTransition();
+});
+
 test('the vertical list drives, adds and reorders its own scenes', async () => {
   const { calls } = backend();
   studio.studioMode = false;

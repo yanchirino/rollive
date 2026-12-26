@@ -4,6 +4,7 @@ use rollive_output::{
     EncoderPool, LinkOptions, LinkStatus, LinkTarget, OutputError, OutputRequest, PoolEvent,
     Streamer,
 };
+use rollive_setup::OutputCanvas;
 use uuid::Uuid;
 
 use super::destination_link::DestinationLink;
@@ -94,13 +95,14 @@ impl Session {
         self.worker.fallback()
     }
 
-    pub fn links(&self) -> Vec<DestinationLink> {
+    pub fn links(&self, canvas: OutputCanvas) -> Vec<DestinationLink> {
         let links = lock(&self.links);
         self.ids
             .iter()
             .zip(links.iter())
             .map(|(id, link)| DestinationLink {
                 id: *id,
+                vertical: canvas == OutputCanvas::Vertical,
                 link: link.clone(),
             })
             .collect()

@@ -25,7 +25,7 @@ pub(crate) fn sync_live(
     streaming
         .sync(
             &app.state::<EncoderPool>(),
-            stream_outputs(setup, streamed, |id| Keychain.key(id)),
+            &stream_outputs(setup, streamed, |id| Keychain.key(id)),
             link_options(&setup.stream),
         )
         .map_err(|e| e.to_string())

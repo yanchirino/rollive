@@ -153,14 +153,21 @@ test('the vertical format is switched on for the size of the main canvas', async
   ]);
 });
 
-test('the vertical format stays while an output is on air', async () => {
+test('the vertical format can be neither added nor removed while live', async () => {
   backend();
   await renderManager();
-  setups.active = verticalSetup();
+  const toggle = screen.getByRole('switch', { name: 'Formato vertical' });
   streaming.active = true;
   await tick();
-  expect(screen.getByRole('switch', { name: 'Formato vertical' })).toBeDisabled();
+  expect(toggle).not.toBeChecked();
+  expect(toggle).toBeDisabled();
+  setups.active = verticalSetup();
+  await tick();
+  expect(toggle).toBeChecked();
+  expect(toggle).toBeDisabled();
   streaming.active = false;
+  await tick();
+  expect(toggle).toBeEnabled();
 });
 
 test('renames inline', async () => {

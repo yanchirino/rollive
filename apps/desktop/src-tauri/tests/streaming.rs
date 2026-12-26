@@ -159,10 +159,10 @@ fn handle_streams_to_a_server_until_stopped() {
     let links = handle.status().links;
     assert_eq!((links[0].id, links[0].link.state), (id, LinkState::Live));
     assert!(handle.is_active());
-    handle.sync(&pool, Vec::new(), options).unwrap();
+    handle.sync(&pool, &[], options).unwrap();
     wait_until(|| handle.status().links.is_empty());
     handle
-        .sync(&pool, vec![output(&setup, vec![target])], options)
+        .sync(&pool, &[output(&setup, vec![target])], options)
         .unwrap();
     wait_until(|| handle.status().links.len() == 1);
     let stopped = handle.stop();
@@ -248,4 +248,58 @@ fn each_destination_streams_the_canvas_it_was_given() {
             (OutputCanvas::Vertical, (1080, 1920), vec![upright.id]),
         ]
     );
+}
+
+#[test]
+fn a_destination_keeps_its_canvas_until_the_stream_stops() {
+    let mut setup = Setup::new("A", SetupKind::Stream, "Escena");
+    setup.video.output_width = SIZE.0;
+    setup.video.output_height = SIZE.1;
+    setup.stream.encoder = VideoEncoderSettings::X264(X264Settings {
+        preset: X264Preset::Ultrafast,
+        ..X264Settings::default()
+    });
+    let nowhere = |name: &str| {
+        let url = format!("rtmp://127.0.0.1:{}/live", free_port());
+        Destination::new(Platform::Custom, name, &url)
+    };
+    let (kept, late) = (nowhere("Kept"), nowhere("Late"));
+    setup.vertical_destinations = vec![kept.id, late.id];
+    let outputs =
+        |setup: &Setup, streamed: &[Destination]| stream_outputs(setup, streamed, |_| "key".into());
+    let options = link_options(&setup.stream);
+    let pool = EncoderPool::default();
+    let handle = StreamingHandle::default();
+    let shows = |expected: &[(Uuid, bool)]| {
+        wait_until(|| {
+            pool.push_audio(&[vec![0.0; 3200]]);
+            let links = handle.status().links;
+            let formats: Vec<_> = links.iter().map(|l| (l.id, l.vertical)).collect();
+            formats == expected
+        });
+    };
+    let all = [kept.clone(), late.clone()];
+    handle
+        .start(&pool, outputs(&setup, &all[..1]), options)
+        .unwrap();
+    shows(&[(kept.id, false)]);
+
+    setup.scenes.create_vertical(SIZE, &[]).unwrap();
+    handle.sync(&pool, &outputs(&setup, &all), options).unwrap();
+    shows(&[(kept.id, false), (late.id, true)]);
+    handle
+        .sync(&pool, &outputs(&setup, &all[1..]), options)
+        .unwrap();
+    shows(&[(late.id, true)]);
+    setup.vertical_destinations.clear();
+    handle.sync(&pool, &outputs(&setup, &all), options).unwrap();
+    shows(&[(kept.id, false), (late.id, true)]);
+
+    handle.stop();
+    setup.vertical_destinations = vec![kept.id];
+    handle
+        .start(&pool, outputs(&setup, &all[..1]), options)
+        .unwrap();
+    shows(&[(kept.id, true)]);
+    handle.stop();
 }

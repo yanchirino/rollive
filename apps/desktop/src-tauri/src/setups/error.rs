@@ -8,7 +8,7 @@ pub enum ServiceError {
     Scene(#[from] rollive_scene::SceneError),
     #[error("no active setup")]
     NoActiveSetup,
-    #[error("the vertical canvas is being recorded or streamed")]
+    #[error("the vertical canvas cannot change while it is recorded or live")]
     VerticalOnAir,
     #[error("the setup has no vertical canvas")]
     NoVertical,

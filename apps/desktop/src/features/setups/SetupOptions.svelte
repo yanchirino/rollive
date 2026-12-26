@@ -21,8 +21,8 @@
   let { setup }: Props = $props();
   const vertical = $derived(setup.scenes.vertical ?? null);
   const hasOutputs = $derived(hasSidePanel(setup.kind));
-  // The outputs on air may be reading the canvas.
-  const locked = $derived(vertical !== null && (recording.active || streaming.active));
+  // A recording may be reading the canvas, and while live no destination can change format.
+  const locked = $derived(streaming.active || (vertical !== null && recording.active));
   const size = $derived(vertical ?? VERTICAL_SIZE);
 
   function setVertical(on: boolean) {

@@ -81,10 +81,9 @@
     }),
   );
   const hasVertical = $derived(Boolean(setup.scenes.vertical));
-  const canvasOf = (d: Destination) =>
-    hasVertical && setup.verticalDestinations?.includes(d.id)
-      ? StudioCanvas.Vertical
-      : StudioCanvas.Main;
+  const isVertical = (d: Destination) =>
+    linkOf(d.id)?.vertical ?? (hasVertical && setup.verticalDestinations?.includes(d.id));
+  const canvasOf = (d: Destination) => (isVertical(d) ? StudioCanvas.Vertical : StudioCanvas.Main);
 
   function setCanvas(d: Destination, canvas: StudioCanvas) {
     return setVerticalDestinations((current) => {
@@ -165,7 +164,7 @@
   {/snippet}
   <div class="canvas">
     <span class="format">{t('dest.format')}</span>
-    {#if hasVertical}
+    {#if hasVertical || streaming.active}
       {@render picker()}
     {:else}
       <Tooltip text={t('dest.format.off')}>{@render picker()}</Tooltip>

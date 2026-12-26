@@ -38,12 +38,15 @@ pub(crate) fn edit_transitions(
     Ok(setup)
 }
 
-pub(crate) fn on_air(app: &AppHandle) -> bool {
-    app.state::<RecordingHandle>().is_active() || app.state::<StreamingHandle>().is_active()
+/// Whether the vertical canvas has to stay as it is: a recording may be reading the one there is,
+/// and while live the destinations' formats depend on having it or not.
+pub(crate) fn vertical_locked(app: &AppHandle, exists: bool) -> bool {
+    app.state::<StreamingHandle>().is_active()
+        || (exists && app.state::<RecordingHandle>().is_active())
 }
 
-/// Steps through the history with `step`, and back with `back` if that took away the vertical
-/// canvas while an output may be reading it.
+/// Steps through the history with `step`, and back with `back` if that added or took away
+/// the vertical canvas while it is locked.
 pub(crate) fn step_history(
     app: &AppHandle,
     step: fn(&mut SetupService) -> Result<Setup>,
@@ -55,7 +58,7 @@ pub(crate) fn step_history(
         .active()
         .is_some_and(|s| s.scenes.vertical.is_some());
     let setup = step(&mut service)?;
-    if had && setup.scenes.vertical.is_none() && on_air(app) {
+    if had != setup.scenes.vertical.is_some() && vertical_locked(app, had) {
         back(&mut service)?;
         return Err(ServiceError::VerticalOnAir);
     }

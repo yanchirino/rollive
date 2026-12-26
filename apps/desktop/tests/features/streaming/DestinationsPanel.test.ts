@@ -340,3 +340,20 @@ test.each([
   await userEvent.click(within(group).getByRole('radio', { name: '16:9' }));
   expect(argsOf(calls, 'set_vertical_destinations')).toEqual([]);
 });
+
+test('while live the format shown is the one the link streams, whatever the setup says', () => {
+  const saved: Setup = { ...verticalSetup(), verticalDestinations: ['home'] };
+  const links = [
+    { id: 'tw', vertical: true, state: 'live', bytesSent: 0 },
+    { id: 'home', vertical: false, state: 'live', bytesSent: 0 },
+  ];
+  Object.assign(streaming, { active: true, links });
+  render(DestinationsPanel, { setup: saved, all: [twitch, home] });
+  const shown = (name: string, format: string) =>
+    within(screen.getByRole('radiogroup', { name: `Formato de transmisión de ${name}` })).getByRole(
+      'radio',
+      { name: format },
+    );
+  expect(shown('janedoe', '9:16')).toBeChecked();
+  expect(shown('Casa', '16:9')).toBeChecked();
+});

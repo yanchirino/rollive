@@ -7,6 +7,8 @@ use uuid::Uuid;
 #[serde(rename_all = "camelCase")]
 pub struct DestinationLink {
     pub id: Uuid,
+    /// Whether it streams the vertical canvas, fixed until the stream stops.
+    pub vertical: bool,
     #[serde(flatten)]
     pub link: LinkStatus,
 }

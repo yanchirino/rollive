@@ -1,7 +1,7 @@
 use super::super::error::{Result, ServiceError};
 use crate::catalog::{Operation, OperationError};
 use crate::preview::PreviewHandle;
-use crate::setups::support::{SetupState, on_air};
+use crate::setups::support::{SetupState, vertical_locked};
 use crate::shared::lock;
 use rollive_scene::SceneCommand;
 use rollive_setup::Setup;
@@ -41,7 +41,12 @@ impl Operation<AppHandle> for ApplySceneCommand {
 fn perform(app: AppHandle, command: SceneCommand) -> Result<Setup> {
     let state = app.state::<SetupState>();
     let preview = app.state::<PreviewHandle>();
-    if command == SceneCommand::RemoveVertical && on_air(&app) {
+    let locked = match command {
+        SceneCommand::CreateVertical { .. } => vertical_locked(&app, false),
+        SceneCommand::RemoveVertical => vertical_locked(&app, true),
+        _ => false,
+    };
+    if locked {
         return Err(ServiceError::VerticalOnAir);
     }
     tracing::debug!(?command, "scene command");

@@ -129,7 +129,7 @@
         oncontextmenu={(e) =>
           openContextMenu(e, [
             ...menuItems(scene),
-            ...(vertical ? [] : [projectorMenu({ type: 'scene', scene: scene.id }, true)]),
+            projectorMenu({ type: 'scene', scene: scene.id }, true),
           ])}
       >
         <span class="grip" title={t('scenes.dragHandle')}>

@@ -1,8 +1,8 @@
 use rollive_scene::{SceneId, SourceId};
 
 /// Offscreen canvases: the fixed ones are rendered every frame at the setup's base resolution, the
-/// vertical ones at their own size,
-/// scenes and sources only while something shows them, at the size they are shown.
+/// vertical ones at their own size, scenes and sources only while something shows them, at the
+/// size they are shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Canvas {
     Program,
@@ -22,6 +22,8 @@ pub enum Canvas {
     VerticalPreview,
     VerticalOutgoing,
     VerticalIncoming,
+    /// A whole scene of the vertical canvas, as a projector shows it.
+    VerticalScene(SceneId),
 }
 
 impl Canvas {
@@ -37,6 +39,7 @@ impl Canvas {
                 | Self::VerticalPreview
                 | Self::VerticalOutgoing
                 | Self::VerticalIncoming
+                | Self::VerticalScene(_)
         )
     }
 

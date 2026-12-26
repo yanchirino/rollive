@@ -1,6 +1,6 @@
 use rollive_render::{Canvas, Present, Rect};
-use rollive_scene::OPAQUE_BLACK;
-use rollive_setup::{MultiviewTile, ProjectorKind, Setup};
+use rollive_scene::{OPAQUE_BLACK, SceneId, SceneKind};
+use rollive_setup::{MultiviewTile, OutputCanvas, ProjectorKind, Setup};
 
 use super::multiview_look::MultiviewLook;
 use super::placed_cell::placed_cells;
@@ -57,6 +57,13 @@ pub fn multiview_layers(
     layers
 }
 
+pub fn is_vertical(setup: &Setup, scene: SceneId) -> bool {
+    setup
+        .scenes
+        .scene(scene)
+        .is_ok_and(|s| s.kind == SceneKind::Vertical)
+}
+
 /// What a projector window of `size` pixels paints: black, then its picture fitted inside.
 pub fn projector_layout(
     setup: &Setup,
@@ -65,7 +72,6 @@ pub fn projector_layout(
     look: &MultiviewLook,
 ) -> PreviewLayout {
     let base = setup.video.base();
-    let area = fit(base, size);
     #[allow(clippy::cast_precision_loss, reason = "window sizes are small")]
     let whole = Rect {
         x: 0.0,
@@ -74,13 +80,19 @@ pub fn projector_layout(
         height: size.1 as f32,
     };
     let mut layers = vec![Present::Fill(OPAQUE_BLACK, whole)];
-    let single = |canvas| Present::Canvas(canvas, area, None);
+    let single = |canvas| Present::Canvas(canvas, fit(base, size), None);
     match kind {
         ProjectorKind::Preview => layers.push(single(Canvas::Preview)),
         ProjectorKind::Program => layers.push(single(Canvas::Program)),
+        ProjectorKind::Scene { scene } if is_vertical(setup, scene) => {
+            let area = fit(setup.canvas_size(OutputCanvas::Vertical), size);
+            layers.push(Present::Canvas(Canvas::VerticalScene(scene), area, None));
+        }
         ProjectorKind::Scene { scene } => layers.push(single(Canvas::Scene(scene))),
         ProjectorKind::Source { source } => layers.push(single(Canvas::Source(source))),
-        ProjectorKind::Multiview => layers.extend(multiview_layers(setup, look, area, base)),
+        ProjectorKind::Multiview => {
+            layers.extend(multiview_layers(setup, look, fit(base, size), base));
+        }
     }
     PreviewLayout {
         layers,

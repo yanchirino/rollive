@@ -6,13 +6,14 @@ use ffmpeg_next::codec::context::Context;
 use ffmpeg_next::{format, frame, media};
 use rollive_desktop::encoding::mix_settings;
 use rollive_desktop::preview::{Layer, LayerKind, PreviewLayout, SwitchSteps, plan};
+use rollive_desktop::projector::{MultiviewLook, projector_layout};
 use rollive_desktop::recording::{RecordingHandle, recording_job};
 use rollive_output::{EncoderPool, KeyedPicture};
 use rollive_render::{Canvas, Compositor, Gpu, ItemFades, PlaneTarget, Readout};
 use rollive_scene::{SceneKind, SourceId, SourceKind, Transform};
 use rollive_setup::{
-    OutputCanvas, RecordingContainer, Setup, SetupKind, VideoEncoderSettings, X264Preset,
-    X264Settings,
+    OutputCanvas, ProjectorKind, RecordingContainer, Setup, SetupKind, VideoEncoderSettings,
+    X264Preset, X264Settings,
 };
 
 const MAIN: (u32, u32) = (640, 360);
@@ -69,12 +70,20 @@ fn stripes() -> Vec<u8> {
         .collect()
 }
 
-/// Composes both canvases as the render thread does and hands them to the encoders.
-fn tick(compositor: &mut Compositor, setup: &Setup, pool: &EncoderPool) {
+fn compositor(setup: &Setup, striped: SourceId, black: SourceId) -> Compositor {
+    let mut compositor = Compositor::new(Gpu::headless().expect("gpu available"), MAIN);
+    compositor.set_output_color(&setup.video.color);
+    compositor.set_pixels(striped, MAIN, &stripes());
+    compositor.set_color(black, 0x0000_00ff, MAIN);
+    compositor
+}
+
+/// Composes the canvases as the render thread does.
+fn compose(compositor: &mut Compositor, setup: &Setup, layout: &PreviewLayout, recording: bool) {
     let frame = plan(
         setup,
-        &PreviewLayout::default(),
-        true,
+        layout,
+        recording,
         &SwitchSteps::default(),
         &ItemFades::default(),
     );
@@ -85,6 +94,12 @@ fn tick(compositor: &mut Compositor, setup: &Setup, pool: &EncoderPool) {
     for (canvas, draws) in &frame.canvases {
         compositor.render(*canvas, draws);
     }
+}
+
+/// Composes both canvases and hands them to the encoders, waiting for the GPU so that a slow one
+/// does not fall ticks behind.
+fn tick(compositor: &mut Compositor, setup: &Setup, pool: &EncoderPool) {
+    compose(compositor, setup, &PreviewLayout::default(), true);
     let mut pictures = Vec::new();
     for key in pool.picture_keys() {
         let canvas = match key.canvas {
@@ -98,6 +113,11 @@ fn tick(compositor: &mut Compositor, setup: &Setup, pool: &EncoderPool) {
         }
     }
     compositor.end_frame();
+    compositor
+        .gpu()
+        .device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .unwrap();
     pool.push_video(pictures);
     pool.push_audio(&[vec![0.1; SAMPLES_PER_TICK]]);
     thread::sleep(TICK_GAP);
@@ -153,10 +173,7 @@ fn read(path: &Path) -> Recorded {
 fn both_canvases_record_their_own_scenes_with_the_same_audio() {
     let dir = tempfile::tempdir().unwrap();
     let (mut setup, striped, black) = setup();
-    let mut compositor = Compositor::new(Gpu::headless().expect("gpu available"), MAIN);
-    compositor.set_output_color(&setup.video.color);
-    compositor.set_pixels(striped, MAIN, &stripes());
-    compositor.set_color(black, 0x0000_00ff, MAIN);
+    let mut compositor = compositor(&setup, striped, black);
     let pool = EncoderPool::default();
     let recording = RecordingHandle::default();
     recording
@@ -223,4 +240,23 @@ fn both_programs_are_composed_when_the_window_shows_them() {
     let shown: Vec<Canvas> = frame.canvases.iter().map(|(canvas, _)| *canvas).collect();
     assert_eq!(shown, [Canvas::Program, Canvas::Vertical]);
     assert_eq!(frame.sizes, [(Canvas::Vertical, UPRIGHT)]);
+}
+
+#[test]
+fn a_vertical_scene_projector_shows_the_whole_upright_scene() {
+    let (setup, striped, black) = setup();
+    let scene = setup.scenes.vertical.unwrap().program;
+    let kind = ProjectorKind::Scene { scene };
+    let layout = projector_layout(&setup, kind, MAIN, &MultiviewLook::default());
+    let mut compositor = compositor(&setup, striped, black);
+    compose(&mut compositor, &setup, &layout, false);
+    let picture = compositor
+        .read_canvas(Canvas::VerticalScene(scene))
+        .unwrap();
+    assert_eq!((picture.width, picture.height), UPRIGHT);
+    let (width, height) = (UPRIGHT.0 as usize, UPRIGHT.1 as usize);
+    for (x, y) in [(8, 8), (width / 2, height / 2), (width - 8, height - 8)] {
+        let at = (y * width + x) * 4;
+        assert_eq!(picture.rgba[at..at + 4], [0, 255, 0, 255], "at {x}, {y}");
+    }
 }

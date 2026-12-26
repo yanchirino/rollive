@@ -87,6 +87,14 @@ pub fn plan(
             scene(Some(vertical.preview.unwrap_or(vertical.program))),
         ));
     }
+    composed.extend(
+        scenes
+            .scenes
+            .iter()
+            .map(|s| (Canvas::VerticalScene(s.id), s.id))
+            .filter(|(canvas, _)| layout.shows(*canvas))
+            .map(|(canvas, id)| (canvas, scene(Some(id)))),
+    );
     let mut sizes: Vec<(Canvas, (u32, u32))> = layout
         .sized_canvases()
         .into_iter()

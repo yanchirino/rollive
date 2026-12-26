@@ -310,11 +310,33 @@ test('each destination picks the canvas it gets while there are two', async () =
   setups.active = current;
   render(DestinationsPanel, { setup: current, all: [twitch, home] });
   const picker = (name: string) => within(screen.getByRole('radiogroup', { name }));
-  expect(picker('Formato de janedoe').getByRole('radio', { name: '9:16' })).toBeChecked();
-  await userEvent.click(picker('Formato de Casa').getByRole('radio', { name: '9:16' }));
-  await userEvent.click(picker('Formato de janedoe').getByRole('radio', { name: '16:9' }));
+  expect(
+    picker('Formato de transmisión de janedoe').getByRole('radio', { name: '9:16' }),
+  ).toBeChecked();
+  await userEvent.click(
+    picker('Formato de transmisión de Casa').getByRole('radio', { name: '9:16' }),
+  );
+  await userEvent.click(
+    picker('Formato de transmisión de janedoe').getByRole('radio', { name: '16:9' }),
+  );
   expect(argsOf(calls, 'set_vertical_destinations')).toEqual([
     { destinations: ['tw', 'home'] },
     { destinations: ['home'] },
   ]);
+});
+
+test.each([
+  { state: 'live', current: verticalSetup(), active: true, shown: '9:16' },
+  { state: 'without a vertical canvas', current: setup('A'), active: false, shown: '16:9' },
+])('the format is locked $state', async ({ current, active, shown }) => {
+  const saved: Setup = { ...current, verticalDestinations: ['tw'] };
+  const { calls } = fakeBackend({});
+  Object.assign(streaming, { active });
+  setups.active = saved;
+  render(DestinationsPanel, { setup: saved, all: [twitch] });
+  const group = screen.getByRole('radiogroup', { name: 'Formato de transmisión de janedoe' });
+  for (const option of within(group).getAllByRole('radio')) expect(option).toBeDisabled();
+  expect(within(group).getByRole('radio', { name: shown })).toBeChecked();
+  await userEvent.click(within(group).getByRole('radio', { name: '16:9' }));
+  expect(argsOf(calls, 'set_vertical_destinations')).toEqual([]);
 });

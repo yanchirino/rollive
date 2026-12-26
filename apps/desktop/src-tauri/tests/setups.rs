@@ -1,7 +1,8 @@
 use rollive_desktop::setups::{ServiceError, SetupService};
 use rollive_scene::{SceneCommand, SourceKind};
-use rollive_setup::{SetupKind, SetupSummary};
+use rollive_setup::{OutputCanvas, SetupKind, SetupSummary};
 use tempfile::TempDir;
+use uuid::Uuid;
 
 const SCENE: &str = "Escena";
 
@@ -850,4 +851,24 @@ fn a_take_and_the_tbar_move_both_canvases() {
     assert_eq!(moved.scenes.programs(), before);
     let cancelled = service.release_tbar(20, handle.transition()).unwrap();
     assert_eq!(cancelled.scenes.programs(), after);
+}
+
+#[test]
+fn destinations_choose_the_vertical_canvas_only_while_there_is_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut service = SetupService::open(dir.path()).unwrap();
+    let created = service.create("a", SetupKind::Stream, "s").unwrap();
+    assert_eq!(created.vertical_destinations, Vec::<Uuid>::new());
+    let id = Uuid::new_v4();
+    assert!(service.set_vertical_destinations(vec![id]).is_err());
+    let create = SceneCommand::CreateVertical {
+        width: 1920,
+        height: 1080,
+        sizes: Vec::new(),
+    };
+    service.apply(create).unwrap();
+    let chosen = service.set_vertical_destinations(vec![id]).unwrap();
+    assert_eq!(chosen.canvas_of(id), OutputCanvas::Vertical);
+    let removed = service.apply(SceneCommand::RemoveVertical).unwrap();
+    assert_eq!(removed.canvas_of(id), OutputCanvas::Main);
 }

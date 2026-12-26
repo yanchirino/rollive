@@ -1,5 +1,6 @@
-use super::super::support::sync_live;
+use super::super::StreamingHandle;
 use crate::catalog::{Operation, OperationError};
+use crate::setups::ServiceError;
 use crate::setups::support::SetupState;
 use crate::shared::lock;
 use rollive_setup::Setup;
@@ -20,7 +21,7 @@ pub struct SetVerticalDestinations;
 
 impl Operation<AppHandle> for SetVerticalDestinations {
     const NAME: &'static str = "set_vertical_destinations";
-    const DESCRIPTION: &'static str = "Saves which destinations get the vertical canvas instead of the main one and, while live, moves their links.";
+    const DESCRIPTION: &'static str = "Saves which destinations get the vertical canvas instead of the main one; refused while live.";
     type Args = SetVerticalDestinationsArgs;
     type Output = Setup;
 
@@ -32,12 +33,11 @@ impl Operation<AppHandle> for SetVerticalDestinations {
     }
 }
 
-fn perform(app: &AppHandle, destinations: Vec<Uuid>) -> Result<Setup, String> {
+fn perform(app: &AppHandle, destinations: Vec<Uuid>) -> Result<Setup, ServiceError> {
     let setups = app.state::<SetupState>();
     let mut service = lock(&setups);
-    let setup = service
-        .set_vertical_destinations(destinations)
-        .map_err(|e| e.to_string())?;
-    sync_live(app, &setup, &service.streamed())?;
-    Ok(setup)
+    if app.state::<StreamingHandle>().is_active() {
+        return Err(ServiceError::FormatWhileLive);
+    }
+    service.set_vertical_destinations(destinations)
 }

@@ -80,8 +80,11 @@
       return { value: canvas, label: t(label), icon };
     }),
   );
+  const hasVertical = $derived(Boolean(setup.scenes.vertical));
   const canvasOf = (d: Destination) =>
-    setup.verticalDestinations?.includes(d.id) ? StudioCanvas.Vertical : StudioCanvas.Main;
+    hasVertical && setup.verticalDestinations?.includes(d.id)
+      ? StudioCanvas.Vertical
+      : StudioCanvas.Main;
 
   function setCanvas(d: Destination, canvas: StudioCanvas) {
     return setVerticalDestinations((current) => {
@@ -151,16 +154,23 @@
 {/snippet}
 
 {#snippet canvasPicker(destination: Destination)}
-  {#if setup.scenes.vertical}
-    <div class="canvas">
-      <Segmented
-        options={canvases}
-        value={canvasOf(destination)}
-        label={t('dest.canvas', { name: destination.name })}
-        onchange={(canvas) => setCanvas(destination, canvas)}
-      />
-    </div>
-  {/if}
+  {#snippet picker()}
+    <Segmented
+      options={canvases}
+      value={canvasOf(destination)}
+      label={t('dest.canvas', { name: destination.name })}
+      disabled={!hasVertical || streaming.active}
+      onchange={(canvas) => setCanvas(destination, canvas)}
+    />
+  {/snippet}
+  <div class="canvas">
+    <span class="format">{t('dest.format')}</span>
+    {#if hasVertical}
+      {@render picker()}
+    {:else}
+      <Tooltip text={t('dest.format.off')}>{@render picker()}</Tooltip>
+    {/if}
+  </div>
 {/snippet}
 
 {#if streaming.active}<LiveWatch />{/if}
@@ -356,10 +366,19 @@
 
   .canvas {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
     padding-left: 28px;
   }
 
-  .canvas > :global(.seg) {
+  .format {
+    color: var(--color-text-tertiary);
+    font: var(--text-caption);
+    text-transform: uppercase;
+  }
+
+  .canvas :global(.seg) {
     width: 180px;
   }
 

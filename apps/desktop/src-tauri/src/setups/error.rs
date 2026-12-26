@@ -10,6 +10,10 @@ pub enum ServiceError {
     NoActiveSetup,
     #[error("the vertical canvas is being recorded or streamed")]
     VerticalOnAir,
+    #[error("the setup has no vertical canvas")]
+    NoVertical,
+    #[error("the broadcast format cannot change while live")]
+    FormatWhileLive,
 }
 
 serialize_as_message!(ServiceError);

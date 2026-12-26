@@ -261,6 +261,10 @@ impl SetupService {
 
     /// Which destinations stream the vertical canvas instead of the main one.
     pub fn set_vertical_destinations(&mut self, destinations: Vec<Uuid>) -> Result<Setup> {
+        let setup = self.active().ok_or(ServiceError::NoActiveSetup)?;
+        if setup.scenes.vertical.is_none() {
+            return Err(ServiceError::NoVertical);
+        }
         self.configure(|setup| setup.vertical_destinations = destinations)
     }
 

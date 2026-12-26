@@ -16,5 +16,5 @@ pub fn progress(
     } else {
         u64::from(chosen.duration_ms)
     };
-    (elapsed_ms < duration).then(|| elapsed_ms as f32 / duration as f32)
+    (elapsed_ms < duration).then_some(elapsed_ms as f32 / duration as f32)
 }

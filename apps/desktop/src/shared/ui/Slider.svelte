@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Range from './Range.svelte';
+
   interface Props {
     label: string;
     value: number;
@@ -16,16 +18,7 @@
 
 <label class="slider">
   <span class="head"><span>{label}</span><span class="value">{display(shown)}</span></span>
-  <input
-    type="range"
-    {min}
-    {max}
-    {step}
-    value={shown}
-    aria-label={label}
-    oninput={(e) => (shown = Number(e.currentTarget.value))}
-    onchange={(e) => onchange(Number(e.currentTarget.value))}
-  />
+  <Range value={shown} {min} {max} {step} {label} oninput={(next) => (shown = next)} {onchange} />
 </label>
 
 <style>
@@ -45,10 +38,5 @@
   .value {
     color: var(--color-text-primary);
     font: var(--text-mono-small);
-  }
-
-  input {
-    width: 100%;
-    accent-color: var(--color-accent-default);
   }
 </style>

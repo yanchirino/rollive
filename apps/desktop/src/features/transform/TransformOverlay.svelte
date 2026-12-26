@@ -19,6 +19,7 @@
   import type { Point } from './Point';
   import type { Size } from './Size';
   import { applyDrag } from './applyDrag';
+  import { clickSelection } from './clickSelection';
   import { commitTransforms } from './commitTransforms';
   import { pagedKind, pageResize } from './pageResize';
   import { applySceneCommand } from '../setups/setupStore.svelte';
@@ -42,7 +43,14 @@
   }
 
   type Drag =
-    | { type: 'move'; items: MovedItem[]; clicked: SceneItemId; origin: Point; moved: boolean }
+    | {
+        type: 'move';
+        items: MovedItem[];
+        origin: Point;
+        moved: boolean;
+        /** Selected instead if the press turns out to be a click. */
+        clicked: SceneItemId[];
+      }
     | {
         type: 'handle';
         item: SceneItemId;
@@ -51,6 +59,9 @@
         origin: Point;
       }
     | { type: 'box'; origin: Point; to: Point; add: boolean; toggle: boolean };
+
+  /** A shorter move is the hand shaking during a click. */
+  const CLICK_TOLERANCE_PX = 3;
 
   let { scene, collection, canvas }: Props = $props();
   let frame = $state<HTMLDivElement>();
@@ -88,9 +99,14 @@
     };
   });
 
+  function pixelSize(): number {
+    const width = frame?.getBoundingClientRect().width;
+    return width ? canvas.width / width : 1;
+  }
+
   function toCanvas(event: PointerEvent): Point {
     const r = frame?.getBoundingClientRect();
-    const k = r?.width ? canvas.width / r.width : 1;
+    const k = pixelSize();
     return [(event.clientX - (r?.left ?? 0)) * k, (event.clientY - (r?.top ?? 0)) * k];
   }
 
@@ -101,10 +117,11 @@
       toggleSelected(scene.id, item.id);
       return;
     }
+    const opensMenu = event.button !== 0 || event.ctrlKey;
+    const clicked = opensMenu ? [item.id] : clickSelection(selected, item.id);
     if (!selected.includes(item.id)) select(scene.id, [item.id]);
     const items = editableItems(scene, selectedIn(scene.id), sources);
-    if (item.locked && items.length === 0) return;
-    drag = { type: 'move', items, clicked: item.id, origin: toCanvas(event), moved: false };
+    drag = { type: 'move', items, clicked, origin: toCanvas(event), moved: false };
   }
 
   function beginHandle(event: PointerEvent, item: SceneItem, mode: HandleMode) {
@@ -125,6 +142,7 @@
     if (drag.type === 'box') {
       drag.to = pointer;
     } else if (drag.type === 'move') {
+      if (!drag.moved && Math.hypot(dx, dy) < CLICK_TOLERANCE_PX * pixelSize()) return;
       drag.moved = true;
       const moving = drag.items.map((i) => i.id);
       const others = scene.items
@@ -165,7 +183,7 @@
         [...new Set([...kept, ...toggled])].filter((id) => !dropped.includes(id)),
       );
     } else if (done?.type === 'move' && !done.moved) {
-      select(scene.id, [done.clicked]);
+      select(scene.id, done.clicked);
     }
     const resized = done?.type === 'handle' && done.mode.type === 'resize' ? changed[0] : undefined;
     const source = sources.find(

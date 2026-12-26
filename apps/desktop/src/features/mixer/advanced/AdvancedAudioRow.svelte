@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Range from '$src/shared/ui/Range.svelte';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import Icon from '$src/shared/ui/Icon.svelte';
   import NumberField from '$src/shared/ui/NumberField.svelte';
@@ -53,14 +54,14 @@
     onchange={(e) => update({ mono: e.currentTarget.checked })}
   />
   <span class="balance">
-    <input
-      type="range"
-      min="-1"
-      max="1"
-      step={BALANCE_STEP}
+    <Range
       value={audio.balance}
-      aria-label={t('audio.balance')}
-      onchange={(e) => update({ balance: Number(e.currentTarget.value) })}
+      min={-1}
+      max={1}
+      step={BALANCE_STEP}
+      label={t('audio.balance')}
+      filled={false}
+      onchange={(balance) => update({ balance })}
     />
     <span class="mono">
       {balanceLabel(
@@ -137,8 +138,7 @@
     width: 100%;
   }
 
-  input[type='checkbox'],
-  input[type='range'] {
+  input[type='checkbox'] {
     accent-color: var(--color-accent-default);
   }
 
@@ -146,11 +146,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-  }
-
-  .balance input {
-    flex: 1;
-    min-width: 0;
   }
 
   .mono {

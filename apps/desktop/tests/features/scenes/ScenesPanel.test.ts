@@ -63,7 +63,7 @@ test('add opens the new scene dialog and rows reorder by drag', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Añadir escena' }));
   expect(studio.view).toBe(View.CreateScene);
   const items = screen.getAllByRole('listitem');
-  await dragRow(items, 2, 0);
+  dragRow(items, 2, 0);
   expect(sceneCommands(calls)).toEqual([{ op: 'moveScene', from: 2, to: 0 }]);
 });
 
@@ -119,7 +119,7 @@ test('the vertical list drives, adds and reorders its own scenes', async () => {
   expect(studio.canvas).toBe(StudioCanvas.Vertical);
   await userEvent.click(screen.getByRole('button', { name: 'Añadir escena' }));
   const items = screen.getAllByRole('listitem');
-  await dragRow(items, 1, 0);
+  dragRow(items, 1, 0);
   expect(sceneCommands(calls)).toEqual([
     { op: 'setProgram', scene: 'v2' },
     { op: 'addVerticalScene', name: 'Escena 3' },

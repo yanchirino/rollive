@@ -120,13 +120,13 @@ impl SceneCollection {
     }
 
     /// While linked, brings the vertical canvas in line with the main one; a main scene without a
-    /// vertical one of its name leaves it as it is.
+    /// vertical one in its row leaves it as it is.
     pub(crate) fn follow_main(&mut self) {
         let program = self.linked_scene(self.program);
         let preview = self.preview.and_then(|id| self.linked_scene(id));
         if let Some(vertical) = self.vertical.as_mut().filter(|v| v.linked) {
             vertical.program = program.unwrap_or(vertical.program);
-            vertical.preview = preview;
+            vertical.preview = self.preview.and(preview.or(vertical.preview));
         }
     }
 

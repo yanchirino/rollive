@@ -161,7 +161,7 @@ fn seeded_groups_are_independent() {
 }
 
 #[test]
-fn linked_canvases_switch_and_cue_together_by_name() {
+fn linked_canvases_switch_and_cue_together_by_row() {
     let (mut c, a, b, sizes) = stage();
     let lone = c.add_scene("lone");
     assert_eq!(c.link_vertical(true), Err(SceneError::NoVertical));
@@ -182,10 +182,46 @@ fn linked_canvases_switch_and_cue_together_by_name() {
         (c.preview, c.vertical.unwrap().preview),
         (Some(b), Some(vb))
     );
-    c.rename_scene(b, "renamed").unwrap();
-    assert_eq!(c.scene(vb).unwrap().name, "renamed");
+    c.set_preview(Some(lone)).unwrap();
+    assert_eq!(c.vertical.unwrap().preview, Some(vb));
+    c.set_preview(Some(b)).unwrap();
     c.apply(SceneCommand::Take { scene: b }).unwrap();
     assert_eq!(on_air(&c), (b, vb));
+}
+
+#[test]
+fn reordering_a_list_changes_which_scenes_go_together() {
+    let (mut c, a, b, sizes) = stage();
+    c.create_vertical(MAIN, &sizes).unwrap();
+    let (va, vb) = (vertical_scene(&c, "A"), vertical_scene(&c, "B"));
+    let row = |c: &SceneCollection, id| c.scenes.iter().position(|s| s.id == id).unwrap();
+    c.move_scene(row(&c, vb), row(&c, va)).unwrap();
+    assert_eq!(on_air(&c), (a, va), "reordering alone switches nothing");
+
+    c.set_program(b).unwrap();
+    assert_eq!(on_air(&c), (b, va));
+    c.set_program(vb).unwrap();
+    assert_eq!(on_air(&c), (a, vb));
+    c.set_preview(Some(b)).unwrap();
+    assert_eq!(c.vertical.unwrap().preview, Some(va));
+
+    c.rename_scene(b, "renamed").unwrap();
+    assert_eq!(c.scene(va).unwrap().name, "A");
+}
+
+#[test]
+fn a_vertical_scene_without_a_main_row_is_taken_on_its_own() {
+    let (mut c, a, b, sizes) = stage();
+    c.create_vertical(MAIN, &sizes).unwrap();
+    let extra = c.add_vertical_scene("extra").unwrap();
+    c.set_program(extra).unwrap();
+    assert_eq!(on_air(&c), (a, extra));
+
+    c.set_preview(Some(b)).unwrap();
+    c.set_preview(Some(extra)).unwrap();
+    assert_eq!(c.preview, Some(b));
+    c.apply(SceneCommand::Take { scene: b }).unwrap();
+    assert_eq!(on_air(&c), (b, extra));
 }
 
 #[test]

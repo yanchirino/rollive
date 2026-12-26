@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { select, selection } from '$src/features/transform/selection.svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import StudioShell from '$src/features/studio/StudioShell.svelte';
 import { View } from '$src/features/studio/View';
@@ -136,4 +137,17 @@ test('header metrics open the stats window', async () => {
   render(StudioShell, { setup: current, onaddsource: vi.fn() });
   await userEvent.click(screen.getByRole('button', { name: 'Estadísticas' }));
   expect(studio.view).toBe(View.Stats);
+});
+
+test('pressing the background around the pictures deselects, a control does not', async () => {
+  studio.studioMode = false;
+  studio.canvas = StudioCanvas.Main;
+  const current = richSetup();
+  fakeBackend({ ['apply_scene_command']: () => current });
+  render(StudioShell, { setup: current, onaddsource: () => undefined });
+  select('s1', ['cam-item']);
+  await fireEvent.pointerDown(screen.getByRole('button', { name: 'Multivista' }));
+  expect(selection.items).toEqual(['cam-item']);
+  await fireEvent.pointerDown(screen.getByText('Programa', { selector: 'strong' }));
+  expect(selection.items).toEqual([]);
 });

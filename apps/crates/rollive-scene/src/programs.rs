@@ -18,8 +18,8 @@ impl SceneCollection {
         }
     }
 
-    /// What both canvases show once `id` is on air on its own; while linked the scene of the same
-    /// name follows on the other canvas.
+    /// What both canvases show once `id` is on air on its own; while linked the scene in the
+    /// same row of the other canvas's list follows.
     pub fn programs_with(&self, id: SceneId) -> Result<Programs> {
         let mut programs = self.programs();
         let follower = self.linked_scene(id);
@@ -38,15 +38,16 @@ impl SceneCollection {
         Ok(programs)
     }
 
-    /// Like [`Self::programs_with`] for a take from the preview: an unlinked vertical canvas takes
-    /// its own preview along with the main one.
+    /// Like [`Self::programs_with`] for a take from the preview: a vertical canvas that is unlinked,
+    /// or cued to a scene without a main one in its row, takes its own preview along.
     pub fn programs_taking(&self, id: SceneId) -> Result<Programs> {
         let mut programs = self.programs_with(id)?;
-        if let Some(vertical) = &self.vertical
-            && !vertical.linked
-            && self.scene(id)?.kind == SceneKind::Scene
-        {
-            programs.vertical = vertical.preview.or(programs.vertical);
+        let own = self
+            .vertical
+            .and_then(|v| v.preview)
+            .filter(|cued| self.linked_scene(*cued).is_none());
+        if self.scene(id)?.kind == SceneKind::Scene {
+            programs.vertical = own.or(programs.vertical);
         }
         Ok(programs)
     }
@@ -73,7 +74,7 @@ impl SceneCollection {
         }
     }
 
-    /// The scene of the same name on the other canvas, while the canvases are linked.
+    /// The scene in the same row of the other canvas's list, while the canvases are linked.
     pub(crate) fn linked_scene(&self, id: SceneId) -> Option<SceneId> {
         self.vertical.filter(|v| v.linked)?;
         let scene = self.scene(id).ok()?;
@@ -82,9 +83,8 @@ impl SceneCollection {
             SceneKind::Vertical => SceneKind::Scene,
             SceneKind::Group => return None,
         };
-        self.scenes
-            .iter()
-            .find(|s| s.kind == other && s.name == scene.name)
-            .map(|s| s.id)
+        let rows = |kind| self.scenes.iter().filter(move |s| s.kind == kind);
+        let row = rows(scene.kind).position(|s| s.id == id)?;
+        rows(other).nth(row).map(|s| s.id)
     }
 }

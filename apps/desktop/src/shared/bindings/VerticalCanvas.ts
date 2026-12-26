@@ -10,8 +10,8 @@ export type VerticalCanvas = {
   program: SceneId;
   preview: SceneId | null;
   /**
-   * Switching or cueing a scene on either canvas does the same with the scene of that name on
-   * the other.
+   * Switching or cueing a scene on either canvas does the same with the scene in that row of
+   * the other's list.
    */
   linked: boolean;
 };

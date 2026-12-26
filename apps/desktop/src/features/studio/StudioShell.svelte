@@ -50,9 +50,11 @@
   import { openContextMenu } from '$src/shared/ui/contextMenuStore.svelte';
   import { projectorTargets } from '../projector/projectorMenu';
   import { previewMenu } from '../canvas/previewMenu';
+  import { select } from '../transform/selection.svelte';
   import { projectorsMenu } from '../projector/projectorsMenu';
 
   const STAGE_TOKEN = '--color-bg-surface';
+  const CONTROLS = 'button, input, select, label, [role="toolbar"]';
 
   interface Props {
     setup: Setup;
@@ -94,6 +96,12 @@
 
   const onAir = $derived(recording.active || streaming.active);
   const stageFill = () => ({ type: 'fill', rgba: cssColor(STAGE_TOKEN) }) as const;
+
+  /** Pressing the background around the pictures leaves nothing selected. */
+  function deselect(event: PointerEvent) {
+    const target = event.target as Element;
+    if (event.button === 0 && edited && !target.closest(CONTROLS)) select(edited.id, []);
+  }
 
   function edits(canvas: StudioCanvas) {
     return () => {
@@ -139,7 +147,13 @@
   <Header />
   <Rail />
   <main class="center">
-    <div class="stages" class:split={vertical} class:studio={studio.studioMode}>
+    <div
+      class="stages"
+      class:split={vertical}
+      class:studio={studio.studioMode}
+      role="presentation"
+      onpointerdown={deselect}
+    >
       <section class="stage" use:previewLayer={stageFill}>
         <div class="toolbar">
           {#if !studio.studioMode}<ZoomSelect />{/if}
@@ -215,6 +229,7 @@
             <IconButton
               icon={Link2}
               label={t(vertical.linked ? 'studio.unlink' : 'studio.link')}
+              hint={t('studio.linkHint')}
               placement={TooltipPlacement.Below}
               active={vertical.linked}
               onclick={() => applySceneCommand({ op: 'linkVertical', linked: !vertical.linked })}

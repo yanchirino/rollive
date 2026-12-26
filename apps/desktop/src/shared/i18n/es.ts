@@ -590,6 +590,7 @@ export const es = {
   'canvas.vertical': '9:16',
   'studio.vertical': 'Vertical',
   'studio.link': 'Enlazar escenas',
+  'studio.linkHint': 'Une las escenas de la misma fila',
   'studio.unlink': 'Desenlazar escenas',
   'mixer.sampleRate': '48 kHz',
   'mixer.windowTitle': 'Mezclador de audio',

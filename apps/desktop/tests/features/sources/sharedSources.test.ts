@@ -72,7 +72,7 @@ test('an item keeps its id when it moves, so later edits reach it', async () => 
   const scene = at(current.scenes.scenes, 0);
   const { commands, panel } = mount(current, scene);
   const rows = () => screen.getAllByRole('listitem');
-  await dragRow(rows(), 1, 0);
+  dragRow(rows(), 1, 0);
   const reordered = { ...scene, items: [...scene.items].reverse() };
   await panel.rerender({ scene: reordered });
   const [camVisible] = screen.getAllByRole('button', { name: 'Mostrar u ocultar' });

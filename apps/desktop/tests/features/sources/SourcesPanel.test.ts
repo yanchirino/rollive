@@ -45,7 +45,7 @@ test('reorders rows into bottom-to-top indices and opens add', async () => {
   const { commands, onadd } = renderPanel();
   expect(screen.getByRole('region', { name: 'Fuentes · Conversación' })).toBeInTheDocument();
   const rows = screen.getAllByRole('listitem');
-  await dragRow(rows, 0, 2);
+  dragRow(rows, 0, 1);
   await userEvent.click(screen.getByRole('button', { name: 'Añadir fuente' }));
   expect(commands()).toEqual([{ op: 'moveItem', scene: 's1', item: 'mic-item', to: 0 }]);
   expect(onadd).toHaveBeenCalledOnce();
@@ -74,4 +74,13 @@ test('source menu opens properties and removes it only from this scene', async (
   const sent = sceneCommands(calls);
   expect(sent).toEqual([expect.objectContaining({ op: 'removeItem', scene: 's1' })]);
   expect(studio.view).toBe('sourceProperties');
+});
+
+test('a second click on the only selected row deselects it', async () => {
+  renderPanel();
+  const [name] = screen.getAllByRole('button', { pressed: false }).filter((b) => b.title);
+  await userEvent.click(name as HTMLElement);
+  expect(name).toHaveAttribute('aria-pressed', 'true');
+  await fireEvent.click(name as HTMLElement);
+  expect(name).toHaveAttribute('aria-pressed', 'false');
 });

@@ -12,8 +12,8 @@ pub struct VerticalCanvas {
     pub program: SceneId,
     #[serde(default)]
     pub preview: Option<SceneId>,
-    /// Switching or cueing a scene on either canvas does the same with the scene of that name on
-    /// the other.
+    /// Switching or cueing a scene on either canvas does the same with the scene in that row of
+    /// the other's list.
     #[serde(default = "linked")]
     pub linked: bool,
 }

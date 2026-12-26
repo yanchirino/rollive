@@ -1,25 +1,14 @@
-import { fireEvent } from '@testing-library/svelte';
+import Sortable from 'sortablejs';
 
-const ROW_PX = 40;
-
-/** Lays the rows out in a column, which jsdom does not do. */
-function layOut(rows: HTMLElement[]) {
-  for (const [i, row] of rows.entries()) {
-    row.getBoundingClientRect = () => new DOMRect(0, i * ROW_PX, 200, ROW_PX);
-    row.scrollIntoView = () => undefined;
-  }
-}
-
-/** Presses the row at `from` and moves into the gap `slot`, without releasing. */
-export async function dragOver(rows: HTMLElement[], from: number, slot: number) {
-  layOut(rows);
-  const row = rows[from];
-  if (!row) throw new Error('row');
-  await fireEvent.pointerDown(row, { button: 0, clientY: (from + 0.5) * ROW_PX });
-  await fireEvent.pointerMove(window, { clientY: slot * ROW_PX });
-}
-
-export async function dragRow(rows: HTMLElement[], from: number, slot: number) {
-  await dragOver(rows, from, slot);
-  await fireEvent.pointerUp(window);
+/** Moves a row as the drag library does; jsdom has no layout to drag over. */
+export function dragRow(rows: HTMLElement[], from: number, to: number) {
+  const item = rows[from];
+  const list = item?.parentElement;
+  const options = list && Sortable.get(list)?.options;
+  if (!options) throw new Error('not a sortable row');
+  const event = { item, oldIndex: from, newIndex: to } as unknown as Sortable.SortableEvent;
+  options.onStart?.(event);
+  item.remove();
+  list.insertBefore(item, list.children[to] ?? null);
+  options.onEnd?.(event);
 }

@@ -7,7 +7,7 @@
   import Field from '$src/shared/ui/Field.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
   import Menu from '$src/shared/ui/Menu.svelte';
-  import { reorderable } from '$src/shared/ui/reorder';
+  import { sortable } from '$src/shared/ui/sortable';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { Hotkey } from '$src/shared/bindings/Hotkey';
   import type { Scene } from '$src/shared/bindings/Scene';
@@ -92,15 +92,14 @@
   actionLabel={t('scenes.add')}
   onaction={add}
 >
-  <ul>
-    {#each scenes as scene, index (scene.id)}
+  <ul use:sortable={move}>
+    {#each scenes as scene (scene.id)}
       {@const program = scene.id === shown.program}
       {@const preview = studio.studioMode && scene.id === shown.preview}
       <li
         class="row"
         class:program
         class:preview={preview && !program}
-        use:reorderable={{ index, onmove: move }}
         oncontextmenu={(e) =>
           openContextMenu(e, [
             ...menuItems(scene),

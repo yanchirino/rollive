@@ -591,6 +591,7 @@ export const en: Dictionary = {
   'canvas.vertical': '9:16',
   'studio.vertical': 'Vertical',
   'studio.link': 'Link scenes',
+  'studio.linkHint': 'Pairs the scenes in the same row',
   'studio.unlink': 'Unlink scenes',
   'mixer.sampleRate': '48 kHz',
   'mixer.windowTitle': 'Audio mixer',

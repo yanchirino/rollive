@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Range from '$src/shared/ui/Range.svelte';
   import { operate } from '$src/shared/ipc/operate';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { MediaStatus } from '$src/shared/bindings/MediaStatus';
@@ -18,25 +19,12 @@
   }
 </script>
 
-<input
-  type="range"
-  min="0"
-  max={duration}
+<Range
   value={shown}
+  min={0}
+  max={duration}
   disabled={status.durationMs === null}
-  aria-label={t('playback.position')}
-  oninput={(e) => (dragging = Number(e.currentTarget.value))}
-  onchange={(e) => seek(Number(e.currentTarget.value))}
+  label={t('playback.position')}
+  oninput={(ms) => (dragging = ms)}
+  onchange={seek}
 />
-
-<style>
-  input {
-    flex: 1;
-    min-width: 0;
-    accent-color: var(--color-accent-default);
-  }
-
-  input:disabled {
-    opacity: 0.4;
-  }
-</style>

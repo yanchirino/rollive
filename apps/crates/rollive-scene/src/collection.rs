@@ -232,13 +232,8 @@ impl SceneCollection {
         Ok(id)
     }
 
-    /// Renames a scene and, so they stay linked, the one that follows it on the other canvas.
     pub fn rename_scene(&mut self, id: SceneId, name: &str) -> Result<()> {
-        let follower = self.linked_scene(id);
         self.scene_mut(id)?.name = name.into();
-        if let Some(follower) = follower {
-            self.scene_mut(follower)?.name = name.into();
-        }
         Ok(())
     }
 
@@ -309,7 +304,7 @@ impl SceneCollection {
             SceneKind::Scene => {
                 self.preview = Some(id);
                 if let Some(vertical) = self.vertical.as_mut().filter(|v| v.linked) {
-                    vertical.preview = follower;
+                    vertical.preview = follower.or(vertical.preview);
                 }
             }
             SceneKind::Vertical => {

@@ -22,35 +22,39 @@ body {
   user-select: none;
 }
 
-[data-dragging] {
-  opacity: 0.5;
+/* The dragged row, following the pointer. */
+.drag-card {
+  border-radius: var(--radius-md);
+  background: var(--color-bg-overlay) !important;
+  box-shadow:
+    0 0 0 1px var(--color-border-strong),
+    var(--shadow-popover);
+  color: var(--color-text-primary);
+  list-style: none;
+  opacity: 1 !important;
+  cursor: grabbing;
 }
 
-[data-drop] {
+/* The room the other rows leave for it, with a line where it will land. */
+.drop-slot {
   position: relative;
+  border-color: transparent !important;
+  background: none !important;
 }
 
-[data-drop]::after {
+.drop-slot > * {
+  visibility: hidden;
+}
+
+.drop-slot::after {
   position: absolute;
+  top: calc(50% - 1px);
   right: 0;
   left: 0;
-  z-index: 1;
   height: 2px;
   border-radius: 1px;
   background: var(--color-accent-default);
   content: '';
-}
-
-[data-drop='before']::after {
-  top: -3px;
-}
-
-[data-drop='before']:first-child::after {
-  top: 0;
-}
-
-[data-drop='after']::after {
-  bottom: -3px;
 }
 
 /* A modal showing a native layer through a hole hides the studio, which would show through it. */

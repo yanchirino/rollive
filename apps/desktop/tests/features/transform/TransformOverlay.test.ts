@@ -234,3 +234,20 @@ test('resizing a chat source stretches freely and moves the size into its page',
     }),
   ]);
 });
+
+test('a click on the only selected item deselects it; a move, a menu or a shaky click does not', async () => {
+  mount(richSetup());
+  const press = async (at: object, to?: object) => {
+    await fireEvent.pointerDown(item(0), { clientX: 0, clientY: 0, ...at });
+    if (to) await fireEvent.pointerMove(window, to);
+    await fireEvent.pointerUp(window);
+  };
+  await press({});
+  expect(selection.items).toEqual(['cam-item']);
+  await press({}, { clientX: 300, clientY: 200 });
+  expect(selection.items).toEqual(['cam-item']);
+  await press({ button: 2 });
+  expect(selection.items).toEqual(['cam-item']);
+  await press({}, { clientX: 1, clientY: 1 });
+  expect(selection.items).toEqual([]);
+});

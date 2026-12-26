@@ -12,7 +12,7 @@
   } from '@lucide/svelte';
   import Dock from '$src/shared/ui/Dock.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
-  import { reorderable } from '$src/shared/ui/reorder';
+  import { sortable } from '$src/shared/ui/sortable';
   import { t } from '$src/shared/i18n/translator.svelte';
   import { controlKey } from '$src/shared/platform/controlKey';
   import type { Scene } from '$src/shared/bindings/Scene';
@@ -24,6 +24,7 @@
   import { applySceneCommand } from '../setups/setupStore.svelte';
   import { openProperties } from '../studio/studioStore.svelte';
   import type { Size } from '../transform/Size';
+  import { clickSelection } from '../transform/clickSelection';
   import { select, selectedIn, toggleSelected } from '../transform/selection.svelte';
   import { itemMenuItems } from './menu/itemMenuItems';
   import PlaybackStrip from './playback/PlaybackStrip.svelte';
@@ -62,10 +63,10 @@
     return source && kind ? { source: source.id, kind } : null;
   });
 
-  function move(fromRow: number, toRow: number) {
+  async function move(fromRow: number, toRow: number) {
     const moved = rows[fromRow];
     if (!moved) return;
-    return applySceneCommand({
+    await applySceneCommand({
       op: 'moveItem',
       scene: scene.id,
       item: moved.id,
@@ -75,6 +76,8 @@
 
   /** Control toggles one row, Shift selects the run from the last clicked row. */
   function pick(event: MouseEvent, owner: Scene, item: SceneItem) {
+    // The second click of a double click opens the properties of what the first one selected.
+    if (event.detail > 1) return;
     if (controlKey(event)) {
       toggleSelected(owner.id, item.id);
     } else if (event.shiftKey && anchor) {
@@ -84,7 +87,7 @@
       select(owner.id, from < 0 ? [item.id] : listed.slice(from, to + 1));
       return;
     } else {
-      select(owner.id, [item.id]);
+      select(owner.id, clickSelection(selectedIn(owner.id), item.id));
     }
     anchor = item.id;
   }
@@ -171,10 +174,10 @@
   onaction={onadd}
   placeholder={rows.length === 0 ? t('sources.emptyGroup') : undefined}
 >
-  <ul>
-    {#each rows as item, index (item.id)}
+  <ul use:sortable={move}>
+    {#each rows as item (item.id)}
       {@const group = groupScene(item)}
-      <li use:reorderable={{ index, onmove: move }}>
+      <li>
         {@render row(scene, item, false)}
         {#if group && !collapsed.has(item.id)}
           <ul>

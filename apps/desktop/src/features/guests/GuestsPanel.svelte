@@ -42,7 +42,7 @@
   function onadd(slot: number, name: string): (() => void) | undefined {
     const collection = setups.active?.scenes;
     if (!collection) return undefined;
-    const scene = editedSceneId(collection, studio.studioMode);
+    const scene = editedSceneId(collection, studio.studioMode, studio.canvas);
     if (guestInScene(collection, scene, slot)) return undefined;
     return () => void addGuestToScene(collection, scene, slot, name);
   }

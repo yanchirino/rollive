@@ -799,3 +799,42 @@ fn the_feed_shows_the_tbar_take_before_it_is_saved() {
     service.move_tbar(400, preview.transition()).unwrap();
     assert_eq!(service.feed().setup().unwrap().scenes.program, second);
 }
+
+#[test]
+fn a_take_and_the_tbar_move_both_canvases() {
+    use rollive_desktop::preview::PreviewHandle;
+    let dir = tempfile::tempdir().unwrap();
+    let mut service = SetupService::open(dir.path()).unwrap();
+    let first = service.create("a", SetupKind::Stream, "s").unwrap();
+    let main = first.scenes.program;
+    let added = service.apply(SceneCommand::AddScene {
+        name: "t".into(),
+        items: Vec::new(),
+    });
+    let second = added.unwrap().scenes.scenes[1].id;
+    let create = SceneCommand::CreateVertical {
+        width: 1920,
+        height: 1080,
+        sizes: Vec::new(),
+    };
+    let scenes = service.apply(create).unwrap().scenes;
+    let before = scenes.programs();
+    let after = scenes.programs_with(second).unwrap();
+    assert_ne!(before.vertical, after.vertical);
+
+    let taken = take(&mut service, second);
+    assert_eq!(taken.scenes.programs(), after);
+    assert_eq!(
+        taken.scenes.vertical_snapshot.is_some(),
+        taken.scenes.program_snapshot.is_some()
+    );
+    let swapped = service.finish_transition().unwrap().unwrap().scenes;
+    assert_eq!(swapped.preview, Some(main));
+    assert_eq!(swapped.vertical.unwrap().preview, before.vertical);
+
+    let handle = PreviewHandle::default();
+    let moved = service.move_tbar(400, handle.transition()).unwrap();
+    assert_eq!(moved.scenes.programs(), before);
+    let cancelled = service.release_tbar(20, handle.transition()).unwrap();
+    assert_eq!(cancelled.scenes.programs(), after);
+}

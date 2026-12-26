@@ -99,6 +99,7 @@ import type { SetTileLabelsArgs } from './SetTileLabelsArgs';
 import type { SetTrackNamesArgs } from './SetTrackNamesArgs';
 import type { SetTransitionDurationArgs } from './SetTransitionDurationArgs';
 import type { SetTunnelTokenArgs } from './SetTunnelTokenArgs';
+import type { SetVerticalDestinationsArgs } from './SetVerticalDestinationsArgs';
 import type { SetVirtualCameraOutputArgs } from './SetVirtualCameraOutputArgs';
 import type { Setup } from './Setup';
 import type { SetupName } from './SetupName';
@@ -248,6 +249,7 @@ export type OperationMap = {
   system_stats: { args: NoArgs; result: SystemStats };
   start_streaming: { args: NoArgs; result: StreamingStatus };
   set_streamed_destinations: { args: SetStreamedDestinationsArgs; result: Setup };
+  set_vertical_destinations: { args: SetVerticalDestinationsArgs; result: Setup };
   stop_streaming: { args: NoArgs; result: StreamingStatus };
   streaming_status: { args: NoArgs; result: StreamingStatus };
   set_stream_key: { args: SetStreamKeyArgs; result: null };

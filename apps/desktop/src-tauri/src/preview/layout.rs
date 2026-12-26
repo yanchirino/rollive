@@ -29,6 +29,8 @@ impl PreviewLayout {
                     LayerKind::Fill { rgba } => Present::Fill(rgba, rect),
                     LayerKind::Program => canvas(Canvas::Program),
                     LayerKind::Preview => canvas(Canvas::Preview),
+                    LayerKind::Vertical => canvas(Canvas::Vertical),
+                    LayerKind::VerticalPreview => canvas(Canvas::VerticalPreview),
                     LayerKind::Focus { .. } | LayerKind::Scene { .. } => canvas(Canvas::Focus),
                     LayerKind::SceneCanvas { scene } => canvas(Canvas::Scene(scene)),
                     LayerKind::SourceCanvas { source } => canvas(Canvas::Source(source)),
@@ -73,7 +75,7 @@ impl PreviewLayout {
             let Present::Canvas(canvas, rect, _) = layer else {
                 continue;
             };
-            if canvas.fixed() {
+            if !canvas.follows_view() {
                 continue;
             }
             let size = (rect.width.ceil() as u32, rect.height.ceil() as u32);

@@ -8,16 +8,14 @@
   import Icon from '$src/shared/ui/Icon.svelte';
   import IconButton from '$src/shared/ui/IconButton.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
-  import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import Window from '$src/shared/ui/Window.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { SetupSummary } from '$src/shared/bindings/SetupSummary';
   import { SETUP_EXTENSION } from './SETUP_EXTENSION';
   import { resolution } from './resolution';
   import NewSetupForm from './NewSetupForm.svelte';
-  import Toggle from '$src/shared/ui/Toggle.svelte';
-  import { setGuestSettings } from '../guests/guestsStore.svelte';
-  import { hasSidePanel, setupKindOptions, setupKinds } from './setupKinds';
+  import SetupOptions from './SetupOptions.svelte';
+  import { setupKindOptions, setupKinds } from './setupKinds';
   import {
     activateSetup,
     deleteSetup,
@@ -143,19 +141,6 @@
                 accent
                 onchange={setSetupKind}
               />
-              {#if hasSidePanel(setups.active.kind)}
-                {@const current = setups.active.guests}
-                <span class="guests">
-                  <Tooltip text={t('setups.guests')} hint={t('setups.guests.hint')}>
-                    <span>{t('setups.guests')}</span>
-                  </Tooltip>
-                  <Toggle
-                    checked={current.enabled}
-                    label={t('setups.guests')}
-                    onchange={(enabled) => setGuestSettings({ ...current, enabled })}
-                  />
-                </span>
-              {/if}
             {/if}
           </div>
           <div class="actions">
@@ -200,6 +185,9 @@
             </span>
           </li>
         </ul>
+        {#if setups.active && selected.name === setups.active.name}
+          <SetupOptions setup={setups.active} />
+        {/if}
       </section>
     {/if}
   </div>
@@ -310,14 +298,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-  }
-
-  .guests {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    color: var(--color-text-secondary);
-    font: var(--text-body);
   }
 
   .icon:hover {

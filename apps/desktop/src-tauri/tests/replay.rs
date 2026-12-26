@@ -67,6 +67,7 @@ fn handle_buffers_saves_and_stops() {
     assert!(handle.is_active());
     let shapes = ColorFormat::Nv12.planes(SIZE.0, SIZE.1);
     let key = PictureKey {
+        canvas: rollive_setup::OutputCanvas::Main,
         size: SIZE,
         color: setup.video.color,
     };

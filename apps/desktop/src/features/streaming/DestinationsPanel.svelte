@@ -4,6 +4,7 @@
   import Button from '$src/shared/ui/Button.svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
+  import Segmented from '$src/shared/ui/Segmented.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
@@ -16,7 +17,12 @@
   import { formatBytes } from '$src/shared/format/formatBytes';
   import { accountOf as chatAccount, loadAccounts } from '../chat/chatStore.svelte';
   import { SettingsSection } from '../settings/SettingsSection';
-  import { setBroadcast, setDestinations } from '../setups/setupStore.svelte';
+  import {
+    setBroadcast,
+    setDestinations,
+    setVerticalDestinations,
+  } from '../setups/setupStore.svelte';
+  import { StudioCanvas } from '../studio/StudioCanvas';
   import { openSettings } from '../studio/studioStore.svelte';
   import { accounts, connectAccount } from './accountStore.svelte';
   import {
@@ -64,6 +70,20 @@
     return setDestinations((current) => {
       const others = current.filter((id) => id !== d.id);
       return on ? [...others, d.id] : others;
+    });
+  }
+
+  const canvases = $derived([
+    { value: StudioCanvas.Main, label: t('studio.program') },
+    { value: StudioCanvas.Vertical, label: t('studio.vertical') },
+  ]);
+  const canvasOf = (d: Destination) =>
+    setup.verticalDestinations?.includes(d.id) ? StudioCanvas.Vertical : StudioCanvas.Main;
+
+  function setCanvas(d: Destination, canvas: StudioCanvas) {
+    return setVerticalDestinations((current) => {
+      const others = current.filter((id) => id !== d.id);
+      return canvas === StudioCanvas.Vertical ? [...others, d.id] : others;
     });
   }
 
@@ -127,6 +147,19 @@
   />
 {/snippet}
 
+{#snippet canvasPicker(destination: Destination)}
+  {#if setup.scenes.vertical}
+    <div class="canvas">
+      <Segmented
+        options={canvases}
+        value={canvasOf(destination)}
+        label={t('dest.canvas', { name: destination.name })}
+        onchange={(canvas) => setCanvas(destination, canvas)}
+      />
+    </div>
+  {/if}
+{/snippet}
+
 {#if streaming.active}<LiveWatch />{/if}
 
 <div class="panel">
@@ -178,6 +211,7 @@
             </Button>
           {/if}
         </div>
+        {#if destination}{@render canvasPicker(destination)}{/if}
         {#if accounts.failed === platform}
           <span class="failed">{t('dest.connectFailed')}</span>
         {/if}
@@ -221,6 +255,7 @@
           <span class="name">{destination.name}</span>
           {@render toggle(destination)}
         </div>
+        {@render canvasPicker(destination)}
         {#if linkOf(destination.id)}
           <div class="meta-row">{@render live(destination)}</div>
         {/if}
@@ -311,6 +346,15 @@
     color: var(--color-text-tertiary);
     font: var(--text-caption);
     text-transform: uppercase;
+  }
+
+  .canvas {
+    display: flex;
+    padding-left: 28px;
+  }
+
+  .canvas > :global(.seg) {
+    width: 180px;
   }
 
   .meta-row {

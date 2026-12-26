@@ -5,12 +5,14 @@ use ffmpeg_next::{Dictionary, format};
 use free_port::free_port;
 use rollive_desktop::encoding::{recording_request, stream_request};
 use rollive_desktop::streaming::link_options;
-use rollive_desktop::streaming::{StreamingHandle, Target, stream_targets};
+use rollive_desktop::streaming::{
+    StreamOutput, StreamingHandle, Target, stream_outputs, stream_targets,
+};
 use rollive_media::VideoPlanes;
 use rollive_output::{AudioCodec, EncoderPool, KeyedPicture, LinkEndpoint, LinkState, PictureKey};
 use rollive_setup::{
-    ColorFormat, Destination, Platform, Setup, SetupKind, SrtSettings, VideoEncoderSettings,
-    X264Preset, X264Settings,
+    ColorFormat, Destination, OutputCanvas, Platform, Setup, SetupKind, SrtSettings,
+    VideoEncoderSettings, X264Preset, X264Settings,
 };
 use uuid::Uuid;
 
@@ -122,11 +124,11 @@ fn handle_streams_to_a_server_until_stopped() {
         endpoint: LinkEndpoint::Rtmp(url),
         vod: false,
     };
+    let options = link_options(&setup.stream);
     let status = handle
         .start(
             &pool,
-            &stream_request(&setup, &[]),
-            vec![target.clone()],
+            vec![output(&setup, vec![target.clone()])],
             link_options(&setup.stream),
         )
         .unwrap();
@@ -134,6 +136,7 @@ fn handle_streams_to_a_server_until_stopped() {
     let start = Instant::now();
     let shapes = ColorFormat::Nv12.planes(SIZE.0, SIZE.1);
     let key = PictureKey {
+        canvas: OutputCanvas::Main,
         size: SIZE,
         color: setup.video.color,
     };
@@ -156,9 +159,11 @@ fn handle_streams_to_a_server_until_stopped() {
     let links = handle.status().links;
     assert_eq!((links[0].id, links[0].link.state), (id, LinkState::Live));
     assert!(handle.is_active());
-    handle.sync(Vec::new());
+    handle.sync(&pool, Vec::new(), options).unwrap();
     wait_until(|| handle.status().links.is_empty());
-    handle.sync(vec![target]);
+    handle
+        .sync(&pool, vec![output(&setup, vec![target])], options)
+        .unwrap();
     wait_until(|| handle.status().links.len() == 1);
     let stopped = handle.stop();
     assert!(!stopped.active && stopped.links.is_empty());
@@ -185,10 +190,15 @@ fn a_bad_request_fails_to_start() {
     let mut request = stream_request(&setup, &[]);
     request.audio[0].channels = 0;
     request.video = None;
+    let output = StreamOutput {
+        canvas: OutputCanvas::Main,
+        request,
+        targets: Vec::new(),
+    };
     let pool = EncoderPool::default();
     assert!(
         handle
-            .start(&pool, &request, Vec::new(), link_options(&setup.stream))
+            .start(&pool, vec![output], link_options(&setup.stream))
             .is_err()
     );
     assert!(!handle.is_active());
@@ -200,4 +210,42 @@ fn wait_until(done: impl Fn() -> bool) {
         thread::sleep(Duration::from_millis(20));
     }
     assert!(done());
+}
+
+fn output(setup: &Setup, targets: Vec<Target>) -> StreamOutput {
+    StreamOutput {
+        canvas: OutputCanvas::Main,
+        request: stream_request(setup, &[]),
+        targets,
+    }
+}
+
+#[test]
+fn each_destination_streams_the_canvas_it_was_given() {
+    let mut setup = Setup::new("A", SetupKind::Stream, "Escena");
+    let main = Destination::new(Platform::Twitch, "Twitch", "");
+    let upright = Destination::new(Platform::Custom, "Reels", "rtmp://x/app");
+    setup.vertical_destinations = vec![upright.id];
+    let streamed = [main.clone(), upright.clone()];
+    let split = |setup: &Setup| -> Vec<_> {
+        stream_outputs(setup, &streamed, |_| "key".into())
+            .into_iter()
+            .map(|o| {
+                let video = o.request.video.unwrap();
+                let ids: Vec<Uuid> = o.targets.iter().map(|t| t.id).collect();
+                (o.canvas, (video.width, video.height), ids)
+            })
+            .collect()
+    };
+    let wide = (1920, 1080);
+    let both = vec![main.id, upright.id];
+    assert_eq!(split(&setup), [(OutputCanvas::Main, wide, both)]);
+    setup.scenes.create_vertical(wide, &[]).unwrap();
+    assert_eq!(
+        split(&setup),
+        [
+            (OutputCanvas::Main, wide, vec![main.id]),
+            (OutputCanvas::Vertical, (1080, 1920), vec![upright.id]),
+        ]
+    );
 }

@@ -9,7 +9,6 @@ afterEach(() => vi.restoreAllMocks());
 
 test('colours come from the design tokens', () => {
   expect(readMeterColors(document.documentElement)).toEqual({
-    track: '#1e232b',
     ok: '#2fd27a',
     warn: '#ffb020',
     clip: '#ff4757',
@@ -27,7 +26,7 @@ test('each meter is a single canvas painted at device resolution', () => {
   expect(container.querySelectorAll('canvas')).toHaveLength(1);
   expect(meter).toHaveAttribute('aria-valuenow', '-6');
   expect(container.querySelector('canvas')?.width).toBe(WIDTH * window.devicePixelRatio);
-  expect(rects[0]).toMatchObject({ style: '#1e232b', width: WIDTH });
+  expect(rects[0]).toMatchObject({ style: '#2fd27a', x: 0 });
 });
 
 test('without channels it shows two silent bars and skips painting while unsized', () => {

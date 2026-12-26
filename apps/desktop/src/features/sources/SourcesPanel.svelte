@@ -10,7 +10,6 @@
     Lock,
     LockOpen,
   } from '@lucide/svelte';
-  import Menu from '$src/shared/ui/Menu.svelte';
   import Dock from '$src/shared/ui/Dock.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
   import { reorderable } from '$src/shared/ui/reorder';
@@ -30,17 +29,17 @@
   import PlaybackStrip from './playback/PlaybackStrip.svelte';
   import { playableKind } from './playback/PlayableKind';
   import { sourceIcon } from './sourceIcon';
-  import { hasVideo } from './properties/hasVideo';
-  import { sourceMenuItems } from './sourceMenuItems';
 
   interface Props {
     scene: Scene;
     collection: SceneCollection;
     canvas: Size;
+    /** Tells canvases apart while there are two. */
+    format?: string;
     onadd: () => void;
   }
 
-  let { scene, collection, canvas, onadd }: Props = $props();
+  let { scene, collection, canvas, format, onadd }: Props = $props();
   const collapsed = new SvelteSet<SceneItemId>();
   let anchor = $state<SceneItemId | null>(null);
 
@@ -48,10 +47,6 @@
   const topFirst = (of: Scene) => [...of.items].reverse();
   const rows = $derived(topFirst(scene));
   const sourceOf = (item: SceneItem) => collection.sources.find((s) => s.id === item.source);
-  const visual = (item: SceneItem) => {
-    const kind = sourceOf(item)?.kind;
-    return !kind || hasVideo(kind);
-  };
   const groupScene = (item: SceneItem) => {
     const kind = sourceOf(item)?.kind;
     return kind?.type === 'group' ? collection.scenes.find((s) => s.id === kind.scene) : undefined;
@@ -165,15 +160,12 @@
     >
       <Icon icon={item.locked ? Lock : LockOpen} size={14} />
     </button>
-    <Menu
-      label={t('sources.menu')}
-      items={sourceMenuItems(owner.id, item.id, owner.items, visual(item))}
-    />
   </div>
 {/snippet}
 
 <Dock
   title={t('sources.titleOf', { scene: scene.name })}
+  detail={format}
   icon={Layers}
   actionLabel={t('sources.add')}
   onaction={onadd}

@@ -21,16 +21,37 @@
     onAir?: boolean;
     /** Sizes that let the user zoom and pan this view. */
     zoom?: { canvas: Size; output: Size };
+    /** Width over height of the picture. */
+    ratio?: number;
+    /** Another canvas is the one being edited. */
+    dimmed?: boolean;
     /** Right-click menu of the view itself, outside any item on it. */
     menu?: () => MenuItem[];
     /** The picture is turned off: a placeholder stands in its place. */
     disabled?: boolean;
+    /** Native picture shown inside; the tone's own by default. */
+    layer?: 'program' | 'preview' | 'vertical' | 'verticalPreview';
+    /** Controls at the end of the caption. */
+    header?: Snippet;
     children?: Snippet;
   }
 
   const SPACE = ' ';
+  const LANDSCAPE = 16 / 9;
 
-  let { label, tone, onAir = false, zoom, menu, disabled = false, children }: Props = $props();
+  let {
+    label,
+    tone,
+    onAir = false,
+    zoom,
+    ratio = LANDSCAPE,
+    dimmed = false,
+    layer = tone,
+    menu,
+    disabled = false,
+    header,
+    children,
+  }: Props = $props();
   let width = $state(0);
   let height = $state(0);
   let panFrom = $state<{ x: number; y: number } | null>(null);
@@ -95,10 +116,11 @@
   onpointerup={() => (panFrom = null)}
 />
 
-<figure class="canvas">
+<figure class="canvas" style:--ratio={ratio}>
   <figcaption>
-    <TallyDot {tone} {onAir} />
-    <strong>{label}</strong>
+    {#if tone === 'program'}<TallyDot {tone} {onAir} />{/if}
+    <strong class={tone}>{label}</strong>
+    {#if header}<span class="header">{@render header()}</span>{/if}
   </figcaption>
   <div
     class="viewport"
@@ -123,12 +145,12 @@
     {:else}
       <div
         class="frame {tone}"
-        class:on-air={onAir}
+        class:dimmed
         style:width={placed && `${placed.width}px`}
         style:height={placed && `${placed.height}px`}
         style:left={placed && `${placed.left}px`}
         style:top={placed && `${placed.top}px`}
-        use:previewLayer={() => ({ type: tone })}
+        use:previewLayer={() => ({ type: layer })}
       >
         {@render children?.()}
       </div>
@@ -138,27 +160,36 @@
 
 <style>
   .canvas {
-    --caption-height: 24px;
-
     display: flex;
     flex: 1;
     flex-direction: column;
-    justify-content: center;
-    gap: var(--space-sm);
+    gap: var(--space-md);
     min-width: 0;
     min-height: 0;
     margin: 0;
   }
 
-  /* Same width as the fitted frame, so the label sits on its top-left corner. */
   figcaption {
     display: flex;
-    align-self: center;
+    flex: none;
     align-items: center;
-    width: min(100%, calc((100cqh - var(--caption-height)) * 16 / 9));
-    gap: var(--space-sm);
+    height: 28px;
+    gap: 6px;
     font: var(--text-caption);
     text-transform: uppercase;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  strong.preview {
+    color: var(--color-text-secondary);
+  }
+
+  .header {
+    margin-left: auto;
+    text-transform: none;
   }
 
   .viewport {
@@ -182,8 +213,8 @@
   /* Fits the frame in both the width and the height left for the canvases. */
   .frame {
     position: relative;
-    width: min(100%, calc((100cqh - var(--caption-height)) * 16 / 9));
-    aspect-ratio: 16 / 9;
+    width: min(100%, calc((100cqh - var(--caption-height)) * var(--ratio)));
+    aspect-ratio: var(--ratio);
     border: 2px solid;
     border-radius: var(--radius-md);
   }
@@ -201,8 +232,8 @@
     border-color: var(--color-preview);
   }
 
-  .frame.on-air {
-    border-color: var(--color-live-default);
+  .frame.dimmed {
+    border-color: var(--color-border-default);
   }
 
   .frame.off {

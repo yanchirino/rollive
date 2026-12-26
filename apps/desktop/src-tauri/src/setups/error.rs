@@ -8,6 +8,8 @@ pub enum ServiceError {
     Scene(#[from] rollive_scene::SceneError),
     #[error("no active setup")]
     NoActiveSetup,
+    #[error("the vertical canvas is being recorded or streamed")]
+    VerticalOnAir,
 }
 
 serialize_as_message!(ServiceError);

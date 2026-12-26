@@ -40,6 +40,7 @@ fn small_setup() -> Setup {
 
 fn planes(shade: u8) -> Option<KeyedPicture> {
     let key = PictureKey {
+        canvas: rollive_setup::OutputCanvas::Main,
         size: SIZE,
         color: small_setup().video.color,
     };
@@ -77,6 +78,7 @@ fn names_folders_and_jobs_come_from_the_setup() {
         format: s.recording.filename_format.clone(),
         allow_spaces: false,
         context: filename_context(&s),
+        suffix: "",
     };
     assert_eq!(naming.at(&start), "2026-12-01_09-05-07");
     assert_eq!(recordings_dir(&s, Path::new("/m")), Path::new("/m/Rollive"));
@@ -150,7 +152,7 @@ fn handle_records_pauses_marks_splits_and_reports_status() {
     );
     assert!(handle.is_active() && pool.is_active());
     pump(&pool, 40);
-    handle.mark("Tema".into());
+    handle.mark("Tema");
     handle.cut("Escena".into());
     assert!(handle.set_paused(true).paused);
     pump(&pool, 20);

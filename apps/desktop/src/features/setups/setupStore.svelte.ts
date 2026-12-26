@@ -142,6 +142,15 @@ export function setDestinations(change: (current: string[]) => string[]): Promis
   );
 }
 
+/** Picks which destinations get the vertical canvas instead of the main one. */
+export function setVerticalDestinations(change: (current: string[]) => string[]): Promise<void> {
+  return serial((setup) =>
+    operate('set_vertical_destinations', {
+      destinations: change(setup.verticalDestinations ?? []),
+    }),
+  );
+}
+
 export function setBroadcast(change: (current: BroadcastInfo) => BroadcastInfo): Promise<void> {
   return serial((setup) => operate('set_broadcast', { broadcast: change(setup.broadcast) }));
 }

@@ -184,11 +184,11 @@ impl SetupService {
         let session = self.session.as_mut().ok_or(ServiceError::NoActiveSetup)?;
         let action = HistoryAction::of_command(&command);
         let records = command.records_history();
-        let cuts = matches!(command, SceneCommand::SetProgram { .. });
+        let switches = matches!(command, SceneCommand::SetProgram { .. });
         let before =
             records.then(|| SetupSnapshot::capture(&session.setup, session.history.last()));
         session.setup.scenes.apply(command)?;
-        if cuts {
+        if switches {
             session.setup.scenes.clear_snapshot();
         }
         if let Some(before) = before {
@@ -253,6 +253,11 @@ impl SetupService {
         self.configure(|setup| setup.destinations = destinations)
     }
 
+    /// Which destinations stream the vertical canvas instead of the main one.
+    pub fn set_vertical_destinations(&mut self, destinations: Vec<Uuid>) -> Result<Setup> {
+        self.configure(|setup| setup.vertical_destinations = destinations)
+    }
+
     pub fn set_broadcast(&mut self, broadcast: BroadcastInfo) -> Result<Setup> {
         self.configure(|setup| setup.broadcast = broadcast)
     }
@@ -308,16 +313,27 @@ impl SetupService {
         let current = SetupSnapshot::capture(&session.setup, session.history.last());
         let scenes = &session.setup.scenes;
         let (program, preview, black) = (scenes.program, scenes.preview, scenes.black);
+        let vertical = scenes.vertical;
         if let Some(snapshot) = pick(session, current) {
             snapshot.restore(&mut session.setup);
             let scenes = &mut session.setup.scenes;
-            let exists = |id| scenes.scenes.iter().any(|s| s.id == id);
+            let known: Vec<_> = scenes.scenes.iter().map(|s| s.id).collect();
+            let exists = |id| known.contains(&id);
             if exists(program) {
                 scenes.program = program;
                 scenes.black = black;
             }
             if preview.is_none_or(exists) {
                 scenes.preview = preview;
+            }
+            if let (Some(live), Some(restored)) = (vertical, &mut scenes.vertical) {
+                restored.linked = live.linked;
+                if exists(live.program) {
+                    restored.program = live.program;
+                }
+                if live.preview.is_none_or(exists) {
+                    restored.preview = live.preview;
+                }
             }
             session.setup.prune();
         }

@@ -5,19 +5,30 @@ use crate::scene_command::SceneCommand;
 
 impl SceneCollection {
     /// Applies one UI edit.
+    #[allow(clippy::too_many_lines, reason = "one arm per UI edit")]
     pub fn apply(&mut self, command: SceneCommand) -> Result<()> {
         match command {
             SceneCommand::AddScene { name, items } => self.add_scene_with(&name, &items),
             SceneCommand::RenameScene { scene, name } => self.rename_scene(scene, &name),
             SceneCommand::RemoveScene { scene } => self.remove_scene(scene),
             SceneCommand::MoveScene { from, to } => self.move_scene(from, to),
+            SceneCommand::CreateVertical {
+                width,
+                height,
+                sizes,
+            } => self.create_vertical((width, height), &sizes),
+            SceneCommand::RemoveVertical => {
+                self.remove_vertical();
+                Ok(())
+            }
+            SceneCommand::AddVerticalScene { name } => self.add_vertical_scene(&name).map(|_| ()),
+            SceneCommand::LinkVertical { linked } => self.link_vertical(linked),
             SceneCommand::SetSceneTransition { scene, transition } => {
                 self.scene_mut(scene)?.transition = transition;
                 Ok(())
             }
-            SceneCommand::SetProgram { scene } | SceneCommand::Take { scene } => {
-                self.set_program(scene)
-            }
+            SceneCommand::SetProgram { scene } => self.set_program(scene),
+            SceneCommand::Take { scene } => self.put_on_air(self.programs_taking(scene)?),
             SceneCommand::SetPreview { scene } => self.set_preview(scene),
             SceneCommand::AddSource { scene, name, kind } => {
                 self.add_source(scene, &name, kind).map(|_| ())

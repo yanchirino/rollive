@@ -35,5 +35,5 @@ impl Operation<AppHandle> for AddMarker {
 )]
 fn perform(app: AppHandle, title: String) {
     let recording = app.state::<RecordingHandle>();
-    recording.mark(title);
+    recording.mark(&title);
 }

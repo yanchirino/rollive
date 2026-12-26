@@ -9,6 +9,7 @@ export const View = {
   Multiview: 'multiview',
   SourceProperties: 'sourceProperties',
   CreateScene: 'createScene',
+  Mixer: 'mixer',
   AdvancedAudio: 'advancedAudio',
   Transitions: 'transitions',
 } as const;

@@ -4,10 +4,12 @@ use crate::preview::PreviewHandle;
 use crate::shared::{AppEvent, lock};
 use crate::transition::unreadable_stingers;
 use rollive_setup::Setup;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
-use super::error::Result;
+use super::error::{Result, ServiceError};
 use super::service::SetupService;
+use crate::recording::RecordingHandle;
+use crate::streaming::StreamingHandle;
 
 pub type SetupState = Mutex<SetupService>;
 
@@ -33,5 +35,29 @@ pub(crate) fn edit_transitions(
 ) -> Result<Setup> {
     let setup = lock(state).try_configure(change)?;
     refresh_stingers(app, preview, &setup);
+    Ok(setup)
+}
+
+pub(crate) fn on_air(app: &AppHandle) -> bool {
+    app.state::<RecordingHandle>().is_active() || app.state::<StreamingHandle>().is_active()
+}
+
+/// Steps through the history with `step`, and back with `back` if that took away the vertical
+/// canvas while an output may be reading it.
+pub(crate) fn step_history(
+    app: &AppHandle,
+    step: fn(&mut SetupService) -> Result<Setup>,
+    back: fn(&mut SetupService) -> Result<Setup>,
+) -> Result<Setup> {
+    let state = app.state::<SetupState>();
+    let mut service = lock(&state);
+    let had = service
+        .active()
+        .is_some_and(|s| s.scenes.vertical.is_some());
+    let setup = step(&mut service)?;
+    if had && setup.scenes.vertical.is_none() && on_air(app) {
+        back(&mut service)?;
+        return Err(ServiceError::VerticalOnAir);
+    }
     Ok(setup)
 }

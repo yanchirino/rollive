@@ -3,6 +3,7 @@
   import { ThrottledValue } from '$src/shared/time/ThrottledValue.svelte';
   import type { MeterChannel } from './MeterChannel';
   import type { MeterColors } from './MeterColors';
+  import { COMPACT_METER, type MeterSize } from './MeterSize';
   import { METER_TEXT_INTERVAL_MS } from './METER_TEXT_INTERVAL_MS';
   import { drawMeter } from './drawMeter';
   import { meterHeight } from './meterGeometry';
@@ -12,14 +13,15 @@
 
   interface Props {
     channels: readonly MeterChannel[] | undefined;
+    size?: MeterSize;
   }
 
-  let { channels }: Props = $props();
+  let { channels, size = COMPACT_METER }: Props = $props();
   let canvas = $state<HTMLCanvasElement>();
   let width = $state(0);
   let colors: MeterColors | undefined;
   const shown = $derived(channels?.length ? channels : [silentChannel(), silentChannel()]);
-  const height = $derived(meterHeight(shown.length));
+  const height = $derived(meterHeight(shown.length, size));
   const loudest = new ThrottledValue(METER_MIN_DB, METER_TEXT_INTERVAL_MS);
 
   $effect(() => loudest.push(Math.max(...shown.map((c) => c.peak))));
@@ -35,7 +37,7 @@
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
     if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawMeter(context, shown, colors, width);
+    drawMeter(context, shown, colors, width, size);
   });
 </script>
 

@@ -536,6 +536,6 @@ fn each_output_size_gets_its_own_mix_in_the_same_tick() {
     for _ in 0..3 {
         assert_eq!(tick(&mut compositor), [Some((4, 4)), Some((6, 6))]);
     }
-    compositor.retain_output_mixes(&[large]);
+    compositor.retain_output_mixes(&[(Canvas::Program, large)]);
     assert_eq!(tick(&mut compositor), [None, Some((6, 6))]);
 }

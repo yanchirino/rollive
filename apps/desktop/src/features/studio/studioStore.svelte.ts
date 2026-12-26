@@ -5,11 +5,13 @@ import type { SceneItemId } from '$src/shared/bindings/SceneItemId';
 import { PropertiesTab } from '../sources/properties/PropertiesTab';
 import { SettingsSection } from '../settings/SettingsSection';
 import { applySceneCommand, setups } from '../setups/setupStore.svelte';
+import { StudioCanvas } from './StudioCanvas';
 import { View } from './View';
 
 interface StudioState {
   view: View;
   studioMode: boolean;
+  canvas: StudioCanvas;
   /** Scene item whose properties dialog is open. */
   propertiesScene: SceneId;
   propertiesItem: SceneItemId;
@@ -22,6 +24,7 @@ interface StudioState {
 export const studio = $state<StudioState>({
   view: View.Studio,
   studioMode: false,
+  canvas: StudioCanvas.Main,
   propertiesScene: '',
   propertiesItem: '',
   propertiesTab: PropertiesTab.Filters,

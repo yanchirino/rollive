@@ -12,21 +12,29 @@ use crate::source::Source;
 use crate::source_id::SourceId;
 use crate::source_kind::SourceKind;
 use crate::transform::Transform;
+use crate::vertical_canvas::VerticalCanvas;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SceneCollection {
     pub sources: Vec<Source>,
-    /// Scenes and the groups they hold, in the order the scene list shows them.
+    /// Scenes, then vertical scenes, then the groups they hold, each in the order its list shows.
     pub scenes: Vec<Scene>,
     pub program: SceneId,
     pub preview: Option<SceneId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub vertical: Option<VerticalCanvas>,
     /// Private copy of the scene on air in studio mode, so editing the preview never changes
     /// the program; never saved.
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub program_snapshot: Option<Scene>,
-    /// Sources copied for `program_snapshot`; never saved.
+    /// The same for the scene on air on the vertical canvas.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub vertical_snapshot: Option<Scene>,
+    /// Sources copied for the snapshots; never saved.
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub snapshot_sources: Vec<Source>,
@@ -42,9 +50,11 @@ impl SceneCollection {
         Self {
             program: scene.id,
             preview: None,
+            vertical: None,
             sources: Vec::new(),
             scenes: vec![scene],
             program_snapshot: None,
+            vertical_snapshot: None,
             snapshot_sources: Vec::new(),
             black: false,
         }
@@ -77,17 +87,21 @@ impl SceneCollection {
             .ok_or(SceneError::SourceNotFound)
     }
 
-    /// Every source to render: the saved ones plus the program snapshot's copies.
+    /// Every source to render: the saved ones plus the snapshots' copies.
     pub fn all_sources(&self) -> impl Iterator<Item = &Source> {
         self.sources.iter().chain(&self.snapshot_sources)
     }
 
-    /// What to draw for `id`: the program snapshot when `id` is on air and has one.
+    /// What to draw for `id`: its canvas's snapshot when `id` is on air and has one.
     pub fn composed_scene(&self, id: SceneId) -> Result<&Scene> {
-        match &self.program_snapshot {
-            Some(snapshot) if id == self.program => Ok(snapshot),
-            _ => self.scene(id),
-        }
+        let snapshot = if id == self.program {
+            &self.program_snapshot
+        } else if self.vertical.is_some_and(|v| v.program == id) {
+            &self.vertical_snapshot
+        } else {
+            &None
+        };
+        snapshot.as_ref().map_or_else(|| self.scene(id), Ok)
     }
 
     pub fn item(&self, scene: SceneId, item: SceneItemId) -> Result<&SceneItem> {
@@ -117,15 +131,21 @@ impl SceneCollection {
         Ok(())
     }
 
-    /// Adds a scene after the last one; group scenes stay at the end of the list.
+    /// Where a new scene of `kind` goes: after the last one of its kind and the kinds before it.
+    pub(crate) fn end_of(&self, kind: SceneKind) -> usize {
+        self.scenes
+            .iter()
+            .position(|s| {
+                s.kind == SceneKind::Group || (s.kind != kind && kind == SceneKind::Scene)
+            })
+            .unwrap_or(self.scenes.len())
+    }
+
+    /// Adds a scene after the last one; vertical and group scenes stay after it.
     pub fn add_scene(&mut self, name: &str) -> SceneId {
         let scene = Scene::new(name, SceneKind::Scene);
         let id = scene.id;
-        let at = self
-            .scenes
-            .iter()
-            .position(|s| s.kind == SceneKind::Group)
-            .unwrap_or(self.scenes.len());
+        let at = self.end_of(SceneKind::Scene);
         self.scenes.insert(at, scene);
         id
     }
@@ -212,18 +232,20 @@ impl SceneCollection {
         Ok(id)
     }
 
+    /// Renames a scene and, so they stay linked, the one that follows it on the other canvas.
     pub fn rename_scene(&mut self, id: SceneId, name: &str) -> Result<()> {
+        let follower = self.linked_scene(id);
         self.scene_mut(id)?.name = name.into();
+        if let Some(follower) = follower {
+            self.scene_mut(follower)?.name = name.into();
+        }
         Ok(())
     }
 
     pub fn remove_scene(&mut self, id: SceneId) -> Result<()> {
-        let scenes = self
-            .scenes
-            .iter()
-            .filter(|s| s.kind == SceneKind::Scene)
-            .count();
-        if self.scene(id)?.kind == SceneKind::Scene && scenes == 1 {
+        let kind = self.scene(id)?.kind;
+        let alike = self.scenes.iter().filter(|s| s.kind == kind).count();
+        if kind != SceneKind::Group && alike == 1 {
             return Err(SceneError::LastScene);
         }
         self.scenes.retain(|s| s.id != id);
@@ -233,6 +255,14 @@ impl SceneCollection {
             && let Some(first) = self.scenes.iter().find(|s| s.kind == SceneKind::Scene)
         {
             self.program = first.id;
+            self.follow_main();
+        }
+        let vertical = self.scenes.iter().find(|s| s.kind == SceneKind::Vertical);
+        if let (Some(canvas), Some(first)) = (&mut self.vertical, vertical) {
+            if canvas.program == id {
+                canvas.program = first.id;
+            }
+            canvas.preview = canvas.preview.filter(|preview| *preview != id);
         }
         if self.preview == Some(id) {
             self.preview = None;
@@ -241,21 +271,16 @@ impl SceneCollection {
     }
 
     pub fn move_scene(&mut self, from: usize, to: usize) -> Result<()> {
+        let kind = |index: usize| self.scenes.get(index).map(|s| s.kind);
+        if kind(from) != kind(to) {
+            return Err(SceneError::IndexOutOfRange);
+        }
         move_in(&mut self.scenes, from, to)
     }
 
-    fn switchable(&self, id: SceneId) -> Result<()> {
-        match self.scene(id)?.kind {
-            SceneKind::Scene => Ok(()),
-            SceneKind::Group => Err(SceneError::SceneNotFound),
-        }
-    }
-
+    /// Puts a scene on air on the canvas it belongs to.
     pub fn set_program(&mut self, id: SceneId) -> Result<()> {
-        self.switchable(id)?;
-        self.program = id;
-        self.black = false;
-        Ok(())
+        self.put_on_air(self.programs_with(id)?)
     }
 
     /// What the program shows: its scene, or nothing while it is black.
@@ -263,11 +288,36 @@ impl SceneCollection {
         (!self.black).then_some(self.program)
     }
 
+    /// The same for the vertical canvas, black together with the program.
+    pub fn vertical_on_air(&self) -> Option<SceneId> {
+        self.vertical
+            .filter(|_| !self.black)
+            .map(|vertical| vertical.program)
+    }
+
+    /// Cues a scene on the canvas it belongs to; `None` clears both previews.
     pub fn set_preview(&mut self, id: Option<SceneId>) -> Result<()> {
-        if let Some(id) = id {
-            self.switchable(id)?;
+        let Some(id) = id else {
+            self.preview = None;
+            if let Some(vertical) = &mut self.vertical {
+                vertical.preview = None;
+            }
+            return Ok(());
+        };
+        let follower = self.linked_scene(id);
+        match self.scene(id)?.kind {
+            SceneKind::Scene => {
+                self.preview = Some(id);
+                if let Some(vertical) = self.vertical.as_mut().filter(|v| v.linked) {
+                    vertical.preview = follower;
+                }
+            }
+            SceneKind::Vertical => {
+                self.vertical_mut()?.preview = Some(id);
+                self.preview = follower.or(self.preview);
+            }
+            SceneKind::Group => return Err(SceneError::SceneNotFound),
         }
-        self.preview = id;
         Ok(())
     }
 

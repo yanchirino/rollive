@@ -6,7 +6,7 @@ use rollive_output::{
     EncoderPool, KeyedPicture, OutputError, OutputRequest, PictureKey, RecordingPlan, SplitPolicy,
 };
 use rollive_scene::SourceId;
-use rollive_setup::ColorSettings;
+use rollive_setup::{ColorSettings, OutputCanvas};
 
 use super::recording_job::RecordingJob;
 use super::safe_name::safe_name;
@@ -78,6 +78,7 @@ impl Iso {
 
     pub fn push_video(&mut self, id: SourceId, name: &str, picture: impl Picture + 'static) {
         let key = PictureKey {
+            canvas: OutputCanvas::Main,
             size: picture.size(),
             color: self.job.color,
         };

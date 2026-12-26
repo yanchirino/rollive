@@ -1,4 +1,4 @@
-use rollive_setup::{ColorSettings, EncoderId, FrameRate};
+use rollive_setup::{ColorSettings, EncoderId, FrameRate, OutputCanvas};
 
 use super::encoder_args::EncoderArgs;
 use super::encoder_settings::EncoderSettings;
@@ -19,6 +19,7 @@ fn opens(id: EncoderId) -> bool {
         return false;
     }
     let settings = EncoderSettings {
+        canvas: OutputCanvas::Main,
         width: PROBE_SIZE.0,
         height: PROBE_SIZE.1,
         rate: FrameRate::default(),

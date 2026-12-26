@@ -1,9 +1,13 @@
+import { tick } from 'svelte';
+import { streaming } from '$src/features/streaming/streamingStore.svelte';
+import type { SceneCommand } from '$src/shared/bindings/SceneCommand';
+import { verticalSetup } from '$tests/support/collection';
 import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SetupsManager from '$src/features/setups/SetupsManager.svelte';
-import { loadSetups } from '$src/features/setups/setupStore.svelte';
+import { loadSetups, setups } from '$src/features/setups/setupStore.svelte';
 import { PluginCommand } from '$tests/support/PluginCommand';
-import { argsOf, fakeBackend } from '$tests/support/backend';
+import { argsOf, fakeBackend, sceneCommands } from '$tests/support/backend';
 import { guestSettings, setup, summary } from '$tests/support/fixtures';
 
 function backend(confirmDelete = true) {
@@ -21,6 +25,8 @@ function backend(confirmDelete = true) {
     set_setup_kind: (args) => ({ ...setup('Podcast'), kind: args.kind }),
     rename_setup: (args) => setup(String(args.to)),
     delete_setup: () => null,
+    apply_scene_command: (args) =>
+      (args.command as SceneCommand).op === 'createVertical' ? verticalSetup() : setup('Podcast'),
     ['set_guest_settings']: (args) => ({ ...setup('Podcast'), guests: args.settings }),
   });
 }
@@ -117,6 +123,29 @@ test('remote guests are an option of stream and record setups', async () => {
   });
   await userEvent.click(screen.getAllByRole('radio', { name: 'Videollamada' })[0] as HTMLElement);
   expect(screen.queryByRole('switch', { name: 'Invitados remotos' })).not.toBeInTheDocument();
+});
+
+test('the vertical format is switched on for the size of the main canvas', async () => {
+  const { calls } = backend();
+  await renderManager();
+  const toggle = screen.getByRole('switch', { name: 'Formato vertical' });
+  expect(screen.getByText('1080×1920')).toBeInTheDocument();
+  await userEvent.click(toggle);
+  await userEvent.click(toggle);
+  expect(sceneCommands(calls)).toEqual([
+    { op: 'createVertical', width: 1920, height: 1080, sizes: [] },
+    { op: 'removeVertical' },
+  ]);
+});
+
+test('the vertical format stays while an output is on air', async () => {
+  backend();
+  await renderManager();
+  setups.active = verticalSetup();
+  streaming.active = true;
+  await tick();
+  expect(screen.getByRole('switch', { name: 'Formato vertical' })).toBeDisabled();
+  streaming.active = false;
 });
 
 test('renames inline', async () => {

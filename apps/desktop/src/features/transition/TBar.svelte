@@ -44,16 +44,26 @@
   .slot {
     display: flex;
     flex: none;
-    align-self: center;
+    margin-top: var(--caption-height);
   }
 
   .tbar {
-    width: 24px;
-    height: 60cqh;
+    width: 28px;
+    height: var(--tbar-length, 60cqh);
     margin: 0;
-    accent-color: var(--color-accent-default);
+    appearance: none;
+    background: linear-gradient(var(--color-border-subtle) 0 0) center / 4px 100% no-repeat;
     writing-mode: vertical-lr;
     cursor: ns-resize;
+  }
+
+  .tbar::-webkit-slider-thumb {
+    width: 28px;
+    height: 14px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    appearance: none;
+    background: var(--color-border-default);
   }
 
   .tbar:disabled {

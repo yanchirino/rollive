@@ -4,8 +4,8 @@ use crate::collection::SceneCollection;
 use crate::scene_id::SceneId;
 use crate::source_id::SourceId;
 
-/// Which sources are active (visible on air, through nested scenes and groups too) and which
-/// are showing (visible on air or in the preview).
+/// Which sources are active (visible on air on either canvas, through nested scenes and groups
+/// too) and which are showing (visible on air or in a preview).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Activity {
     active: HashSet<SourceId>,
@@ -16,8 +16,12 @@ impl Activity {
     pub fn of(scenes: &SceneCollection) -> Self {
         let mut active = HashSet::new();
         visit(scenes, scenes.program, &mut active, &mut Vec::new());
+        if let Some(vertical) = &scenes.vertical {
+            visit(scenes, vertical.program, &mut active, &mut Vec::new());
+        }
         let mut showing = active.clone();
-        if let Some(preview) = scenes.preview {
+        let cued = scenes.vertical.and_then(|v| v.preview);
+        for preview in scenes.preview.into_iter().chain(cued) {
             visit(scenes, preview, &mut showing, &mut Vec::new());
         }
         Self { active, showing }

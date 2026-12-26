@@ -18,10 +18,11 @@ import {
   startReplayBuffer,
   stopReplayBuffer,
 } from '../replay/replayStore.svelte';
-import { selectScene, takeScene } from '../scenes/selectScene';
+import { selectScene, takeCued } from '../scenes/selectScene';
 import { isStreaming } from '../setups/setupKinds';
 import { applySceneCommand, setSourceAudio, setups } from '../setups/setupStore.svelte';
 import { startStreaming, stopStreaming, streaming } from '../streaming/streamingStore.svelte';
+import { isCued } from '../transition/isCued';
 import { studio, toggleStudioMode } from '../studio/studioStore.svelte';
 import { camera, toggleCamera } from '../virtualCamera/virtualCameraStore.svelte';
 
@@ -92,7 +93,7 @@ async function runFrontend(action: FrontendAction, setup: Setup, was: Snapshot):
       if (was.studioMode) toggleStudioMode();
       break;
     case 'transition':
-      if (scenes.preview && scenes.preview !== scenes.program) await takeScene(scenes.preview);
+      if (isCued(scenes)) await takeCued(scenes);
       break;
     case 'startReplayBuffer':
       if (setup.recording.replay.enabled && was.replayStopped) await startReplayBuffer();

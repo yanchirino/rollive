@@ -25,8 +25,7 @@ impl ItemFades {
         let scenes = collection
             .scenes
             .iter()
-            .filter(|s| collection.program_snapshot.is_none() || s.id != collection.program)
-            .chain(&collection.program_snapshot);
+            .filter_map(|s| collection.composed_scene(s.id).ok());
         let mut seen = Vec::new();
         for item in scenes.flat_map(|s| &s.items) {
             seen.push(item.id);

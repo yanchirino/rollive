@@ -1,10 +1,8 @@
-use super::super::error::Result;
 use crate::catalog::{NoArgs, Operation, OperationError};
-#[allow(unused_imports)]
-use crate::setups::support::SetupState;
-use crate::shared::lock;
+use crate::setups::SetupService;
+use crate::setups::support::step_history;
 use rollive_setup::Setup;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 #[derive(Debug)]
 pub struct Redo;
@@ -16,15 +14,6 @@ impl Operation<AppHandle> for Redo {
     type Output = Setup;
 
     fn run(app: &AppHandle, _: NoArgs) -> std::result::Result<Setup, OperationError> {
-        perform(app.clone()).map_err(OperationError::failed)
+        step_history(app, SetupService::redo, SetupService::undo).map_err(OperationError::failed)
     }
-}
-
-#[allow(
-    clippy::needless_pass_by_value,
-    reason = "arguments arrive deserialized and owned"
-)]
-fn perform(app: AppHandle) -> Result<Setup> {
-    let state = app.state::<SetupState>();
-    lock(&state).redo()
 }

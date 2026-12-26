@@ -14,6 +14,8 @@ pub enum LayerKind {
     },
     Program,
     Preview,
+    Vertical,
+    VerticalPreview,
     Focus {
         source: SourceId,
     },

@@ -11,7 +11,8 @@ import {
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { dataTransfer } from '$tests/support/dataTransfer';
-import { richSetup } from '$tests/support/collection';
+import { StudioCanvas } from '$src/features/studio/StudioCanvas';
+import { richSetup, verticalSetup } from '$tests/support/collection';
 
 function backend() {
   const current = richSetup();
@@ -97,4 +98,25 @@ test('the scene menu opens its own transition', async () => {
   await userEvent.click(screen.getByRole('menuitem', { name: 'Transición de la escena' }));
   expect(sceneTransitionDialog.scene).toBe('s3');
   closeSceneTransition();
+});
+
+test('the vertical list drives, adds and reorders its own scenes', async () => {
+  const { calls } = backend();
+  studio.studioMode = false;
+  render(ScenesPanel, { collection: verticalSetup().scenes, canvas: StudioCanvas.Vertical });
+  expect(screen.getByText('· 9:16')).toBeInTheDocument();
+  expect(screen.queryByText(/⌘/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Pantalla' }));
+  expect(studio.canvas).toBe(StudioCanvas.Vertical);
+  await userEvent.click(screen.getByRole('button', { name: 'Añadir escena' }));
+  const items = screen.getAllByRole('listitem');
+  const transfer = dataTransfer();
+  await fireEvent.dragStart(at(items, 1), { dataTransfer: transfer });
+  await fireEvent.drop(at(items, 0), { dataTransfer: transfer });
+  expect(sceneCommands(calls)).toEqual([
+    { op: 'setProgram', scene: 'v2' },
+    { op: 'addVerticalScene', name: 'Escena 3' },
+    { op: 'moveScene', from: 4, to: 3 },
+  ]);
+  studio.canvas = StudioCanvas.Main;
 });

@@ -5,7 +5,7 @@ use std::fs;
 use rollive_scene::SourceKind;
 use rollive_setup::{
     AppPrefs, FrameRate, Locale, PrefsStore, Setup, SetupError, SetupKind, SetupStore,
-    VideoSettings,
+    SetupSummary, VideoSettings,
 };
 use support::import_old;
 use tempfile::TempDir;
@@ -987,4 +987,11 @@ fn version_thirteen_streams_keep_a_fixed_bitrate() {
             .remove("dynamicBitrate");
     });
     assert!(!setup.stream.dynamic_bitrate);
+}
+
+#[test]
+fn a_summary_counts_the_scenes_of_the_main_canvas() {
+    let mut setup = Setup::new("Podcast", SetupKind::Stream, SCENE);
+    setup.scenes.create_vertical((1920, 1080), &[]).unwrap();
+    assert_eq!(SetupSummary::from(&setup).scenes, 1);
 }

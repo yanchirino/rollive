@@ -180,7 +180,7 @@ impl SceneCollection {
         Ok(())
     }
 
-    fn size_of(&self, item: &SceneItem, sizes: &[SourceSize]) -> (u32, u32) {
+    pub(crate) fn size_of(&self, item: &SceneItem, sizes: &[SourceSize]) -> (u32, u32) {
         let published = sizes
             .iter()
             .find(|s| s.source == item.source)

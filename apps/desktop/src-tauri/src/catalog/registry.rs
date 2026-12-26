@@ -136,6 +136,7 @@ pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<crate::stats::operations::GetSystemStats>(),
     Entry::of::<crate::streaming::operations::StartStreaming>(),
     Entry::of::<crate::streaming::operations::SetStreamedDestinations>(),
+    Entry::of::<crate::streaming::operations::SetVerticalDestinations>(),
     Entry::of::<crate::streaming::operations::StopStreaming>(),
     Entry::of::<crate::streaming::operations::GetStreamingStatus>(),
     Entry::of::<crate::streaming::operations::SetStreamKey>(),

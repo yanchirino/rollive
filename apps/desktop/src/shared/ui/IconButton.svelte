@@ -12,6 +12,8 @@
     tone?: 'default' | 'danger';
     submit?: boolean;
     disabled?: boolean;
+    /** Marks a button whose feature is on. */
+    active?: boolean;
     onclick?: (event: MouseEvent) => void;
   }
 
@@ -23,6 +25,7 @@
     tone = 'default',
     submit = false,
     disabled = false,
+    active = false,
     onclick,
   }: Props = $props();
 </script>
@@ -30,6 +33,7 @@
 <Tooltip text={label} {hint} {placement}>
   <button
     class="icon {tone}"
+    class:active
     type={submit ? 'submit' : 'button'}
     aria-label={label}
     {disabled}
@@ -54,6 +58,12 @@
 
   .danger {
     color: var(--color-live-default);
+  }
+
+  .active {
+    border-color: var(--color-accent-default);
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-default);
   }
 
   .icon:disabled {

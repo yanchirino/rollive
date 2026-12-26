@@ -1,4 +1,4 @@
-use rollive_scene::SceneId;
+use rollive_scene::Programs;
 use rollive_setup::{History, Setup};
 
 const UNDO_LIMIT: usize = 5000;
@@ -7,10 +7,10 @@ const UNDO_LIMIT: usize = 5000;
 pub struct Session {
     pub setup: Setup,
     pub history: History,
-    /// The scene that left program on the last take, cued in the preview when its transition ends.
-    pub pending_swap: Option<SceneId>,
-    /// The scene the T-bar is taking the program away from, while it is held.
-    pub tbar_from: Option<SceneId>,
+    /// The scenes on air before the last take, cued in the previews when its transition ends.
+    pub pending_swap: Option<Programs>,
+    /// The scenes the T-bar is taking the programs away from, while it is held.
+    pub tbar_from: Option<Programs>,
 }
 
 impl Session {

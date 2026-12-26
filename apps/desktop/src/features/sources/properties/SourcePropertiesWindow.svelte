@@ -11,6 +11,7 @@
   import TransformTab from './TransformTab.svelte';
   import { hasVideo } from './hasVideo';
   import type { SceneItemId } from '$src/shared/bindings/SceneItemId';
+  import { canvasSize } from '../../scenes/canvasSize';
   import { listedScenes } from '../../scenes/listedScenes';
   import { wouldCycle } from '../../scenes/wouldCycle';
 
@@ -64,7 +65,7 @@
         {scene}
         {item}
         sources={setup.scenes.sources}
-        canvas={{ width: setup.video.baseWidth, height: setup.video.baseHeight }}
+        canvas={canvasSize(setup, scene)}
       />
     {/if}
   </Window>

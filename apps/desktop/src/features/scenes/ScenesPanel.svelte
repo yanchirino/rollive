@@ -1,7 +1,7 @@
 <script lang="ts">
   import { openView, studio } from '../studio/studioStore.svelte';
   import { View } from '../studio/View';
-  import { Clapperboard, GripVertical } from '@lucide/svelte';
+  import { Clapperboard, EllipsisVertical, GripVertical } from '@lucide/svelte';
   import Badge from '$src/shared/ui/Badge.svelte';
   import Dock from '$src/shared/ui/Dock.svelte';
   import Field from '$src/shared/ui/Field.svelte';
@@ -18,18 +18,37 @@
   import { listedScenes } from './listedScenes';
   import { openSceneTransition } from '../transition/sceneTransitionState.svelte';
   import { openContextMenu } from '$src/shared/ui/contextMenuStore.svelte';
+  import { StudioCanvas } from '../studio/StudioCanvas';
   import { projectorMenu } from '../projector/projectorMenu';
 
   interface Props {
     collection: SceneCollection;
+    canvas?: StudioCanvas;
   }
 
-  let { collection }: Props = $props();
+  let { collection, canvas = StudioCanvas.Main }: Props = $props();
   let renaming = $state<{ scene: SceneId; name: string }>();
-  const scenes = $derived(listedScenes(collection));
+  const vertical = $derived(canvas === StudioCanvas.Vertical);
+  const scenes = $derived(listedScenes(collection, canvas));
+  const shown = $derived((vertical && collection.vertical) || collection);
+  const format = $derived(
+    collection.vertical ? t(vertical ? 'canvas.vertical' : 'canvas.main') : undefined,
+  );
 
   function move(from: number, to: number) {
-    return applySceneCommand({ op: 'moveScene', from, to });
+    const indexOf = (row: number) => collection.scenes.findIndex((s) => s.id === scenes[row]?.id);
+    return applySceneCommand({ op: 'moveScene', from: indexOf(from), to: indexOf(to) });
+  }
+
+  function add() {
+    if (!vertical) return openView(View.CreateScene);
+    const name = t('scenes.newName', { n: scenes.length + 1 });
+    return applySceneCommand({ op: 'addVerticalScene', name });
+  }
+
+  function choose(scene: SceneId) {
+    studio.canvas = canvas;
+    return selectScene(scene);
   }
 
   async function commitRename(event: SubmitEvent) {
@@ -51,7 +70,10 @@
         label: t('scenes.rename'),
         onselect: () => (renaming = { scene: scene.id, name: scene.name }),
       },
-      { label: t('transition.sceneMenu'), onselect: () => openSceneTransition(scene.id) },
+      // While linked, both canvases run the transition of the main scene.
+      ...(vertical && collection.vertical?.linked
+        ? []
+        : [{ label: t('transition.sceneMenu'), onselect: () => openSceneTransition(scene.id) }]),
       {
         label: t('scenes.delete'),
         danger: true,
@@ -64,14 +86,15 @@
 
 <Dock
   title={t('scenes.title')}
+  detail={format}
   icon={Clapperboard}
   actionLabel={t('scenes.add')}
-  onaction={() => openView(View.CreateScene)}
+  onaction={add}
 >
   <ul>
     {#each scenes as scene, index (scene.id)}
-      {@const program = scene.id === collection.program}
-      {@const preview = studio.studioMode && scene.id === collection.preview}
+      {@const program = scene.id === shown.program}
+      {@const preview = studio.studioMode && scene.id === shown.preview}
       <li
         class="row"
         class:program
@@ -80,18 +103,20 @@
         oncontextmenu={(e) =>
           openContextMenu(e, [
             ...menuItems(scene),
-            projectorMenu({ type: 'scene', scene: scene.id }, true),
+            ...(vertical ? [] : [projectorMenu({ type: 'scene', scene: scene.id }, true)]),
           ])}
       >
         <span class="grip" title={t('scenes.dragHandle')}>
-          <Icon icon={GripVertical} size={14} />
+          <Icon icon={GripVertical} size={12} />
         </span>
         {#if renaming?.scene === scene.id}
           <form class="rename" onsubmit={commitRename}>
             <Field bind:value={renaming.name} label={t('scenes.rename')} focus />
           </form>
         {:else}
-          <button class="name" onclick={() => selectScene(scene.id)}>{scene.name}</button>
+          <button class="name" title={scene.name} onclick={() => choose(scene.id)}>
+            {scene.name}
+          </button>
         {/if}
         {#if program}
           <span title={t('scenes.programHint')}>
@@ -99,10 +124,10 @@
           </span>
         {:else if preview}
           <span title={t('scenes.previewHint')}><Badge>{t('scenes.pvw')}</Badge></span>
-        {:else}
+        {:else if !vertical}
           <span class="key">{sceneShortcut(index)}</span>
         {/if}
-        <Menu label={t('scenes.menu')} items={menuItems(scene)} />
+        <Menu label={t('scenes.menu')} icon={EllipsisVertical} items={menuItems(scene)} />
       </li>
     {/each}
   </ul>
@@ -121,9 +146,9 @@
   .row {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 2px;
     height: 36px;
-    padding: 0 var(--space-xs) 0 6px;
+    padding: 0 6px 0 var(--space-xs);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
     color: var(--color-text-secondary);
@@ -137,14 +162,24 @@
     border-color: color-mix(in srgb, var(--color-program) 50%, transparent);
     background: var(--color-program-subtle);
     color: var(--color-text-primary);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .row.preview {
     border-color: color-mix(in srgb, var(--color-preview) 50%, transparent);
     background: var(--color-preview-subtle);
     color: var(--color-text-primary);
-    font-weight: 600;
+    font-weight: 500;
+  }
+
+  /* The name keeps the room: the badge and the menu are as narrow as they can be. */
+  .row :global(.badge) {
+    padding: 0 3px;
+    font-size: 9px;
+  }
+
+  .row :global(.trigger) {
+    width: 12px;
   }
 
   .grip {
@@ -164,6 +199,7 @@
     border: none;
     background: none;
     font: inherit;
+    letter-spacing: -0.02em;
     text-align: left;
     cursor: pointer;
   }

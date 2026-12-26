@@ -1,7 +1,7 @@
 import type { SceneCollection } from '$src/shared/bindings/SceneCollection';
 import type { SceneId } from '$src/shared/bindings/SceneId';
 
-/** Whether a visible featured-message source reaches the program, nested scenes included. */
+/** Whether a visible featured-message source reaches a canvas on air, nested scenes included. */
 export function featuredOnAir(collection: SceneCollection): boolean {
   const seen = new Set<SceneId>();
   const reaches = (sceneId: SceneId): boolean => {
@@ -15,5 +15,5 @@ export function featuredOnAir(collection: SceneCollection): boolean {
       return (kind?.type === 'scene' || kind?.type === 'group') && reaches(kind.scene);
     });
   };
-  return reaches(collection.program);
+  return reaches(collection.program) || reaches(collection.vertical?.program ?? '');
 }

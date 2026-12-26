@@ -68,7 +68,7 @@ pub struct Compositor {
     size: (u32, u32),
     format: wgpu::TextureFormat,
     sdr_white_nits: f32,
-    mixes: HashMap<MixSettings, OutputMix>,
+    mixes: HashMap<(Canvas, MixSettings), OutputMix>,
     source_mixes: HashMap<SourceId, (OutputMix, u64)>,
     feed: Option<TextureSlot>,
     feed_readback: LaggedReadback<(u32, u32)>,
@@ -199,7 +199,7 @@ impl Compositor {
         }
     }
 
-    /// Makes a scene or source canvas of `size`, keeping it while the size stays the same.
+    /// Makes a scene, source or vertical canvas of `size`, keeping it while the size stays the same.
     pub fn size_canvas(&mut self, canvas: Canvas, size: (u32, u32)) {
         if canvas.fixed()
             || self
@@ -214,7 +214,7 @@ impl Compositor {
         self.written(canvas);
     }
 
-    /// Drops the scene and source canvases nothing shows any more.
+    /// Drops the scene, source and vertical canvases nothing shows any more.
     pub fn retain_canvases(&mut self, shown: &[Canvas]) {
         self.canvases
             .retain(|canvas, _| canvas.fixed() || shown.contains(canvas));
@@ -590,16 +590,17 @@ impl Compositor {
             let texture = self.canvases.get(&canvas)?.texture.clone();
             return self.read_texture(&texture);
         }
+        let pixels = self.space(canvas);
         if self
             .narrow
             .as_ref()
-            .is_none_or(|slot| slot.size() != self.size)
+            .is_none_or(|slot| slot.size() != pixels)
         {
-            self.narrow = Some(self.slot(self.size, render_usage()));
+            self.narrow = Some(self.slot(pixels, render_usage()));
         }
         let narrow = self.narrow.as_ref()?;
         let (view, texture) = (narrow.view(false), narrow.texture.clone());
-        let size = float_size(self.size);
+        let size = float_size(pixels);
         self.draw_layers(
             &view,
             CANVAS_FORMAT,
@@ -617,7 +618,7 @@ impl Compositor {
         let gpu = &self.gpu;
         let mix = self
             .mixes
-            .entry(*settings)
+            .entry((canvas, *settings))
             .or_insert_with(|| OutputMix::new(gpu));
         mix.run(
             self.frame.get_mut().encoder(),
@@ -627,18 +628,23 @@ impl Compositor {
         )
     }
 
-    /// Draws the planes of the conversion kept for `settings` into `target` from now on.
-    pub fn set_plane_target(&mut self, settings: &MixSettings, target: PlaneTarget) {
+    /// Draws the planes of `canvas`'s conversion kept for `settings` into `target` from now on.
+    pub fn set_plane_target(
+        &mut self,
+        canvas: Canvas,
+        settings: &MixSettings,
+        target: PlaneTarget,
+    ) {
         let gpu = &self.gpu;
         self.mixes
-            .entry(*settings)
+            .entry((canvas, *settings))
             .or_insert_with(|| OutputMix::new(gpu))
             .set_target(target);
     }
 
     /// Drops the output conversions no encoder reads any more.
-    pub fn retain_output_mixes(&mut self, keep: &[MixSettings]) {
-        self.mixes.retain(|settings, _| keep.contains(settings));
+    pub fn retain_output_mixes(&mut self, keep: &[(Canvas, MixSettings)]) {
+        self.mixes.retain(|mix, _| keep.contains(mix));
     }
 
     /// Records converting `source`'s latest picture, at its own size, to `color`'s planes; what
@@ -826,6 +832,15 @@ impl Compositor {
         self.written(target);
     }
 
+    /// The size of the coordinates `canvas` is drawn in: the base resolution, however small a
+    /// scene or source is shown, except on the vertical canvases.
+    fn space(&self, canvas: Canvas) -> (u32, u32) {
+        match (canvas, self.canvases.get(&canvas)) {
+            (canvas, Some(slot)) if canvas.vertical() => slot.size(),
+            _ => self.size,
+        }
+    }
+
     /// Draws into `canvas`; a clearing render whose draws and pictures match the canvas's last
     /// one is skipped, since the canvas already holds that picture.
     fn draw_into(&mut self, canvas: Canvas, draws: &[Draw], clear: Option<wgpu::Color>) {
@@ -833,7 +848,7 @@ impl Compositor {
         if stamp.is_some() && self.stamps.get(&canvas) == stamp.as_ref() {
             return;
         }
-        let size = float_size(self.size);
+        let size = float_size(self.space(canvas));
         self.prepare(draws, self.format);
         let quads = self.quads(draws, size);
         let Some(target) = self.canvases.get(&canvas) else {

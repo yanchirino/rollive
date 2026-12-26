@@ -6,7 +6,10 @@ import { editedSceneId } from '$src/features/studio/editedSceneId';
 import { closeView, studio } from '$src/features/studio/studioStore.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
-import { richSetup } from '$tests/support/collection';
+import { StudioCanvas } from '$src/features/studio/StudioCanvas';
+import { isCued } from '$src/features/transition/isCued';
+import { canvasSize } from '$src/features/scenes/canvasSize';
+import { richSetup, verticalSetup } from '$tests/support/collection';
 
 beforeEach(() => {
   studio.studioMode = true;
@@ -59,6 +62,34 @@ test('edited scene follows preview only in studio mode', () => {
   expect(editedSceneId(scenes, true)).toBe('s2');
   expect(editedSceneId(scenes, false)).toBe('s1');
   expect(editedSceneId({ ...scenes, preview: null }, true)).toBe('s1');
+});
+
+test('each canvas has its own edited scene, size and cue', () => {
+  const current = verticalSetup(false);
+  const { scenes } = current;
+  expect(editedSceneId(scenes, true, StudioCanvas.Vertical)).toBe('v2');
+  expect(editedSceneId(scenes, false, StudioCanvas.Vertical)).toBe('v1');
+  expect(editedSceneId(richSetup().scenes, false, StudioCanvas.Vertical)).toBe('s1');
+  expect(canvasSize(current, 'v1')).toEqual({ width: 1080, height: 1920 });
+  expect(canvasSize(current, 's1')).toEqual({ width: 1920, height: 1080 });
+  expect(isCued({ ...scenes, preview: null })).toBe(true);
+  expect(isCued({ ...richSetup().scenes, preview: 's1' })).toBe(false);
+});
+
+test('a vertical canvas adds its view, its scene list and the link', async () => {
+  const current = verticalSetup();
+  setups.active = current;
+  const { calls } = fakeBackend({ ['apply_scene_command']: () => current });
+  studio.studioMode = false;
+  render(StudioShell, { setup: current, onaddsource: vi.fn() });
+  expect(screen.getAllByRole('region', { name: 'Escenas' })).toHaveLength(2);
+  expect(screen.getByText('Fuentes · Conversación').parentElement).toHaveTextContent('16:9');
+  const vertical = within(screen.getByRole('region', { name: 'Vertical' }));
+  await userEvent.click(vertical.getByRole('toolbar', { name: 'Lienzo' }));
+  expect(screen.getByText('Fuentes · Conversación').parentElement).toHaveTextContent('9:16');
+  await userEvent.click(vertical.getByRole('button', { name: 'Desenlazar escenas' }));
+  expect(sceneCommands(calls)).toEqual([{ op: 'linkVertical', linked: false }]);
+  studio.canvas = StudioCanvas.Main;
 });
 
 test('side panel follows the setup kind', async () => {

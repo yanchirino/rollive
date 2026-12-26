@@ -1,4 +1,4 @@
-use rollive_desktop::preview::{Layer, LayerKind, PreviewLayout, plan};
+use rollive_desktop::preview::{Layer, LayerKind, PreviewLayout, SwitchSteps, plan};
 use rollive_desktop::projector::{
     LabelTexts, MultiviewLook, PROJECTOR_LABEL_PREFIX, ProjectorHub, TileLabels, fit, is_projector,
     label_layers, listed_scenes, monitor_choice, multiview_click, multiview_hit, projector_labels,
@@ -135,7 +135,13 @@ fn shown_scene_canvases_are_planned_at_their_size() {
         layout.sized_canvases()[0],
         (Canvas::Scene(scene), (240, 120))
     );
-    let frame = plan(&setup, &layout, false, None, &ItemFades::default());
+    let frame = plan(
+        &setup,
+        &layout,
+        false,
+        &SwitchSteps::default(),
+        &ItemFades::default(),
+    );
     assert_eq!(frame.sizes, [(Canvas::Scene(scene), (240, 120))]);
     assert!(
         frame

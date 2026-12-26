@@ -27,6 +27,10 @@ export type SceneCommand =
   | { op: 'renameScene'; scene: SceneId; name: string }
   | { op: 'removeScene'; scene: SceneId }
   | { op: 'moveScene'; from: number; to: number }
+  | { op: 'createVertical'; width: number; height: number; sizes: Array<SourceSize> }
+  | { op: 'removeVertical' }
+  | { op: 'addVerticalScene'; name: string }
+  | { op: 'linkVertical'; linked: boolean }
   | { op: 'setSceneTransition'; scene: SceneId; transition: SceneTransition | null }
   | { op: 'setProgram'; scene: SceneId }
   | { op: 'setPreview'; scene: SceneId | null }

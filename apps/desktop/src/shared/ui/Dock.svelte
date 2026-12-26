@@ -7,6 +7,8 @@
 
   interface Props {
     title: string;
+    /** Shown after the title and never cut short. */
+    detail?: string;
     icon: LucideIcon;
     actionIcon?: LucideIcon;
     actionLabel?: string;
@@ -14,13 +16,16 @@
     children: Snippet;
   }
 
-  let { title, icon, actionIcon = Plus, actionLabel, onaction, children }: Props = $props();
+  let { title, detail, icon, actionIcon = Plus, actionLabel, onaction, children }: Props = $props();
 </script>
 
 <section class="dock" aria-label={title}>
   <header>
     <Icon {icon} size={14} />
-    <h2>{title}</h2>
+    <h2>
+      <span class="title">{title}</span>
+      {#if detail}<span class="detail">· {detail}</span>{/if}
+    </h2>
     {#if onaction}
       <Tooltip text={actionLabel ?? title}>
         <button class="add" aria-label={actionLabel} onclick={onaction}>
@@ -52,9 +57,18 @@
   }
 
   h2 {
+    display: flex;
     flex: 1;
+    gap: 4px;
+    min-width: 0;
     margin: 0;
     font: var(--text-caption);
+    white-space: nowrap;
+  }
+
+  .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-transform: uppercase;
   }
 

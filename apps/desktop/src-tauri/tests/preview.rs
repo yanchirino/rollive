@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use rollive_desktop::preview::{
     ContentCache, Focus, FrameHandout, IDLE_RATE, Layer, LayerClip, LayerKind, PreviewLayout,
-    VisibleSources, plan, present_mode, tick_rate,
+    SwitchSteps, VisibleSources, plan, present_mode, tick_rate,
 };
 use rollive_render::{Canvas, ItemFades, Present, Rect, compose};
 use rollive_scene::SourceKind;
@@ -111,7 +111,7 @@ fn plan_composes_only_visible_canvases() {
         &setup,
         &PreviewLayout::default(),
         false,
-        None,
+        &SwitchSteps::default(),
         &ItemFades::default(),
     );
     assert_eq!(none.canvases.len(), 0);
@@ -119,7 +119,7 @@ fn plan_composes_only_visible_canvases() {
         &setup,
         &PreviewLayout::default(),
         true,
-        None,
+        &SwitchSteps::default(),
         &ItemFades::default(),
     );
     assert_eq!(recording.canvases.len(), 1);
@@ -135,7 +135,7 @@ fn plan_composes_only_visible_canvases() {
         &setup,
         &PreviewLayout::from_layers(&both, 1.0),
         false,
-        None,
+        &SwitchSteps::default(),
         &ItemFades::default(),
     );
     let kinds: Vec<_> = full.canvases.iter().map(|(c, _)| *c).collect();
@@ -312,7 +312,13 @@ fn focus_layer_previews_one_source() {
     let layers: Vec<Layer> = serde_json::from_str(&json).unwrap();
     let layout = PreviewLayout::from_layers(&layers, 1.0);
     assert_eq!(layout.focus, Some(Focus::Source(source)));
-    let frame = plan(&setup, &layout, false, None, &ItemFades::default());
+    let frame = plan(
+        &setup,
+        &layout,
+        false,
+        &SwitchSteps::default(),
+        &ItemFades::default(),
+    );
     assert_eq!(frame.canvases[0].0, Canvas::Focus);
     assert_eq!(
         frame.canvases[0].1[0].transform.bounds,
@@ -332,7 +338,13 @@ fn scene_layer_previews_a_whole_scene() {
     let layout = PreviewLayout::from_layers(&layers, 1.0);
     assert_eq!(layout.focus, Some(Focus::Scene(scene)));
     assert!(layout.shows(Canvas::Focus));
-    let frame = plan(&setup, &layout, false, None, &ItemFades::default());
+    let frame = plan(
+        &setup,
+        &layout,
+        false,
+        &SwitchSteps::default(),
+        &ItemFades::default(),
+    );
     assert_eq!(
         frame.canvases[0],
         (
@@ -453,7 +465,13 @@ fn only_shown_or_drawn_sources_are_visible() {
         .add_source(other, "hidden", SourceKind::color())
         .unwrap();
     let fades = ItemFades::default();
-    let idle = plan(&setup, &PreviewLayout::default(), false, None, &fades);
+    let idle = plan(
+        &setup,
+        &PreviewLayout::default(),
+        false,
+        &SwitchSteps::default(),
+        &fades,
+    );
     let visible = VisibleSources::new(&setup.scenes, &idle);
     assert!(visible.contains(shown));
     assert!(!visible.contains(hidden));
@@ -462,7 +480,7 @@ fn only_shown_or_drawn_sources_are_visible() {
         &setup,
         &PreviewLayout::from_layers(&cell, 1.0),
         false,
-        None,
+        &SwitchSteps::default(),
         &fades,
     );
     assert!(VisibleSources::new(&setup.scenes, &multiview).contains(hidden));

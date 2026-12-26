@@ -28,6 +28,10 @@ export type Setup = {
    * App-wide destinations this setup streams to.
    */
   destinations: Array<string>;
+  /**
+   * Destinations that get the vertical canvas while the setup has one.
+   */
+  verticalDestinations?: Array<string>;
   broadcast: BroadcastInfo;
   transitions: Transitions;
   hotkeys: Array<Hotkey>;

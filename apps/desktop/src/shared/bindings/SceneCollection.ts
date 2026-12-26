@@ -2,13 +2,15 @@
 import type { Scene } from './Scene';
 import type { SceneId } from './SceneId';
 import type { Source } from './Source';
+import type { VerticalCanvas } from './VerticalCanvas';
 
 export type SceneCollection = {
   sources: Array<Source>;
   /**
-   * Scenes and the groups they hold, in the order the scene list shows them.
+   * Scenes, then vertical scenes, then the groups they hold, each in the order its list shows.
    */
   scenes: Array<Scene>;
   program: SceneId;
   preview: SceneId | null;
+  vertical?: VerticalCanvas;
 };

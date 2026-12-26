@@ -22,6 +22,10 @@ pub enum SceneError {
     NotAGroup,
     #[error("a group needs at least one item")]
     EmptyGroup,
+    #[error("the setup has no vertical canvas")]
+    NoVertical,
+    #[error("the setup already has a vertical canvas")]
+    VerticalExists,
 }
 
 pub type Result<T> = std::result::Result<T, SceneError>;

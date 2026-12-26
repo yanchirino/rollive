@@ -17,6 +17,7 @@ import type { Destination } from '$src/shared/bindings/Destination';
 import type { LiveStage } from '$src/shared/bindings/LiveStage';
 import type { Setup } from '$src/shared/bindings/Setup';
 import { argsOf, DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
+import { verticalSetup } from '$tests/support/collection';
 import { destination, setup } from '$tests/support/fixtures';
 import { IDLE_STREAMING } from '$tests/support/statuses';
 
@@ -293,4 +294,25 @@ test('quick consecutive toggles each build on the previous saved state', async (
   await vi.waitFor(() =>
     expect(sent('set_streamed_destinations').at(-1)).toEqual({ destinations: [] }),
   );
+});
+
+test('each destination picks the canvas it gets while there are two', async () => {
+  const current: Setup = { ...verticalSetup(), verticalDestinations: ['tw'] };
+  const { calls } = fakeBackend({
+    ['streaming_status']: () => IDLE_STREAMING,
+    ['set_vertical_destinations']: (args) => ({
+      ...current,
+      verticalDestinations: args.destinations,
+    }),
+  });
+  setups.active = current;
+  render(DestinationsPanel, { setup: current, all: [twitch, home] });
+  const picker = (name: string) => within(screen.getByRole('radiogroup', { name }));
+  expect(picker('Formato de janedoe').getByRole('radio', { name: 'Vertical' })).toBeChecked();
+  await userEvent.click(picker('Formato de Casa').getByRole('radio', { name: 'Vertical' }));
+  await userEvent.click(picker('Formato de janedoe').getByRole('radio', { name: 'Programa' }));
+  expect(argsOf(calls, 'set_vertical_destinations')).toEqual([
+    { destinations: ['tw', 'home'] },
+    { destinations: ['home'] },
+  ]);
 });

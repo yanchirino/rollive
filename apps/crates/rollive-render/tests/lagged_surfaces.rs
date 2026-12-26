@@ -51,7 +51,7 @@ fn tick(compositor: &mut Compositor, settings: &MixSettings) -> Option<Readout> 
 fn second(color: ColorSettings, target: PlaneTarget) -> Readout {
     let mut compositor = stage(&color);
     let settings = settings(color);
-    compositor.set_plane_target(&settings, target);
+    compositor.set_plane_target(Canvas::Program, &settings, target);
     assert!(tick(&mut compositor, &settings).is_none());
     tick(&mut compositor, &settings).expect("previous frame ready")
 }
@@ -111,7 +111,7 @@ fn held_surfaces_skip_frames_until_released() {
     let color = ColorSettings::default();
     let mut compositor = stage(&color);
     let settings = settings(color);
-    compositor.set_plane_target(&settings, PlaneTarget::Surface);
+    compositor.set_plane_target(Canvas::Program, &settings, PlaneTarget::Surface);
     let mut held = Vec::new();
     let mut skipped = false;
     for _ in 0..MAX_TICKS {

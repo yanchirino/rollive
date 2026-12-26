@@ -6,7 +6,7 @@
   import type { Setup } from '$src/shared/bindings/Setup';
   import Channel from './Channel.svelte';
   import { DEFAULT_SOURCE_AUDIO } from './DEFAULT_SOURCE_AUDIO';
-  import { hasAudio } from './hasAudio';
+  import { mixerSources } from './mixerSources';
   import { hasVideo } from '../sources/properties/hasVideo';
   import { sourceMenuItems } from '../sources/sourceMenuItems';
   import { View } from '../studio/View';
@@ -17,25 +17,18 @@
   }
 
   let { setup }: Props = $props();
-
-  // The mixer follows the program scene, like the output it controls.
   const programItems = $derived(programScene(setup.scenes)?.items ?? []);
-  const channels = $derived(
-    programItems.flatMap((item) => {
-      const source = setup.scenes.sources.find((s) => s.id === item.source);
-      return source && hasAudio(source.kind, source.id) ? [{ source, item: item.id }] : [];
-    }),
-  );
 </script>
 
 <Dock
   title={t('mixer.title')}
+  detail={t('mixer.sampleRate')}
   icon={SlidersHorizontal}
   actionIcon={Settings2}
-  actionLabel={t('audio.title')}
-  onaction={() => openView(View.AdvancedAudio)}
+  actionLabel={t('mixer.windowTitle')}
+  onaction={() => openView(View.Mixer)}
 >
-  {#each channels as { source, item } (item)}
+  {#each mixerSources(setup) as { source, item } (item)}
     <Channel
       {source}
       audio={setup.audio.sources[source.id] ?? DEFAULT_SOURCE_AUDIO}

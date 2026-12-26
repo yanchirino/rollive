@@ -36,7 +36,7 @@
 
 <div class="row">
   <span class="name"><Icon icon={sourceIcon(source.kind)} size={14} />{source.name}</span>
-  <Meter channels={audio.muted ? undefined : levels[source.id]} />
+  <Meter channels={levels[source.id]} />
   <NumberField
     value={audio.volumeDb}
     label={t('mixer.volume', { name: source.name })}

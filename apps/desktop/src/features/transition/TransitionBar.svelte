@@ -10,13 +10,14 @@
   import type { TransitionId } from '$src/shared/bindings/TransitionId';
   import type { Transitions } from '$src/shared/bindings/Transitions';
   import { setCurrentTransition, setTransitionDuration } from '../setups/setupStore.svelte';
-  import { takeScene } from '../scenes/selectScene';
+  import { takeCued } from '../scenes/selectScene';
   import { openView } from '../studio/studioStore.svelte';
   import { View } from '../studio/View';
   import MissingFileMark from './MissingFileMark.svelte';
   import QuickTransitionBar from './QuickTransitionBar.svelte';
   import TakeOptions from './TakeOptions.svelte';
   import { hasDuration } from './hasDuration';
+  import { isCued } from './isCued';
   import { transitionOptions } from './transitionOptions';
   import { transitionState } from './transitionState.svelte';
   import { isUnreadable } from './unreadableTransitions.svelte';
@@ -30,11 +31,6 @@
   let { transitions, collection, studioMode }: Props = $props();
   const current = $derived(
     transitions.list.find((tr) => tr.id === transitions.current) ?? transitions.list[0],
-  );
-  const cued = $derived(
-    collection.preview !== null && collection.preview !== collection.program
-      ? collection.preview
-      : null,
   );
   const options = $derived(transitionOptions(transitions.list));
 </script>
@@ -65,8 +61,8 @@
       <span class="go">
         <Button
           variant="accent-subtle"
-          disabled={!cued || transitionState.running}
-          onclick={() => cued && takeScene(cued)}
+          disabled={!isCued(collection) || transitionState.running}
+          onclick={() => takeCued(collection)}
         >
           <Icon icon={ArrowLeftRight} />{t('transition.take')}
         </Button>

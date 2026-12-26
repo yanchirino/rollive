@@ -1,3 +1,4 @@
+import { contextMenu } from '$src/shared/ui/contextMenuStore.svelte';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SourcesPanel from '$src/features/sources/SourcesPanel.svelte';
@@ -66,12 +67,12 @@ test('source menu opens properties and removes it only from this scene', async (
     canvas,
     onadd: vi.fn(),
   });
-  const menus = () => screen.getAllByRole('button', { name: 'Opciones de la fuente' });
-  await userEvent.click(menus()[0] as HTMLElement);
-  expect(screen.getAllByRole('menuitem')).toHaveLength(2);
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Eliminar' }));
-  await userEvent.click(menus()[0] as HTMLElement);
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Propiedades y filtros' }));
+  const choose = async (label: string) => {
+    await fireEvent.contextMenu(screen.getByRole('button', { name: 'Micrófono' }));
+    contextMenu.open?.items.find((item) => item.label === label)?.onselect?.();
+  };
+  await choose('Eliminar');
+  await choose('Propiedades y filtros');
   const sent = sceneCommands(calls);
   expect(sent).toEqual([expect.objectContaining({ op: 'removeItem', scene: 's1' })]);
   expect(studio.view).toBe('sourceProperties');

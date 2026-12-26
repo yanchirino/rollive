@@ -1,11 +1,10 @@
 use super::super::handle::StreamingHandle;
 use super::super::link_options::link_options;
 use super::super::status::StreamingStatus;
-use super::super::targets::stream_targets;
+use super::super::stream_output::stream_outputs;
 use crate::accounts::BroadcastState;
 use crate::accounts::refresh_keys;
 use crate::catalog::{NoArgs, Operation, OperationError};
-use crate::encoding::stream_request;
 use crate::guests::sync_on_air;
 use crate::keychain::Keychain;
 use crate::setups::support::SetupState;
@@ -46,18 +45,13 @@ fn perform(app: AppHandle) -> Result<StreamingStatus, String> {
     };
     *lock(&broadcast) = None;
     refresh_keys(&streamed);
-    let targets = stream_targets(&setup, &streamed, |id| Keychain.key(id));
-    if targets.is_empty() {
+    let outputs = stream_outputs(&setup, &streamed, |id| Keychain.key(id));
+    if outputs.is_empty() {
         return Err(NO_DESTINATIONS.into());
     }
-    let destinations = targets.len();
+    let destinations = streamed.len();
     let status = streaming
-        .start(
-            &pool,
-            &stream_request(&setup, &streamed),
-            targets,
-            link_options(&setup.stream),
-        )
+        .start(&pool, outputs, link_options(&setup.stream))
         .inspect_err(|e| tracing::error!(error = %e, "streaming failed to start"))
         .map_err(|e| e.to_string())?;
     tracing::info!(destinations, "streaming started");

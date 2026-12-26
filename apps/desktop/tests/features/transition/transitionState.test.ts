@@ -27,7 +27,7 @@ test('take is disabled while a transition runs', async () => {
     collection: setup.scenes,
     studioMode: true,
   });
-  const take = screen.getByRole('button', { name: 'Transicionar' });
+  const take = screen.getByRole('button', { name: 'Transición' });
   expect(take).toBeEnabled();
   emitEvent(handler, AppEvent['transition-state'], true);
   expect(transitionState.running).toBe(true);

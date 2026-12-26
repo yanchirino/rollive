@@ -22,6 +22,7 @@
     setDestinations,
     setVerticalDestinations,
   } from '../setups/setupStore.svelte';
+  import { canvasFormats } from '../studio/canvasFormats';
   import { StudioCanvas } from '../studio/StudioCanvas';
   import { openSettings } from '../studio/studioStore.svelte';
   import { accounts, connectAccount } from './accountStore.svelte';
@@ -73,10 +74,12 @@
     });
   }
 
-  const canvases = $derived([
-    { value: StudioCanvas.Main, label: t('studio.program') },
-    { value: StudioCanvas.Vertical, label: t('studio.vertical') },
-  ]);
+  const canvases = $derived(
+    [StudioCanvas.Main, StudioCanvas.Vertical].map((canvas) => {
+      const { label, icon } = canvasFormats[canvas];
+      return { value: canvas, label: t(label), icon };
+    }),
+  );
   const canvasOf = (d: Destination) =>
     setup.verticalDestinations?.includes(d.id) ? StudioCanvas.Vertical : StudioCanvas.Main;
 
@@ -280,7 +283,10 @@
 <style>
   .panel {
     display: flex;
+    flex: 1;
     flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
     gap: var(--space-md);
     padding: var(--space-lg);
   }

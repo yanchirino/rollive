@@ -16,7 +16,41 @@ body {
   color: var(--color-text-primary);
   font: var(--text-body);
   -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--color-border-strong) transparent;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- WebKit only knows the prefixed one */
+  -webkit-user-select: none;
   user-select: none;
+}
+
+[data-dragging] {
+  opacity: 0.5;
+}
+
+[data-drop] {
+  position: relative;
+}
+
+[data-drop]::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-accent-default);
+  content: '';
+}
+
+[data-drop='before']::after {
+  top: -3px;
+}
+
+[data-drop='before']:first-child::after {
+  top: 0;
+}
+
+[data-drop='after']::after {
+  bottom: -3px;
 }
 
 /* A modal showing a native layer through a hole hides the studio, which would show through it. */

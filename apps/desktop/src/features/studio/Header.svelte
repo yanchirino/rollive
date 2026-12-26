@@ -15,11 +15,13 @@
   import { stats, watchStats } from '../stats/statsStore.svelte';
   import UsageMeter from '../stats/UsageMeter.svelte';
   import { formatGb } from '$src/shared/format/formatGb';
+  import { resolution } from '../setups/resolution';
   import { isStreaming } from '../setups/setupKinds';
   import { View } from './View';
   import { openView } from './studioStore.svelte';
 
   const active = $derived(setups.active);
+  const title = $derived(active && isStreaming(active.kind) ? active.broadcast.title.trim() : '');
   const ramTotal = $derived(Math.max(stats.ramTotalMb, 1));
   const gb = (mb: number) => formatGb(mb, 1);
 
@@ -29,10 +31,17 @@
 <header class="header" data-tauri-drag-region>
   <span class="brand"><BrandLogo /></span>
   <div class="doc" data-tauri-drag-region>
+    {#if title}<strong>{title}</strong>{/if}
     <button class="setup" onclick={() => openView(View.Setups)}>
       {t('header.setup')}
       {active?.name ?? t('header.noSetup')}
       <Icon icon={ChevronDown} size={12} />
+      {#if active}
+        {t('header.format', {
+          resolution: resolution(active.video.outputWidth, active.video.outputHeight),
+          fps: frameRate(active.video.frameRate),
+        })}
+      {/if}
     </button>
   </div>
   <button class="metrics" aria-label={t('header.stats')} onclick={() => openView(View.Stats)}>
@@ -86,19 +95,32 @@
   .doc {
     display: flex;
     flex: 1;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
+    min-width: 0;
+  }
+
+  strong {
+    overflow: hidden;
+    max-width: 100%;
+    font: var(--text-body-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   .setup {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
-    padding: var(--space-xs) var(--space-sm);
+    padding: 2px var(--space-sm);
     border: none;
     border-radius: var(--radius-sm);
     background: none;
     color: var(--color-text-secondary);
     font: var(--text-small);
+    white-space: nowrap;
     cursor: pointer;
   }
 

@@ -20,7 +20,7 @@ afterEach(() => {
 test('picks the current transition and its duration', async () => {
   const { calls } = transitionBackend();
   render(TransitionBar, { transitions: base(), collection: richSetup().scenes, studioMode: false });
-  expect(screen.queryByRole('button', { name: /Transicionar/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Transición$/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('group', { name: 'Transiciones rápidas' })).not.toBeInTheDocument();
   const duration = screen.getByLabelText('Duración');
   await userEvent.clear(duration);
@@ -56,10 +56,13 @@ test('studio mode runs quick transitions, fades to black and adds quick ones', a
   render(TransitionBar, { transitions: base(), collection: richSetup().scenes, studioMode: true });
   await userEvent.click(screen.getByRole('button', { name: 'Fundido 300 ms' }));
   await userEvent.click(screen.getByRole('button', { name: 'Corte' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Fundido a negro' }));
+  for (const toBlack of screen.getAllByRole('button', { name: 'Fundido a negro' })) {
+    await userEvent.click(toBlack);
+  }
   expect(argsOf(calls, 'run_quick_transition')).toEqual([
     { id: 'quick-fade' },
     { id: 'quick-cut' },
+    { id: 'quick-black' },
     { id: 'quick-black' },
   ]);
   await userEvent.click(screen.getByRole('button', { name: 'Añadir transición rápida' }));
@@ -77,7 +80,7 @@ test('take sends the cued preview to program in studio mode', async () => {
   });
   expect(screen.queryByLabelText('Duración')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Fundido a negro' })).not.toBeInTheDocument();
-  const take = screen.getByRole('button', { name: /Transicionar/ });
+  const take = screen.getByRole('button', { name: /^Transición$/ });
   expect(take).toBeDisabled();
   await rerender({ collection: { ...collection, preview: 's2' } });
   await userEvent.click(take);

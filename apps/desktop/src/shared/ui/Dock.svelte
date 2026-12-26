@@ -13,10 +13,21 @@
     actionIcon?: LucideIcon;
     actionLabel?: string;
     onaction?: () => void;
+    /** Stands in for the content while there is none. */
+    placeholder?: string;
     children: Snippet;
   }
 
-  let { title, detail, icon, actionIcon = Plus, actionLabel, onaction, children }: Props = $props();
+  let {
+    title,
+    detail,
+    icon,
+    actionIcon = Plus,
+    actionLabel,
+    onaction,
+    placeholder,
+    children,
+  }: Props = $props();
 </script>
 
 <section class="dock" aria-label={title}>
@@ -34,7 +45,13 @@
       </Tooltip>
     {/if}
   </header>
-  <div class="body">{@render children()}</div>
+  <div class="body">
+    {#if placeholder}
+      <p><Icon {icon} size={18} />{placeholder}</p>
+    {:else}
+      {@render children()}
+    {/if}
+  </div>
 </section>
 
 <style>
@@ -86,6 +103,18 @@
 
   .add:hover {
     background: var(--color-bg-hover);
+  }
+
+  p {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    height: 100%;
+    margin: 0;
+    color: var(--color-text-tertiary);
+    font: var(--text-label);
   }
 
   .body {

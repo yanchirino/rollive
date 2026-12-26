@@ -8,6 +8,8 @@
   import { t } from '$src/shared/i18n/translator.svelte';
   import { openContextMenu } from '$src/shared/ui/contextMenuStore.svelte';
   import type { MenuItem } from '$src/shared/ui/MenuItem';
+  import { canvasFormats } from '../studio/canvasFormats';
+  import type { StudioCanvas } from '../studio/StudioCanvas';
   import type { Size } from '../transform/Size';
   import { LAYER_CLIP } from '$src/shared/ui/layerMarks';
   import { previewLayer, syncLayers } from './previewLayers';
@@ -17,6 +19,8 @@
 
   interface Props {
     label: string;
+    /** Canvas the view belongs to, named when there is more than one. */
+    format?: StudioCanvas;
     tone: TallyTone;
     onAir?: boolean;
     /** Sizes that let the user zoom and pan this view. */
@@ -41,6 +45,7 @@
 
   let {
     label,
+    format,
     tone,
     onAir = false,
     zoom,
@@ -119,7 +124,10 @@
 <figure class="canvas" style:--ratio={ratio}>
   <figcaption>
     {#if tone === 'program'}<TallyDot {tone} {onAir} />{/if}
-    <strong class={tone}>{label}</strong>
+    {#if format}<span class="format {tone}">
+        <Icon icon={canvasFormats[format].icon} size={14} />
+      </span>{/if}
+    <strong class={tone}>{label}{format ? ` · ${t(canvasFormats[format].label)}` : ''}</strong>
     {#if header}<span class="header">{@render header()}</span>{/if}
   </figcaption>
   <div
@@ -177,13 +185,18 @@
     gap: 6px;
     font: var(--text-caption);
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   strong {
     font-weight: 600;
   }
 
-  strong.preview {
+  .format {
+    display: flex;
+  }
+
+  .preview:is(strong, .format) {
     color: var(--color-text-secondary);
   }
 
@@ -216,7 +229,6 @@
     width: min(100%, calc((100cqh - var(--caption-height)) * var(--ratio)));
     aspect-ratio: var(--ratio);
     border: 2px solid;
-    border-radius: var(--radius-md);
   }
 
   .zoomed .frame {

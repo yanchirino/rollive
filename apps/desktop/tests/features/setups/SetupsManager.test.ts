@@ -45,6 +45,8 @@ test('shows setups with active badge and detail', async () => {
   expect(within(podcast).getByText('Activo')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Podcast' })).toBeInTheDocument();
   expect(screen.getByText('1 escenas · 0 fuentes')).toBeInTheDocument();
+  expect(screen.getByText('0 destinos · 6000 kbps')).toBeInTheDocument();
+  expect(screen.getByText('Hasta 6 invitados')).toBeInTheDocument();
   expect(screen.getByText('Lienzo 1920×1080 · salida 1920×1080 a 60 fps')).toBeInTheDocument();
 });
 

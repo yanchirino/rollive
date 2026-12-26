@@ -31,4 +31,12 @@
     align-items: center;
     gap: var(--space-sm);
   }
+
+  .quick :global(.trigger) {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-overlay);
+  }
 </style>

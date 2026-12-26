@@ -44,7 +44,7 @@
 
   button {
     display: inline-flex;
-    flex: 1;
+    flex: 1 0 auto;
     align-items: center;
     justify-content: center;
     gap: 6px;

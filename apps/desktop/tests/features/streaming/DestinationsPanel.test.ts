@@ -308,9 +308,9 @@ test('each destination picks the canvas it gets while there are two', async () =
   setups.active = current;
   render(DestinationsPanel, { setup: current, all: [twitch, home] });
   const picker = (name: string) => within(screen.getByRole('radiogroup', { name }));
-  expect(picker('Formato de janedoe').getByRole('radio', { name: 'Vertical' })).toBeChecked();
-  await userEvent.click(picker('Formato de Casa').getByRole('radio', { name: 'Vertical' }));
-  await userEvent.click(picker('Formato de janedoe').getByRole('radio', { name: 'Programa' }));
+  expect(picker('Formato de janedoe').getByRole('radio', { name: '9:16' })).toBeChecked();
+  await userEvent.click(picker('Formato de Casa').getByRole('radio', { name: '9:16' }));
+  await userEvent.click(picker('Formato de janedoe').getByRole('radio', { name: '16:9' }));
   expect(argsOf(calls, 'set_vertical_destinations')).toEqual([
     { destinations: ['tw', 'home'] },
     { destinations: ['home'] },

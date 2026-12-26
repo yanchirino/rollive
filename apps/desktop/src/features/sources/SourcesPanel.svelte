@@ -169,6 +169,7 @@
   icon={Layers}
   actionLabel={t('sources.add')}
   onaction={onadd}
+  placeholder={rows.length === 0 ? t('sources.emptyGroup') : undefined}
 >
   <ul>
     {#each rows as item, index (item.id)}

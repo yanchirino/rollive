@@ -71,7 +71,7 @@
 
 <style>
   h3 {
-    margin: var(--space-xl) 0 var(--space-sm);
+    margin: var(--space-lg) 0 var(--space-sm);
     color: var(--color-text-tertiary);
     font: var(--text-caption);
     text-transform: uppercase;
@@ -92,7 +92,7 @@
     gap: var(--space-md);
     align-items: center;
     height: 52px;
-    padding: 0 var(--space-lg);
+    margin: 0 var(--space-lg);
     color: var(--color-accent-default);
   }
 

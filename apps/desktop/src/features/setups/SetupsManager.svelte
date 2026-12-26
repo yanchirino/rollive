@@ -1,6 +1,6 @@
 <script lang="ts">
   import { frameRate } from '../settings/video/frameRate';
-  import { Copy, Download, Layers, Monitor, Pencil, Plus, Trash2, Upload } from '@lucide/svelte';
+  import { Copy, Download, Pencil, Plus, Trash2, Upload } from '@lucide/svelte';
   import { ask, open, save } from '@tauri-apps/plugin-dialog';
   import Badge from '$src/shared/ui/Badge.svelte';
   import Button from '$src/shared/ui/Button.svelte';
@@ -14,6 +14,7 @@
   import { SETUP_EXTENSION } from './SETUP_EXTENSION';
   import { resolution } from './resolution';
   import NewSetupForm from './NewSetupForm.svelte';
+  import SetupParts from './SetupParts.svelte';
   import SetupOptions from './SetupOptions.svelte';
   import { setupKindOptions, setupKinds } from './setupKinds';
   import {
@@ -149,43 +150,16 @@
               label={t('setups.rename')}
               onclick={() => (renaming = selected.name)}
             />
-            <IconButton
-              icon={Trash2}
-              label={t('setups.delete')}
-              tone="danger"
-              onclick={deleteSelected}
-            />
+            <IconButton icon={Trash2} label={t('setups.delete')} onclick={deleteSelected} />
             <Button variant="ghost" onclick={() => duplicateSetup(selected.name)}>
               <Icon icon={Copy} />{t('setups.duplicate')}
             </Button>
             <Button onclick={exportSelected}><Icon icon={Upload} />{t('setups.export')}</Button>
           </div>
         </header>
-        <h3 class="section">{t('setups.saves')}</h3>
-        <ul class="parts">
-          <li>
-            <Icon icon={Layers} />
-            <span class="part">{t('setups.part.scenes')}</span>
-            <span class="detail-text">
-              {t('setups.part.scenes.detail', {
-                scenes: selected.scenes,
-                sources: selected.sources,
-              })}
-            </span>
-          </li>
-          <li>
-            <Icon icon={Monitor} />
-            <span class="part">{t('setups.part.video')}</span>
-            <span class="detail-text">
-              {t('setups.part.video.detail', {
-                base: resolution(selected.video.baseWidth, selected.video.baseHeight),
-                output: resolution(selected.video.outputWidth, selected.video.outputHeight),
-                fps: frameRate(selected.video.frameRate),
-              })}
-            </span>
-          </li>
-        </ul>
         {#if setups.active && selected.name === setups.active.name}
+          <h3 class="section">{t('setups.saves')}</h3>
+          <SetupParts setup={setups.active} summary={selected} />
           <SetupOptions setup={setups.active} />
         {/if}
       </section>
@@ -202,7 +176,7 @@
     display: grid;
     grid-template-columns: 340px 1fr;
     gap: var(--space-xl);
-    padding: var(--space-xl);
+    padding: var(--space-xl) var(--space-xl) var(--space-lg);
   }
 
   .section {
@@ -286,7 +260,7 @@
   .head {
     display: flex;
     justify-content: space-between;
-    margin-bottom: var(--space-xl);
+    margin-bottom: var(--space-sm);
   }
 
   h2 {
@@ -297,7 +271,7 @@
   .title {
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
+    gap: 2px;
   }
 
   .icon:hover {
@@ -307,39 +281,5 @@
   .actions {
     display: flex;
     gap: var(--space-sm);
-  }
-
-  .parts {
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--color-bg-raised);
-    list-style: none;
-  }
-
-  .parts li {
-    display: grid;
-    grid-template-columns: 16px 170px 1fr;
-    gap: var(--space-md);
-    align-items: center;
-    height: 52px;
-    padding: 0 var(--space-lg);
-    color: var(--color-accent-default);
-  }
-
-  .parts li + li {
-    border-top: 1px solid var(--color-border-subtle);
-  }
-
-  .part {
-    font: var(--text-heading);
-    font-size: 13px;
-    color: var(--color-text-primary);
-  }
-
-  .detail-text {
-    font: 400 12px/1.3 var(--font-sans);
-    color: var(--color-text-secondary);
   }
 </style>

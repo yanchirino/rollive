@@ -73,6 +73,8 @@
     background: var(--color-bg-canvas);
     color: var(--color-text-primary);
     font: var(--text-body);
+    /* stylelint-disable-next-line property-no-vendor-prefix -- WebKit only knows the prefixed one */
+    -webkit-user-select: text;
     user-select: text;
   }
 

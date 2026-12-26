@@ -77,3 +77,9 @@ test('muted channel shows silence', () => {
   render(MixerPanel, { setup: current });
   expect(screen.getByText('SILENCIO')).toBeInTheDocument();
 });
+
+test('a program without sound shows a placeholder', () => {
+  const current = richSetup();
+  render(MixerPanel, { setup: { ...current, scenes: { ...current.scenes, program: 's3' } } });
+  expect(screen.getByText('Sin fuentes de audio')).toBeInTheDocument();
+});

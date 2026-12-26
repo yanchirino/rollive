@@ -5,7 +5,7 @@ import SourcesPanel from '$src/features/sources/SourcesPanel.svelte';
 import { studio } from '$src/features/studio/studioStore.svelte';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
-import { dataTransfer } from '$tests/support/dataTransfer';
+import { dragRow } from '$tests/support/drag';
 import { richSetup } from '$tests/support/collection';
 
 const canvas = { width: 1920, height: 1080 };
@@ -45,9 +45,7 @@ test('reorders rows into bottom-to-top indices and opens add', async () => {
   const { commands, onadd } = renderPanel();
   expect(screen.getByRole('region', { name: 'Fuentes · Conversación' })).toBeInTheDocument();
   const rows = screen.getAllByRole('listitem');
-  const transfer = dataTransfer();
-  await fireEvent.dragStart(at(rows, 0), { dataTransfer: transfer });
-  await fireEvent.drop(at(rows, 1), { dataTransfer: transfer });
+  await dragRow(rows, 0, 2);
   await userEvent.click(screen.getByRole('button', { name: 'Añadir fuente' }));
   expect(commands()).toEqual([{ op: 'moveItem', scene: 's1', item: 'mic-item', to: 0 }]);
   expect(onadd).toHaveBeenCalledOnce();

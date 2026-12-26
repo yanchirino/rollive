@@ -63,6 +63,7 @@
 
   const collection = $derived(setup.scenes);
   const vertical = $derived(collection.vertical ?? null);
+  const mainFormat = $derived(vertical ? StudioCanvas.Main : undefined);
   const sceneOn = (canvas: StudioCanvas) => {
     const id = editedSceneId(collection, studio.studioMode, canvas);
     return collection.scenes.find((s) => s.id === id);
@@ -88,6 +89,9 @@
     output: { width: setup.video.outputWidth, height: setup.video.outputHeight },
   });
 
+  // Studio mode moves the panel to the bottom row, leaving the whole width to the canvases.
+  const panel = $derived(hasSidePanel(setup.kind));
+
   const onAir = $derived(recording.active || streaming.active);
   const stageFill = () => ({ type: 'fill', rgba: cssColor(STAGE_TOKEN) }) as const;
 
@@ -100,7 +104,38 @@
 
 <svelte:window onresize={syncLayers} />
 
-<div class="shell" class:full={!hasSidePanel(setup.kind)}>
+{#snippet sidePanel()}
+  <aside class="side" class:card={studio.studioMode}>
+    <nav class="tabs" aria-label={t('side.label')}>
+      {#each tabs as tab (tab.id)}
+        <button
+          class="tab"
+          class:active={activeTab === tab.id}
+          aria-current={activeTab === tab.id}
+          onclick={() => (sideTab = tab.id)}
+        >
+          {#if tab.icon}<Icon icon={tab.icon} size={14} />{/if}{t(tab.label)}
+        </button>
+      {/each}
+    </nav>
+    {#if activeTab === SideTab.Chat}
+      <ChatPanel
+        destinations={streamed(setup, prefs.value?.destinations ?? [])}
+        featuredShown={featuredOnAir(setup.scenes)}
+      />
+    {:else if activeTab === SideTab.Destinations}
+      <DestinationsPanel {setup} all={prefs.value?.destinations ?? []} />
+    {:else if activeTab === SideTab.GuestChat}
+      <GuestChatPanel />
+    {:else if activeTab === SideTab.Guests}
+      <GuestsPanel settings={setup.guests} />
+      <!-- The Chat tab of a broadcast belongs to the platforms; replies there would go public. -->
+      {#if isStreaming(setup.kind)}<div class="guest-chat"><GuestChatPanel /></div>{/if}
+    {/if}
+  </aside>
+{/snippet}
+
+<div class="shell" class:full={!panel || studio.studioMode}>
   <Header />
   <Rail />
   <main class="center">
@@ -115,15 +150,13 @@
             placement={TooltipPlacement.Below}
             onclick={() => openView(View.Multiview)}
           />
-          {#if !(vertical && studio.studioMode)}
-            <IconButton
-              icon={Projector}
-              label={t('projector.title')}
-              hint={t('projector.hint')}
-              placement={TooltipPlacement.Below}
-              onclick={(e) => openContextMenu(e, projectorsMenu(collection))}
-            />
-          {/if}
+          <IconButton
+            icon={Projector}
+            label={t('projector.title')}
+            hint={t('projector.hint')}
+            placement={TooltipPlacement.Below}
+            onclick={(e) => openContextMenu(e, projectorsMenu(collection))}
+          />
           <Tooltip
             text={studio.studioMode ? t('studio.toBasic') : t('studio.toStudio')}
             hint={studio.studioMode ? t('studio.toBasicHint') : t('studio.toStudioHint')}
@@ -131,9 +164,7 @@
           >
             <Button onclick={toggleStudioMode}>
               <Icon icon={studio.studioMode ? Square : Columns2} size={14} />
-              <span class="mode">
-                {t(studio.studioMode ? 'studio.toBasic' : 'studio.toStudio')}
-              </span>
+              {t(studio.studioMode ? 'studio.toBasic' : 'studio.toStudio')}
             </Button>
           </Tooltip>
         </div>
@@ -146,6 +177,7 @@
             <CanvasView
               tone="preview"
               label={t('studio.preview')}
+              format={mainFormat}
               {zoom}
               menu={() => previewMenu({ type: 'preview' })}
               disabled={!previewDisplay.enabled}
@@ -159,6 +191,7 @@
             tone="program"
             {onAir}
             label={t('studio.program')}
+            format={mainFormat}
             menu={() =>
               studio.studioMode
                 ? projectorTargets({ type: 'program' })
@@ -201,6 +234,7 @@
                 tone="preview"
                 layer="verticalPreview"
                 label={t('studio.preview')}
+                format={StudioCanvas.Vertical}
                 {ratio}
                 menu={() => previewMenu()}
                 disabled={!previewDisplay.enabled}
@@ -211,7 +245,8 @@
               tone="program"
               layer="vertical"
               {onAir}
-              label={t('studio.vertical')}
+              label={t('studio.program')}
+              format={StudioCanvas.Vertical}
               {ratio}
               menu={studio.studioMode ? undefined : () => previewMenu()}
               dimmed={!editsVertical && !studio.studioMode}
@@ -222,9 +257,18 @@
         </section>
       {/if}
     </div>
-    <div class="docks" class:split={vertical} class:studio={studio.studioMode}>
-      <ScenesPanel {collection} />
-      {#if vertical}<ScenesPanel {collection} canvas={StudioCanvas.Vertical} />{/if}
+    <div
+      class="docks"
+      class:split={vertical}
+      class:studio={studio.studioMode}
+      class:paneled={panel && studio.studioMode}
+    >
+      <ScenesPanel {collection} hotkeys={setup.hotkeys} />
+      {#if vertical}<ScenesPanel
+          {collection}
+          canvas={StudioCanvas.Vertical}
+          hotkeys={setup.hotkeys}
+        />{/if}
       {#if edited}
         <SourcesPanel
           scene={edited}
@@ -235,36 +279,10 @@
         />
       {/if}
       <MixerPanel {setup} />
+      {#if panel && studio.studioMode}{@render sidePanel()}{/if}
     </div>
   </main>
-  {#if hasSidePanel(setup.kind)}<aside class="side">
-      <nav class="tabs" aria-label={t('side.label')}>
-        {#each tabs as tab (tab.id)}
-          <button
-            class="tab"
-            class:active={activeTab === tab.id}
-            aria-current={activeTab === tab.id}
-            onclick={() => (sideTab = tab.id)}
-          >
-            {#if tab.icon}<Icon icon={tab.icon} size={14} />{/if}{t(tab.label)}
-          </button>
-        {/each}
-      </nav>
-      {#if activeTab === SideTab.Chat}
-        <ChatPanel
-          destinations={streamed(setup, prefs.value?.destinations ?? [])}
-          featuredShown={featuredOnAir(setup.scenes)}
-        />
-      {:else if activeTab === SideTab.Destinations}
-        <DestinationsPanel {setup} all={prefs.value?.destinations ?? []} />
-      {:else if activeTab === SideTab.GuestChat}
-        <GuestChatPanel />
-      {:else if activeTab === SideTab.Guests}
-        <GuestsPanel settings={setup.guests} />
-        <!-- The Chat tab of a broadcast belongs to the platforms; replies there would go public. -->
-        {#if isStreaming(setup.kind)}<div class="guest-chat"><GuestChatPanel /></div>{/if}
-      {/if}
-    </aside>{/if}
+  {#if panel && !studio.studioMode}{@render sidePanel()}{/if}
 </div>
 
 <style>
@@ -306,17 +324,13 @@
     min-height: 0;
   }
 
-  .stages.studio {
-    flex-grow: 413;
-  }
-
   .stages.split {
     grid-template-columns: minmax(0, 750fr) minmax(0, 270fr);
   }
 
   .stages.split.studio {
-    flex-grow: 368;
-    grid-template-columns: minmax(0, 636fr) minmax(0, 384fr);
+    flex-grow: 401;
+    grid-template-columns: minmax(0, 921fr) minmax(0, 419fr);
   }
 
   .stage {
@@ -352,17 +366,6 @@
     font: var(--text-body-strong);
   }
 
-  /* The program is too narrow there for its label and the whole button. */
-  @media (width < 1440px) {
-    .split.studio .mode {
-      position: absolute;
-      overflow: hidden;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
-    }
-  }
-
   .toolbar :global(button.icon) {
     width: 28px;
   }
@@ -390,12 +393,18 @@
     grid-template-columns: minmax(0, 200fr) minmax(0, 200fr) minmax(0, 272fr) minmax(0, 324fr);
   }
 
-  .docks.studio {
-    flex: 390 1 0;
+  .docks.split.studio {
+    flex: 403 1 0;
   }
 
-  .docks.split.studio {
-    flex-grow: 436;
+  .docks.paneled {
+    grid-template-columns: 240px 316px minmax(0, 1fr) 320px;
+  }
+
+  .docks.split.paneled {
+    grid-template-columns:
+      minmax(0, 200fr) minmax(0, 200fr) minmax(0, 264fr) minmax(0, 320fr)
+      minmax(300px, 320fr);
   }
 
   .side {
@@ -404,6 +413,13 @@
     min-height: 0;
     border-left: 1px solid var(--color-border-subtle);
     background: var(--color-bg-surface);
+  }
+
+  .side.card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
   }
 
   .tabs {
@@ -425,6 +441,10 @@
     gap: 6px;
     color: var(--color-text-tertiary);
     font: var(--text-body-strong);
+  }
+
+  .tab:focus-visible {
+    outline-offset: -2px;
   }
 
   .tab.active {

@@ -9,6 +9,7 @@
   import Menu from '$src/shared/ui/Menu.svelte';
   import { reorderable } from '$src/shared/ui/reorder';
   import { t } from '$src/shared/i18n/translator.svelte';
+  import type { Hotkey } from '$src/shared/bindings/Hotkey';
   import type { Scene } from '$src/shared/bindings/Scene';
   import type { SceneCollection } from '$src/shared/bindings/SceneCollection';
   import type { SceneId } from '$src/shared/bindings/SceneId';
@@ -18,22 +19,22 @@
   import { listedScenes } from './listedScenes';
   import { openSceneTransition } from '../transition/sceneTransitionState.svelte';
   import { openContextMenu } from '$src/shared/ui/contextMenuStore.svelte';
+  import { canvasFormats } from '../studio/canvasFormats';
   import { StudioCanvas } from '../studio/StudioCanvas';
   import { projectorMenu } from '../projector/projectorMenu';
 
   interface Props {
     collection: SceneCollection;
     canvas?: StudioCanvas;
+    hotkeys?: readonly Hotkey[];
   }
 
-  let { collection, canvas = StudioCanvas.Main }: Props = $props();
+  let { collection, canvas = StudioCanvas.Main, hotkeys = [] }: Props = $props();
   let renaming = $state<{ scene: SceneId; name: string }>();
   const vertical = $derived(canvas === StudioCanvas.Vertical);
   const scenes = $derived(listedScenes(collection, canvas));
   const shown = $derived((vertical && collection.vertical) || collection);
-  const format = $derived(
-    collection.vertical ? t(vertical ? 'canvas.vertical' : 'canvas.main') : undefined,
-  );
+  const format = $derived(collection.vertical ? canvasFormats[canvas] : undefined);
 
   function move(from: number, to: number) {
     const indexOf = (row: number) => collection.scenes.findIndex((s) => s.id === scenes[row]?.id);
@@ -86,8 +87,8 @@
 
 <Dock
   title={t('scenes.title')}
-  detail={format}
-  icon={Clapperboard}
+  detail={format && t(format.label)}
+  icon={format?.icon ?? Clapperboard}
   actionLabel={t('scenes.add')}
   onaction={add}
 >
@@ -124,8 +125,8 @@
           </span>
         {:else if preview}
           <span title={t('scenes.previewHint')}><Badge>{t('scenes.pvw')}</Badge></span>
-        {:else if !vertical}
-          <span class="key">{sceneShortcut(index)}</span>
+        {:else}
+          <span class="key">{sceneShortcut(hotkeys, scene.id)}</span>
         {/if}
         <Menu label={t('scenes.menu')} icon={EllipsisVertical} items={menuItems(scene)} />
       </li>
@@ -175,7 +176,12 @@
   /* The name keeps the room: the badge and the menu are as narrow as they can be. */
   .row :global(.badge) {
     padding: 0 3px;
+    border-radius: 4px;
     font-size: 9px;
+  }
+
+  .row :global(.badge.accent) {
+    background: color-mix(in srgb, var(--color-accent-default) 18%, transparent);
   }
 
   .row :global(.trigger) {

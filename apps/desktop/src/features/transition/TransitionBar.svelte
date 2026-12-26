@@ -20,6 +20,7 @@
   import { isCued } from './isCued';
   import { transitionOptions } from './transitionOptions';
   import { transitionState } from './transitionState.svelte';
+  import { runQuickTransition } from './transitionCommands';
   import { isUnreadable } from './unreadableTransitions.svelte';
 
   interface Props {
@@ -32,6 +33,7 @@
   const current = $derived(
     transitions.list.find((tr) => tr.id === transitions.current) ?? transitions.list[0],
   );
+  const toBlack = $derived(transitions.quick.find((quick) => quick.toBlack));
   const options = $derived(transitionOptions(transitions.list));
 </script>
 
@@ -39,6 +41,7 @@
   {#if studioMode}<QuickTransitionBar {transitions} />{/if}
   <div class="row">
     <Select
+      icon={ArrowLeftRight}
       value={transitions.current}
       label={t('transition.kind')}
       {options}
@@ -59,6 +62,11 @@
     />
     {#if studioMode}
       <span class="go">
+        {#if toBlack}
+          <Button onclick={() => runQuickTransition(toBlack.id)}>
+            {t('transition.fadeToBlack')}
+          </Button>
+        {/if}
         <Button
           variant="accent-subtle"
           disabled={!isCued(collection) || transitionState.running}
@@ -85,10 +93,18 @@
     gap: var(--space-md);
   }
 
+  .row > :global(.field) {
+    width: 180px;
+  }
+
+  .row > :global(.number) {
+    width: 96px;
+  }
+
   .go {
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
+    gap: var(--space-sm);
     margin-left: auto;
   }
 </style>

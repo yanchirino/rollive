@@ -85,11 +85,25 @@ test('a vertical canvas adds its view, its scene list and the link', async () =>
   expect(screen.getAllByRole('region', { name: 'Escenas' })).toHaveLength(2);
   expect(screen.getByText('Fuentes · Conversación').parentElement).toHaveTextContent('16:9');
   const vertical = within(screen.getByRole('region', { name: 'Vertical' }));
+  expect(vertical.getByText('Programa · 9:16')).toBeInTheDocument();
+  expect(screen.getByText('Programa · 16:9')).toBeInTheDocument();
   await userEvent.click(vertical.getByRole('toolbar', { name: 'Lienzo' }));
   expect(screen.getByText('Fuentes · Conversación').parentElement).toHaveTextContent('9:16');
   await userEvent.click(vertical.getByRole('button', { name: 'Desenlazar escenas' }));
   expect(sceneCommands(calls)).toEqual([{ op: 'linkVertical', linked: false }]);
   studio.canvas = StudioCanvas.Main;
+});
+
+test('studio mode shows the side panel as a card of the bottom row', async () => {
+  const current = richSetup();
+  setups.active = current;
+  fakeBackend({ ['apply_scene_command']: () => current, ['set_studio_mode']: () => null });
+  render(StudioShell, { setup: current, onaddsource: vi.fn() });
+  const docks = () => screen.getByRole('region', { name: 'Mezclador' }).parentElement;
+  const panel = () => screen.getByRole('complementary');
+  expect(docks()).toContainElement(panel());
+  await userEvent.click(screen.getByRole('button', { name: 'Cambiar a vista básica' }));
+  expect(docks()).not.toContainElement(panel());
 });
 
 test('side panel follows the setup kind', async () => {

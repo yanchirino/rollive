@@ -29,9 +29,8 @@ jobs:
           url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
           git fetch -q --depth 1 "$url" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt, llvm-tools-preview
+      # A new stable release adds lints, so the version comes from rust-toolchain.toml.
+      - run: rustup toolchain install
       - if: runner.os == 'Linux'
         uses: taiki-e/install-action@cargo-llvm-cov
       - if: runner.os == 'Linux'
@@ -80,6 +79,8 @@ jobs:
       # The desktop crate bundles the guest page as a resource, so it must exist before cargo runs.
       - run: pnpm --filter @rollive/guest-web build
       - run: pnpm --filter @rollive/desktop build
+      - run: pnpm run lint:rust
+        shell: bash
       # Checks whose result does not depend on the system run on Linux only; coverage is gated
       # there too, while the other systems just run their own code paths.
       - if: runner.os == 'Linux'
@@ -87,8 +88,6 @@ jobs:
           pnpm run guardrails
           pnpm run lint:static
           bash apps/scripts/coverage.sh
-      - run: pnpm run lint:rust
-        shell: bash
       - if: runner.os != 'Linux'
         run: cargo test --workspace
         shell: bash

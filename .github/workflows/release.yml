@@ -72,7 +72,7 @@ jobs:
           url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
           git fetch -q --depth 1 "$url" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

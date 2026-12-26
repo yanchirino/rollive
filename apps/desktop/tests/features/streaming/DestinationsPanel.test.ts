@@ -75,7 +75,9 @@ test('YouTube leads the platforms and upcoming ones are listed without actions',
     names.findIndex((n) => n.includes('Twitch')),
   );
   const upcoming = screen.getByRole('list', { name: 'Próximamente' });
-  expect(within(upcoming).getAllByRole('listitem')).toHaveLength(7);
+  const soon = within(upcoming).getAllByRole('listitem');
+  expect(soon).toHaveLength(7);
+  expect(soon[0]).toHaveTextContent('Instagram');
   expect(within(upcoming).queryByRole('button')).toBeNull();
 });
 

@@ -1,8 +1,8 @@
 /** Platforms listed as coming soon, in the order the lists show them. */
 export const upcomingPlatforms = [
+  'instagram',
   'tiktok',
   'facebook',
-  'instagram',
   'x',
   'linkedin',
   'vimeo',
@@ -12,9 +12,9 @@ export const upcomingPlatforms = [
 export type UpcomingPlatform = (typeof upcomingPlatforms)[number];
 
 export const upcomingNames: Record<UpcomingPlatform, string> = {
+  instagram: 'Instagram',
   tiktok: 'TikTok',
   facebook: 'Facebook',
-  instagram: 'Instagram',
   x: 'X',
   linkedin: 'LinkedIn',
   vimeo: 'Vimeo',

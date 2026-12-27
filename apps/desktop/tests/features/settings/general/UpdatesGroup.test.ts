@@ -9,7 +9,7 @@ function backend(configured: boolean, status: UpdateStatus) {
   return fakeBackend({
     ['update_overview']: () => ({ currentVersion: '1.4.2', configured }),
     ['check_for_update']: () => status,
-    ['download_update']: () => null,
+    ['download_update']: () => 2048,
   });
 }
 
@@ -40,11 +40,10 @@ test('a failed check says so and a found update is downloaded and ready', async 
   await vi.waitFor(() => expect(check).toBeEnabled());
   await userEvent.click(check);
   expect(await screen.findByText('No se pudo comprobar')).toBeInTheDocument();
-  backend(true, { state: 'available', version: '2.0.0', currentVersion: '1.4.2', notes: [] });
+  const found = { version: '2.0.0', currentVersion: '1.4.2', notes: '', publishedAt: null };
+  backend(true, { state: 'available', ...found });
   await userEvent.click(check);
-  await vi.waitFor(() =>
-    expect(updates.ready).toEqual({ version: '2.0.0', currentVersion: '1.4.2', notes: [] }),
-  );
+  await vi.waitFor(() => expect(updates.ready).toEqual({ ...found, size: 2048 }));
 });
 
 test('without a signing key updates stay off', async () => {

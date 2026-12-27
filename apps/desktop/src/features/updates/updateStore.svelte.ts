@@ -5,19 +5,29 @@ import type { UpdateOverview } from '$src/shared/bindings/UpdateOverview';
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
+/** A downloaded update and the bytes its package takes. */
+export interface ReadyUpdate extends UpdateInfo {
+  size: number;
+}
+
 interface UpdateState {
   overview: UpdateOverview | null;
   check: CheckState;
   /** The downloaded update the header offers to install. */
-  ready: UpdateInfo | null;
+  ready: ReadyUpdate | null;
+  /** Whether the user is being asked to confirm the installation. */
+  confirming: boolean;
   installing: boolean;
+  failed: boolean;
 }
 
 export const updates = $state<UpdateState>({
   overview: null,
   check: 'idle',
   ready: null,
+  confirming: false,
   installing: false,
+  failed: false,
 });
 
 export async function loadUpdateOverview(): Promise<void> {
@@ -31,10 +41,10 @@ export async function checkForUpdate(): Promise<void> {
   const status = await operate('check_for_update', {});
   updates.check = status.state;
   if (status.state !== 'available') return;
-  const { version, currentVersion, notes } = status;
   try {
-    await operate('download_update', {});
-    updates.ready = { version, currentVersion, notes };
+    const size = await operate('download_update', {});
+    const { version, currentVersion, notes, publishedAt } = status;
+    updates.ready = { version, currentVersion, notes, publishedAt, size };
   } catch {
     updates.check = 'failed';
   }
@@ -55,8 +65,11 @@ export async function watchUpdates(autoCheck: () => boolean): Promise<() => void
 /** Installs the downloaded update; the app restarts itself once it is done. */
 export async function installUpdate(): Promise<void> {
   updates.installing = true;
+  updates.failed = false;
   try {
     await operate('install_update', {});
+  } catch {
+    updates.failed = true;
   } finally {
     updates.installing = false;
   }

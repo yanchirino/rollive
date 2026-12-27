@@ -26,6 +26,7 @@ function backend(destinations: Destination[] = []) {
   accounts.oauth = ['twitch', 'youtube', 'kick'];
   return fakeBackend({
     ['app_prefs']: () => stored,
+    ['plugins']: () => [],
     ['set_stream_key']: () => null,
     ['connect_account']: () => ({
       ...stored,
@@ -379,4 +380,24 @@ test('settings opens the wizard', async () => {
   render(SettingsWindow, { setup: setup('A'), onclose: vi.fn() });
   await userEvent.click(screen.getByRole('button', { name: 'Asistente de autoconfiguración' }));
   expect(studio.view).toBe(View.Wizard);
+});
+
+test('every settings row and group has its icon', async () => {
+  backend();
+  const { container } = render(SettingsWindow, { setup: setup('A'), onclose: vi.fn() });
+  const missing = () =>
+    [...container.querySelectorAll('.row.setting, .group > header, div.slider')]
+      .filter((row) => !row.querySelector('svg, img'))
+      .map((row) => row.textContent.trim());
+  const pages = ['General', 'Salida', 'Audio', 'Vídeo', 'Accesibilidad', 'Avanzado'];
+  for (const page of pages) {
+    const [section] = screen.getAllByRole('button', { name: page });
+    if (section) await userEvent.click(section);
+    expect(container.querySelector('.row.setting')).not.toBeNull();
+    expect(missing()).toEqual([]);
+    for (const tab of screen.queryAllByRole('tab')) {
+      await userEvent.click(tab);
+      expect(missing()).toEqual([]);
+    }
+  }
 });

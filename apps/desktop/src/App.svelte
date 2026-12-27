@@ -44,7 +44,8 @@
   import { itemTransitionDialog } from './features/itemTransition/itemTransitionState.svelte';
   import { closeView, openView, studio } from './features/studio/studioStore.svelte';
   import { loadPrefs, prefs } from './features/settings/prefs/prefsStore.svelte';
-  import { watchUpdates } from './features/updates/updateStore.svelte';
+  import UpdateWindow from './features/updates/UpdateWindow.svelte';
+  import { updates, watchUpdates } from './features/updates/updateStore.svelte';
   import { appHotkey, bindGlobalHotkeys } from './features/hotkeys/bindHotkeys';
   import { runHotkeys } from './features/hotkeys/runHotkey';
   import type { HotkeyTarget } from './shared/bindings/HotkeyTarget';
@@ -86,8 +87,8 @@
       watchSetup(),
       watchSourceSizes(),
       watchStoppedCaptures(),
-      watchCaptureAudioSources(),
       watchScreenDenied(),
+      watchCaptureAudioSources(),
       watchMediaStatuses(),
       watchTransitionState(),
       watchUnreadableTransitions(),
@@ -150,6 +151,10 @@
     (s) => s.id === editedSceneId(collection, studio.studioMode, studio.canvas),
   )}
   {#if target}<AddSourceDialog {collection} {target} onclose={closeView} />{/if}
+{/if}
+
+{#if updates.confirming && updates.ready}
+  <UpdateWindow update={updates.ready} />
 {/if}
 
 <ContextMenu />

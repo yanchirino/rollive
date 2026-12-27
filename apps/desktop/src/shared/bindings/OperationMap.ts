@@ -259,7 +259,7 @@ export type OperationMap = {
   has_stream_key: { args: HasStreamKeyArgs; result: boolean };
   update_overview: { args: NoArgs; result: UpdateOverview };
   check_for_update: { args: NoArgs; result: UpdateStatus };
-  download_update: { args: NoArgs; result: null };
+  download_update: { args: NoArgs; result: number };
   install_update: { args: NoArgs; result: null };
   virtual_camera_status: { args: NoArgs; result: VirtualCameraStatus };
   start_virtual_camera: { args: NoArgs; result: VirtualCameraStatus };

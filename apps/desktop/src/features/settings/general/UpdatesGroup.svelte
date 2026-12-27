@@ -1,4 +1,18 @@
 <script lang="ts">
+  import {
+    CalendarSync,
+    CircleAlert,
+    CircleCheck,
+    CircleOff,
+    Download,
+    GitBranch,
+    LoaderCircle,
+    PackageCheck,
+    RefreshCw,
+    Search,
+    Tag,
+  } from '@lucide/svelte';
+  import type { LucideIcon } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Select from '$src/shared/ui/Select.svelte';
@@ -17,18 +31,25 @@
   }
 
   const STABLE = 'stable';
-  const checkLabels: Record<CheckState, MessageKey | null> = {
-    idle: null,
-    available: null,
-    checking: 'updates.checking',
-    upToDate: 'updates.upToDate',
-    failed: 'updates.checkFailed',
-    disabled: 'updates.disabled',
+  const checks: Record<CheckState, { icon: LucideIcon; label: MessageKey }> = {
+    idle: { icon: Search, label: 'updates.idle' },
+    available: { icon: Download, label: 'updates.downloading' },
+    checking: { icon: LoaderCircle, label: 'updates.checking' },
+    upToDate: { icon: CircleCheck, label: 'updates.upToDate' },
+    failed: { icon: CircleAlert, label: 'updates.checkFailed' },
+    disabled: { icon: CircleOff, label: 'updates.disabled' },
   };
 
   let { prefs = $bindable() }: Props = $props();
   const channels = [{ value: STABLE, label: t('updates.stable') }];
-  const status = $derived(checkLabels[updates.check]);
+  const status = $derived(
+    updates.check === 'available' && updates.ready
+      ? {
+          icon: PackageCheck,
+          text: t('updates.ready', { version: updates.ready.version }),
+        }
+      : { icon: checks[updates.check].icon, text: t(checks[updates.check].label) },
+  );
   const configured = $derived(updates.overview?.configured ?? false);
 
   onMount(() => {
@@ -36,17 +57,17 @@
   });
 </script>
 
-<SettingGroup title={t('updates.title')}>
-  <FormRow layout={FormRowLayout.Setting} label={t('updates.autoCheck')}>
+<SettingGroup icon={RefreshCw} title={t('updates.title')}>
+  <FormRow layout={FormRowLayout.Setting} icon={CalendarSync} label={t('updates.autoCheck')}>
     <Toggle bind:checked={prefs.autoCheck} label={t('updates.autoCheck')} />
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={t('updates.channel')}>
+  <FormRow layout={FormRowLayout.Setting} icon={GitBranch} label={t('updates.channel')}>
     <Select value={STABLE} label={t('updates.channel')} options={channels} disabled />
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={t('updates.current')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Tag} label={t('updates.current')}>
     <span class="version">{updates.overview?.currentVersion ?? ''}</span>
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={status ? t(status) : ''}>
+  <FormRow layout={FormRowLayout.Setting} icon={status.icon} label={status.text}>
     <Button
       disabled={!configured || updates.check === 'checking'}
       onclick={() => void checkForUpdate()}

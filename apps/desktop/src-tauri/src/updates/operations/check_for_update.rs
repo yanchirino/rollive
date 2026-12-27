@@ -7,6 +7,8 @@ use crate::updates::support::configured;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_updater::UpdaterExt;
 
+const MS_PER_SECOND: i64 = 1000;
+
 #[derive(Debug)]
 pub struct CheckForUpdate;
 
@@ -37,11 +39,14 @@ async fn perform(app: AppHandle) -> Result<UpdateStatus, String> {
     };
     match found {
         Ok(Some(update)) => {
-            let info = UpdateInfo::new(
-                &update.version,
-                &update.current_version,
-                update.body.as_deref(),
-            );
+            let info = UpdateInfo {
+                version: update.version.clone(),
+                current_version: update.current_version.clone(),
+                notes: update.body.clone().unwrap_or_default(),
+                published_at: update
+                    .date
+                    .map(|date| date.unix_timestamp() * MS_PER_SECOND),
+            };
             pending.set(Some(update));
             Ok(UpdateStatus::Available(info))
         }

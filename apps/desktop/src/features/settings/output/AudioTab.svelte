@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AudioLines, Disc, Radio } from '@lucide/svelte';
   import Select from '$src/shared/ui/Select.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { RecordingSettings } from '$src/shared/bindings/RecordingSettings';
@@ -20,12 +21,12 @@
   );
 </script>
 
-<SettingGroup title={t('output.audio')}>
-  <FormRow layout={FormRowLayout.Setting} label={t('output.audioRecording')}>
+<SettingGroup icon={AudioLines} title={t('output.audio')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Disc} label={t('output.audioRecording')}>
     <Select bind:value={recording.audioKbps} label={t('output.audioRecording')} {options} />
   </FormRow>
   {#if streaming}
-    <FormRow layout={FormRowLayout.Setting} label={t('output.audioStream')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Radio} label={t('output.audioStream')}>
       <Select bind:value={stream.audioKbps} label={t('output.audioStream')} {options} />
     </FormRow>
   {/if}

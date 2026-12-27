@@ -1,8 +1,11 @@
 <script lang="ts">
+  import type { LucideIcon } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
+  import Icon from '$src/shared/ui/Icon.svelte';
 
   interface Props {
     title: string;
+    icon?: LucideIcon;
     children: Snippet;
     /** Shown before the title, such as a service logo. */
     lead?: Snippet;
@@ -10,11 +13,12 @@
     aside?: Snippet;
   }
 
-  let { title, children, lead, aside }: Props = $props();
+  let { title, icon, children, lead, aside }: Props = $props();
 </script>
 
 <section class="group" aria-label={title}>
   <header>
+    {#if icon}<Icon {icon} size={14} />{/if}
     {@render lead?.()}
     <h3>{title}</h3>
     {@render aside?.()}
@@ -34,11 +38,11 @@
     display: flex;
     align-items: center;
     gap: var(--space-xs);
+    color: var(--color-text-tertiary);
   }
 
   h3 {
     margin: 0;
-    color: var(--color-text-tertiary);
     font: var(--text-caption);
     text-transform: uppercase;
   }

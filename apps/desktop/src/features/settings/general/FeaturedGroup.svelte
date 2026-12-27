@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Clock, MessageSquareQuote, Pin } from '@lucide/svelte';
   import NumberField from '$src/shared/ui/NumberField.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import FormRow from '$src/shared/ui/FormRow.svelte';
@@ -15,8 +16,8 @@
   const SECONDS_RANGE = { min: 1, max: 600 } as const;
 </script>
 
-<SettingGroup title={t('featured.title')}>
-  <FormRow layout={FormRowLayout.Setting} label={t('featured.duration')}>
+<SettingGroup icon={MessageSquareQuote} title={t('featured.title')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Clock} label={t('featured.duration')}>
     <NumberField
       bind:value={prefs.seconds}
       label={t('featured.duration')}
@@ -25,7 +26,7 @@
       {...SECONDS_RANGE}
     />
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={t('featured.untilRemoved')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Pin} label={t('featured.untilRemoved')}>
     <Toggle bind:checked={prefs.untilRemoved} label={t('featured.untilRemoved')} />
   </FormRow>
 </SettingGroup>

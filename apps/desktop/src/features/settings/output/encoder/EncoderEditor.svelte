@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Cpu } from '@lucide/svelte';
   import { operate } from '$src/shared/ipc/operate';
   import { onMount } from 'svelte';
   import Select from '$src/shared/ui/Select.svelte';
@@ -36,8 +37,8 @@
   }
 </script>
 
-<SettingGroup title={t('encoder.title')}>
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.encoder')}>
+<SettingGroup icon={Cpu} title={t('encoder.title')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Cpu} label={t('encoder.encoder')}>
     <Select
       value={current}
       label={t('encoder.encoder')}

@@ -1,4 +1,16 @@
 <script lang="ts">
+  import {
+    Activity,
+    Bookmark,
+    ChevronsDown,
+    Clock,
+    FileVideoCamera,
+    Gauge,
+    Power,
+    Repeat,
+    RotateCw,
+    Timer,
+  } from '@lucide/svelte';
   import SettingGroups from '../SettingGroups.svelte';
   import NumberField from '$src/shared/ui/NumberField.svelte';
   import Select from '$src/shared/ui/Select.svelte';
@@ -22,11 +34,11 @@
 <SettingGroups>
   <EncoderEditor bind:encoder={stream.encoder} streaming />
   <div class="column">
-    <SettingGroup title={t('stream.reconnect')}>
-      <FormRow layout={FormRowLayout.Setting} label={t('stream.reconnectOn')}>
+    <SettingGroup icon={RotateCw} title={t('stream.reconnect')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Power} label={t('stream.reconnectOn')}>
         <Toggle bind:checked={stream.reconnect.enabled} label={t('stream.reconnectOn')} />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('stream.retryDelay')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Clock} label={t('stream.retryDelay')}>
         <NumberField
           bind:value={stream.reconnect.retryDelayS}
           label={t('stream.retryDelay')}
@@ -35,7 +47,7 @@
           suffix={t('encoder.s')}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('stream.maxRetries')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Repeat} label={t('stream.maxRetries')}>
         <NumberField
           bind:value={stream.reconnect.maxRetries}
           label={t('stream.maxRetries')}
@@ -43,15 +55,15 @@
           max={StreamLimits.MaxRetries}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('stream.dynamicBitrate')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Gauge} label={t('stream.dynamicBitrate')}>
         <Toggle bind:checked={stream.dynamicBitrate} label={t('stream.dynamicBitrate')} />
       </FormRow>
     </SettingGroup>
-    <SettingGroup title={t('stream.delay')}>
-      <FormRow layout={FormRowLayout.Setting} label={t('stream.delayOn')}>
+    <SettingGroup icon={Timer} title={t('stream.delay')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Power} label={t('stream.delayOn')}>
         <Toggle bind:checked={stream.delay.enabled} label={t('stream.delayOn')} />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('stream.delaySeconds')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Clock} label={t('stream.delaySeconds')}>
         <NumberField
           bind:value={stream.delay.seconds}
           label={t('stream.delaySeconds')}
@@ -60,12 +72,12 @@
           suffix={t('encoder.s')}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('stream.preserve')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Bookmark} label={t('stream.preserve')}>
         <Toggle bind:checked={stream.delay.preserve} label={t('stream.preserve')} />
       </FormRow>
     </SettingGroup>
-    <SettingGroup title={t('stream.drop')}>
-      <FormRow layout={FormRowLayout.Setting} label={t('output.dropB')}>
+    <SettingGroup icon={Activity} title={t('stream.drop')}>
+      <FormRow layout={FormRowLayout.Setting} icon={ChevronsDown} label={t('output.dropB')}>
         <NumberField
           bind:value={stream.dropThresholdMs}
           label={t('output.dropB')}
@@ -74,7 +86,7 @@
           suffix={t('units.ms')}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('output.dropP')}>
+      <FormRow layout={FormRowLayout.Setting} icon={ChevronsDown} label={t('output.dropP')}>
         <NumberField
           bind:value={stream.pframeDropThresholdMs}
           label={t('output.dropP')}
@@ -84,8 +96,8 @@
         />
       </FormRow>
     </SettingGroup>
-    <SettingGroup title={t('stream.vod')}>
-      <FormRow layout={FormRowLayout.Setting} label={t('stream.vodOn')}>
+    <SettingGroup icon={FileVideoCamera} title={t('stream.vod')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Power} label={t('stream.vodOn')}>
         {#if stream.vod.enabled}
           <Select
             bind:value={stream.vod.track}

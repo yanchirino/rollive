@@ -1,7 +1,7 @@
 <script lang="ts">
   import { operate } from '$src/shared/ipc/operate';
   import { onMount } from 'svelte';
-  import { ExternalLink } from '@lucide/svelte';
+  import { Clapperboard, ExternalLink, Layers, MonitorPlay, Puzzle, Webcam } from '@lucide/svelte';
   import Badge from '$src/shared/ui/Badge.svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
@@ -43,8 +43,8 @@
   }
 </script>
 
-<SettingGroup title={t('virtualCamera.title')}>
-  <FormRow layout={FormRowLayout.Setting} label={t('virtualCamera.output')}>
+<SettingGroup icon={Webcam} title={t('virtualCamera.title')}>
+  <FormRow layout={FormRowLayout.Setting} icon={MonitorPlay} label={t('virtualCamera.output')}>
     <Select
       value={output.type}
       label={t('virtualCamera.output')}
@@ -53,7 +53,7 @@
     />
   </FormRow>
   {#if output.type === VirtualCameraOutputKind.Scene}
-    <FormRow layout={FormRowLayout.Setting} label={t('virtualCamera.scene')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Clapperboard} label={t('virtualCamera.scene')}>
       <Select
         bind:value={output.id}
         label={t('virtualCamera.scene')}
@@ -61,7 +61,7 @@
       />
     </FormRow>
   {:else if output.type === VirtualCameraOutputKind.Source}
-    <FormRow layout={FormRowLayout.Setting} label={t('virtualCamera.source')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Layers} label={t('virtualCamera.source')}>
       <Select
         bind:value={output.id}
         label={t('virtualCamera.source')}
@@ -69,7 +69,7 @@
       />
     </FormRow>
   {/if}
-  <FormRow layout={FormRowLayout.Setting} label={t('virtualCamera.extension')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Puzzle} label={t('virtualCamera.extension')}>
     <Badge tone={camera.status.available ? 'success' : 'neutral'}>
       {t(CAMERA_STATE_LABELS[cameraState])}
     </Badge>

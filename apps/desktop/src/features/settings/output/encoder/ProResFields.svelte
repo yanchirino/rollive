@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Film } from '@lucide/svelte';
   import Select from '$src/shared/ui/Select.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { VideoEncoderSettings } from '$src/shared/bindings/VideoEncoderSettings';
@@ -15,7 +16,7 @@
   const variants = Object.keys(PRORES_VARIANT_NAMES) as ProResVariant[];
 </script>
 
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.variant')}>
+<FormRow layout={FormRowLayout.Setting} icon={Film} label={t('encoder.variant')}>
   <Select
     bind:value={encoder.variant}
     label={t('encoder.variant')}

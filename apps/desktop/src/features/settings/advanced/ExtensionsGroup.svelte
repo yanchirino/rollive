@@ -43,7 +43,7 @@
   }
 </script>
 
-<SettingGroup title={t('extensions.title')}>
+<SettingGroup icon={Puzzle} title={t('extensions.title')}>
   {#if installed.list.length === 0}
     <div class="empty"><Icon icon={Puzzle} size={20} />{t('extensions.empty')}</div>
   {:else}

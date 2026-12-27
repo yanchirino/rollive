@@ -1,4 +1,14 @@
 <script lang="ts">
+  import {
+    Activity,
+    ArrowUpToLine,
+    Gauge,
+    Gem,
+    Images,
+    Key,
+    Layers2,
+    SlidersHorizontal,
+  } from '@lucide/svelte';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import NumberField from '$src/shared/ui/NumberField.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
@@ -19,7 +29,7 @@
 </script>
 
 {#if encoder.family === 'nvenc'}
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.preset')}>
+  <FormRow layout={FormRowLayout.Setting} icon={SlidersHorizontal} label={t('encoder.preset')}>
     <Select
       bind:value={encoder.preset}
       label={t('encoder.preset')}
@@ -27,7 +37,7 @@
     />
   </FormRow>
 {:else if encoder.family !== 'vaapi'}
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.preset')}>
+  <FormRow layout={FormRowLayout.Setting} icon={SlidersHorizontal} label={t('encoder.preset')}>
     <Select
       bind:value={encoder.preset}
       label={t('encoder.preset')}
@@ -35,7 +45,7 @@
     />
   </FormRow>
 {/if}
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.rateControl')}>
+<FormRow layout={FormRowLayout.Setting} icon={Activity} label={t('encoder.rateControl')}>
   <Segmented
     bind:value={encoder.rateControl}
     label={t('encoder.rateControl')}
@@ -43,7 +53,7 @@
   />
 </FormRow>
 {#if encoder.rateControl === 'cqp'}
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.cqp')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Gem} label={t('encoder.cqp')}>
     <NumberField
       bind:value={encoder.cqp}
       label={t('encoder.cqp')}
@@ -52,7 +62,7 @@
     />
   </FormRow>
 {:else}
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.bitrate')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Gauge} label={t('encoder.bitrate')}>
     <NumberField
       bind:value={encoder.bitrateKbps}
       label={t('encoder.bitrate')}
@@ -63,7 +73,7 @@
   </FormRow>
 {/if}
 {#if encoder.rateControl === 'vbr'}
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.maxBitrate')}>
+  <FormRow layout={FormRowLayout.Setting} icon={ArrowUpToLine} label={t('encoder.maxBitrate')}>
     <NumberField
       bind:value={encoder.maxBitrateKbps}
       label={t('encoder.maxBitrate')}
@@ -73,7 +83,7 @@
     />
   </FormRow>
 {/if}
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.keyint')}>
+<FormRow layout={FormRowLayout.Setting} icon={Key} label={t('encoder.keyint')}>
   <NumberField
     bind:value={encoder.keyintS}
     label={t('encoder.keyint')}
@@ -82,7 +92,7 @@
     suffix={t('encoder.s')}
   />
 </FormRow>
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.profile')}>
+<FormRow layout={FormRowLayout.Setting} icon={Layers2} label={t('encoder.profile')}>
   <Select
     bind:value={encoder.profile}
     label={t('encoder.profile')}
@@ -92,7 +102,7 @@
     }))}
   />
 </FormRow>
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.bframes')}>
+<FormRow layout={FormRowLayout.Setting} icon={Images} label={t('encoder.bframes')}>
   <NumberField
     bind:value={encoder.bframes}
     label={t('encoder.bframes')}

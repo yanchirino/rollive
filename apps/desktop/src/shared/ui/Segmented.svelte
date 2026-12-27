@@ -51,6 +51,7 @@
 <style>
   .seg {
     display: inline-flex;
+    max-width: 100%;
     padding: 3px;
     gap: 2px;
     border: 1px solid var(--color-border-subtle);
@@ -60,11 +61,12 @@
 
   button {
     display: inline-flex;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-width: 64px;
+    width: 64px;
+    min-width: max-content;
     height: 22px;
     padding: 0 var(--space-sm);
     border: none;

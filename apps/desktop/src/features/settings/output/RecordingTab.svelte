@@ -5,7 +5,21 @@
   import SettingGroups from '../SettingGroups.svelte';
   import { onMount } from 'svelte';
   import { open } from '@tauri-apps/plugin-dialog';
-  import { FolderOpen, HardDrive } from '@lucide/svelte';
+  import {
+    Clock,
+    Disc,
+    FilePen,
+    Files,
+    Folder,
+    FolderOpen,
+    Gem,
+    HardDrive,
+    Layers,
+    ListMusic,
+    Package,
+    Scissors,
+    Space,
+  } from '@lucide/svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
@@ -64,38 +78,38 @@
 
 <SettingGroups>
   <div class="column">
-    <SettingGroup title={t('output.recording')}>
-      <FormRow layout={FormRowLayout.Setting} label={t('output.folder')}>
+    <SettingGroup icon={Disc} title={t('output.recording')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Folder} label={t('output.folder')}>
         <span class="path">{recording.folder || t('output.defaultFolder')}</span>
         <Button onclick={chooseFolder}><Icon icon={FolderOpen} />{t('add.choose')}</Button>
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('recording.container')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Package} label={t('recording.container')}>
         <Select
           bind:value={recording.container}
           label={t('recording.container')}
           options={labelledOptions(RECORDING_CONTAINERS)}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('recording.quality')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Gem} label={t('recording.quality')}>
         <Select
           bind:value={recording.quality}
           label={t('recording.quality')}
           options={labelledOptions(RECORDING_QUALITIES)}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('output.tracks')}>
+      <FormRow layout={FormRowLayout.Setting} icon={ListMusic} label={t('output.tracks')}>
         <TrackChecks
           value={recording.tracks}
           label={(n) => t('output.trackN', { n })}
           onchange={(tracks) => (recording.tracks = tracks)}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('output.iso')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Layers} label={t('output.iso')}>
         <Toggle bind:checked={recording.iso} label={t('output.iso')} />
       </FormRow>
     </SettingGroup>
-    <SettingGroup title={t('recording.files')}>
-      <FormRow layout={FormRowLayout.Setting} label={t('output.split')}>
+    <SettingGroup icon={Files} title={t('recording.files')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Scissors} label={t('output.split')}>
         <Segmented
           value={splitBy}
           label={t('output.split')}
@@ -108,7 +122,7 @@
         />
       </FormRow>
       {#if splitBy === SplitBy.Time}
-        <FormRow layout={FormRowLayout.Setting} label={t('output.splitDuration')}>
+        <FormRow layout={FormRowLayout.Setting} icon={Clock} label={t('output.splitDuration')}>
           <NumberField
             bind:value={recording.splitMinutes}
             label={t('output.splitDuration')}
@@ -118,7 +132,7 @@
           />
         </FormRow>
       {:else if splitBy === SplitBy.Size}
-        <FormRow layout={FormRowLayout.Setting} label={t('output.splitSize')}>
+        <FormRow layout={FormRowLayout.Setting} icon={HardDrive} label={t('output.splitSize')}>
           <NumberField
             bind:value={recording.splitMegabytes}
             label={t('output.splitSize')}
@@ -128,7 +142,7 @@
           />
         </FormRow>
       {/if}
-      <FormRow layout={FormRowLayout.Setting} label={t('recording.filename')}>
+      <FormRow layout={FormRowLayout.Setting} icon={FilePen} label={t('recording.filename')}>
         <span class="format">
           <Field bind:value={recording.filenameFormat} label={t('recording.filename')} mono />
         </span>
@@ -138,7 +152,7 @@
           <button onclick={() => (recording.filenameFormat += token)}>{token}</button>
         {/each}
       </div>
-      <FormRow layout={FormRowLayout.Setting} label={t('recording.allowSpaces')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Space} label={t('recording.allowSpaces')}>
         <Toggle bind:checked={recording.allowSpaces} label={t('recording.allowSpaces')} />
       </FormRow>
     </SettingGroup>

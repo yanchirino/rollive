@@ -1,6 +1,6 @@
 <script lang="ts">
   import SectionTitle from '$src/shared/ui/SectionTitle.svelte';
-  import { Link2, LogOut, Pencil, Plus, Trash2 } from '@lucide/svelte';
+  import { Link2, LogOut, Pencil, Plus, Server, Share2, Trash2 } from '@lucide/svelte';
   import { openUrl } from '@tauri-apps/plugin-opener';
   import Button from '$src/shared/ui/Button.svelte';
   import HelpLink from '$src/shared/ui/HelpLink.svelte';
@@ -92,7 +92,7 @@
 
 <SectionTitle text={t('settings.accounts')} />
 
-<h3 class="section">{t('dest.platforms')}</h3>
+<h3 class="section"><Icon icon={Share2} size={14} />{t('dest.platforms')}</h3>
 {#each platforms as platform (platform)}
   {@const destination = ofPlatform(platform)}
   <div class="card">
@@ -139,7 +139,7 @@
 {/each}
 <UpcomingList />
 
-<h3 class="section">{t('dest.custom')}</h3>
+<h3 class="section"><Icon icon={Server} size={14} />{t('dest.custom')}</h3>
 {#each custom as destination (destination.id)}
   <div class="card">
     <div class="row">
@@ -173,6 +173,9 @@
 
 <style>
   .section {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
     margin: var(--space-lg) 0 var(--space-sm);
     color: var(--color-text-tertiary);
     font: var(--text-caption);

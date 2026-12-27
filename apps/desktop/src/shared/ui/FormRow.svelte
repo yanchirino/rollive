@@ -1,17 +1,21 @@
 <script lang="ts">
+  import type { LucideIcon } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
+  import Icon from './Icon.svelte';
   import { FormRowLayout } from './FormRowLayout';
 
   interface Props {
     label: string;
+    icon?: LucideIcon;
     layout?: FormRowLayout;
     children: Snippet;
   }
 
-  let { label, layout = FormRowLayout.Form, children }: Props = $props();
+  let { label, icon, layout = FormRowLayout.Form, children }: Props = $props();
 </script>
 
 <div class="row {layout}">
+  {#if icon}<span class="icon"><Icon {icon} /></span>{/if}
   <span class="label">{label}</span>
   <div class="control">{@render children()}</div>
 </div>
@@ -21,6 +25,12 @@
     display: flex;
     align-items: center;
     gap: var(--space-md);
+  }
+
+  .icon {
+    display: grid;
+    flex: none;
+    color: var(--color-text-secondary);
   }
 
   .control {

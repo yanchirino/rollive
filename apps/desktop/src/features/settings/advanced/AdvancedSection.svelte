@@ -6,7 +6,20 @@
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import SettingGroups from '../SettingGroups.svelte';
   import { onMount } from 'svelte';
-  import { FolderOpen, QrCode, RotateCw } from '@lucide/svelte';
+  import {
+    EthernetPort,
+    Folder,
+    FolderOpen,
+    Globe,
+    KeyRound,
+    ListFilter,
+    Plug,
+    Power,
+    QrCode,
+    RadioTower,
+    RotateCw,
+    ScrollText,
+  } from '@lucide/svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import Button from '$src/shared/ui/Button.svelte';
   import Field from '$src/shared/ui/Field.svelte';
@@ -73,11 +86,11 @@
 <SettingGroups>
   <ColorGroup bind:color={draft.video.color} />
   <VirtualCameraSettings bind:output={draft.virtualCamera} {collection} />
-  <SettingGroup title={t('advanced.remote')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.remoteEnabled')}>
+  <SettingGroup icon={RadioTower} title={t('advanced.remote')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Power} label={t('advanced.remoteEnabled')}>
       <Toggle bind:checked={draft.prefs.remote.enabled} label={t('advanced.remoteEnabled')} />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.port')}>
+    <FormRow layout={FormRowLayout.Setting} icon={EthernetPort} label={t('advanced.port')}>
       <Field
         bind:value={port}
         label={t('advanced.port')}
@@ -86,7 +99,7 @@
         onchange={() => (draft.prefs.remote.port = Number(port) || 0)}
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.password')}>
+    <FormRow layout={FormRowLayout.Setting} icon={KeyRound} label={t('advanced.password')}>
       <Field
         bind:value={draft.remotePassword}
         label={t('advanced.password')}
@@ -94,7 +107,7 @@
         mono
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.connection')}>
+    <FormRow layout={FormRowLayout.Setting} icon={QrCode} label={t('advanced.connection')}>
       <Button onclick={showConnection}><Icon icon={QrCode} />{t('advanced.showQr')}</Button>
     </FormRow>
     {#if connection}
@@ -118,7 +131,7 @@
         </span>
       </HelpPopover>
     {/snippet}
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.domain')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Globe} label={t('advanced.domain')}>
       <Field
         bind:value={draft.prefs.guestDomain}
         label={t('advanced.domain')}
@@ -126,31 +139,31 @@
         mono
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.token')}>
+    <FormRow layout={FormRowLayout.Setting} icon={KeyRound} label={t('advanced.token')}>
       <Field bind:value={draft.tunnelToken} label={t('advanced.token')} type="password" mono />
     </FormRow>
   </SettingGroup>
   <ExtensionsGroup bind:disabled={draft.prefs.disabledExtensions} />
-  <SettingGroup title={t('advanced.plugins')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.pluginFolder')}>
+  <SettingGroup icon={Plug} title={t('advanced.plugins')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Folder} label={t('advanced.pluginFolder')}>
       <Button onclick={() => operate('open_plugins', {})}>
         <Icon icon={FolderOpen} />{t('advanced.open')}
       </Button>
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.activePlugins')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Plug} label={t('advanced.activePlugins')}>
       <span class="count" title={plugins.join(', ')}>{plugins.length}</span>
       <Button onclick={reloadPlugins}><Icon icon={RotateCw} />{t('advanced.reload')}</Button>
     </FormRow>
   </SettingGroup>
-  <SettingGroup title={t('advanced.logs')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.logLevel')}>
+  <SettingGroup icon={ScrollText} title={t('advanced.logs')}>
+    <FormRow layout={FormRowLayout.Setting} icon={ListFilter} label={t('advanced.logLevel')}>
       <Select
         bind:value={draft.prefs.logLevel}
         label={t('advanced.logLevel')}
         options={labelledOptions(levels)}
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('advanced.logFolder')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Folder} label={t('advanced.logFolder')}>
       <Button onclick={() => operate('open_logs', {})}>
         <Icon icon={FolderOpen} />{t('advanced.open')}
       </Button>

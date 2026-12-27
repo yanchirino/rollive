@@ -16,6 +16,10 @@ use rollive_setup::{
     X264Preset, X264Settings,
 };
 
+#[path = "../../../crates/rollive-render/tests/support/device.rs"]
+mod device;
+use device::exclusive;
+
 const MAIN: (u32, u32) = (640, 360);
 const UPRIGHT: (u32, u32) = (1080, 1920);
 const TICKS: u32 = 24;
@@ -171,6 +175,7 @@ fn read(path: &Path) -> Recorded {
 
 #[test]
 fn both_canvases_record_their_own_scenes_with_the_same_audio() {
+    let _device = exclusive();
     let dir = tempfile::tempdir().unwrap();
     let (mut setup, striped, black) = setup();
     let mut compositor = compositor(&setup, striped, black);
@@ -217,6 +222,7 @@ fn both_canvases_record_their_own_scenes_with_the_same_audio() {
 
 #[test]
 fn both_programs_are_composed_when_the_window_shows_them() {
+    let _device = exclusive();
     let (setup, ..) = setup();
     let layer = |kind| Layer {
         kind,
@@ -244,6 +250,7 @@ fn both_programs_are_composed_when_the_window_shows_them() {
 
 #[test]
 fn a_vertical_scene_projector_shows_the_whole_upright_scene() {
+    let _device = exclusive();
     let (setup, striped, black) = setup();
     let scene = setup.scenes.vertical.unwrap().program;
     let kind = ProjectorKind::Scene { scene };

@@ -3,6 +3,10 @@ use rollive_render::{Canvas, Compositor, Draw, Gpu, Rect};
 use rollive_scene::SourceId;
 use rollive_setup::{ColorFormat, ColorSettings, ColorSpace};
 
+#[path = "support/device.rs"]
+mod device;
+use device::exclusive;
+
 const BASE: (u32, u32) = (16, 8);
 const FEED: (u32, u32) = (4, 2);
 const SOURCE: SourceId = SourceId(uuid::Uuid::nil());
@@ -39,6 +43,7 @@ fn near(frame: &Frame, rgba: [u8; 4]) -> bool {
 
 #[test]
 fn the_feed_is_reduced_and_arrives_one_frame_later() {
+    let _device = exclusive();
     let mut compositor = Compositor::new(Gpu::headless().expect("gpu available"), BASE);
     paint(&mut compositor, [200, 90, 30, 255]);
     assert!(next(&mut compositor).is_none());
@@ -53,6 +58,7 @@ fn the_feed_is_reduced_and_arrives_one_frame_later() {
 
 #[test]
 fn a_frame_without_the_feed_starts_it_over() {
+    let _device = exclusive();
     let mut compositor = Compositor::new(Gpu::headless().expect("gpu available"), BASE);
     paint(&mut compositor, [90, 90, 90, 255]);
     next(&mut compositor);
@@ -63,6 +69,7 @@ fn a_frame_without_the_feed_starts_it_over() {
 
 #[test]
 fn a_wide_canvas_reaches_the_feed_as_displayed() {
+    let _device = exclusive();
     let mut compositor = Compositor::new(Gpu::headless().expect("gpu available"), BASE);
     compositor.set_output_color(&ColorSettings {
         format: ColorFormat::P010,

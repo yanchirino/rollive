@@ -5,6 +5,10 @@ use rollive_render::{Canvas, Compositor, Draw, Gpu, MixSettings, PlaneTarget, Re
 use rollive_scene::SourceId;
 use rollive_setup::{ColorFormat, ColorRange, ColorSettings, DownscaleFilter};
 
+#[path = "support/device.rs"]
+mod device;
+use device::exclusive;
+
 const SIZE: (u32, u32) = (64, 36);
 const SOURCE: SourceId = SourceId(uuid::Uuid::nil());
 const TEAL: u32 = 0x2080_a0ff;
@@ -58,6 +62,7 @@ fn second(color: ColorSettings, target: PlaneTarget) -> Readout {
 
 #[test]
 fn surfaces_hold_the_planes_the_readback_would() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let read = second(color, PlaneTarget::Readback)
         .frame()
@@ -78,6 +83,7 @@ fn surfaces_hold_the_planes_the_readback_would() {
 
 #[test]
 fn ten_bit_planes_go_to_surfaces_too() {
+    let _device = exclusive();
     let color = ColorSettings {
         format: ColorFormat::P010,
         ..ColorSettings::default()
@@ -90,6 +96,7 @@ fn ten_bit_planes_go_to_surfaces_too() {
 
 #[test]
 fn layouts_without_a_surface_are_read_back() {
+    let _device = exclusive();
     let full = ColorSettings {
         range: ColorRange::Full,
         ..ColorSettings::default()
@@ -108,6 +115,7 @@ fn layouts_without_a_surface_are_read_back() {
 
 #[test]
 fn held_surfaces_skip_frames_until_released() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let mut compositor = stage(&color);
     let settings = settings(color);

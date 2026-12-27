@@ -3,6 +3,10 @@ use rollive_render::{Compositor, Gpu, Readout, rgba_to_planes};
 use rollive_scene::SourceId;
 use rollive_setup::{ColorFormat, ColorSettings, ColorSpace};
 
+#[path = "support/device.rs"]
+mod device;
+use device::exclusive;
+
 const BASE: (u32, u32) = (16, 16);
 const PICTURE: (u32, u32) = (6, 4);
 const SOURCE: SourceId = SourceId(uuid::Uuid::nil());
@@ -37,6 +41,7 @@ fn wide(plane: &[u8]) -> Vec<u16> {
 
 #[test]
 fn each_source_picture_is_converted_at_its_size_one_picture_later() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let mut compositor = Compositor::new(Gpu::headless().expect("gpu available"), BASE);
     let (orange, blue) = ([200, 90, 30, 255], [10, 20, 240, 255]);
@@ -51,6 +56,7 @@ fn each_source_picture_is_converted_at_its_size_one_picture_later() {
 
 #[test]
 fn sdr_and_hdr_conversions_match_the_cpu_reference() {
+    let _device = exclusive();
     let tint = [200, 90, 30, 255];
     for (format, space) in [
         (ColorFormat::I420, ColorSpace::Bt709),
@@ -83,6 +89,7 @@ fn sdr_and_hdr_conversions_match_the_cpu_reference() {
 
 #[test]
 fn clearing_or_dropping_the_source_starts_its_conversion_over() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let gray = [90, 90, 90, 255];
     let mut compositor = Compositor::new(Gpu::headless().expect("gpu available"), BASE);
@@ -96,6 +103,7 @@ fn clearing_or_dropping_the_source_starts_its_conversion_over() {
 
 #[test]
 fn bgra_sources_convert_like_their_rgba_picture() {
+    let _device = exclusive();
     let color = ColorSettings::default();
     let mut compositor = Compositor::new(Gpu::headless().expect("gpu available"), BASE);
     let bgra = rollive_media::VideoFrame {

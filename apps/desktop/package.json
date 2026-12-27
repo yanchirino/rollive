@@ -9,7 +9,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "browser:macos": "cargo build -p rollive-desktop --features browser && scripts/cef-macos.sh ../../target/debug/Rollive.app/Contents/Frameworks ../../target/debug/rollive-browser-helper com.rollive.app 0.0.0",
+    "browser:macos": "cargo build -p rollive-desktop --features browser && scripts/cef-macos.sh ../../target/debug/Rollive.app/Contents/Frameworks ../../target/debug/rollive-browser-helper com.rollive.app.dev 0.0.0",
     "bundle:macos": "tauri build --bundles app --features browser && cargo build --release -p rollive-desktop --features browser --bin rollive-browser-helper && scripts/bundle-macos.sh ../../target/release/bundle/macos/Rollive.app ../../target/release/bundle/Rollive.dmg ../../target/release/rollive-browser-helper"
   },
   "dependencies": {

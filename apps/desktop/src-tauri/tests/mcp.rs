@@ -18,7 +18,8 @@ impl Tools for NoTools {
 #[test]
 fn the_data_folder_follows_the_bundle_identifier() {
     let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-    assert_eq!(config["identifier"], APP_ID);
+    let shipped = config["identifier"].as_str().unwrap();
+    assert_eq!(APP_ID, format!("{shipped}.dev"));
 }
 
 #[test]

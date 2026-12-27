@@ -8,7 +8,7 @@ if [[ "$(basename "$1")" == rollive-desktop ]]; then
   identity="${ROLLIVE_SIGNING_IDENTITY:-$(security find-identity -p codesigning -v |
     awk '/"Apple Development/ { print $2; exit }')}"
   if [[ -n "$identity" ]]; then
-    codesign --force --sign "$identity" --identifier com.rollive.app "$1" 2>/dev/null || true
+    codesign --force --sign "$identity" --identifier com.rollive.app.dev "$1" 2>/dev/null || true
   fi
 fi
 exec "$@"

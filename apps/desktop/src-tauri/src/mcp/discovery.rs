@@ -7,8 +7,13 @@ use sysinfo::{Pid, ProcessesToUpdate, System};
 
 use super::McpEndpoint;
 
-/// The app's bundle identifier, which names its data folder; kept equal to `tauri.conf.json`.
-pub const APP_ID: &str = "com.rollive.app";
+/// The app's bundle identifier, which names its data folder; kept equal to `tauri.conf.json` and,
+/// for debug builds, to `build.rs`.
+pub const APP_ID: &str = if cfg!(debug_assertions) {
+    "com.rollive.app.dev"
+} else {
+    "com.rollive.app"
+};
 const FILE: &str = "mcp.json";
 
 /// What the running app tells the stdio bridge: its process, and the server when it is on.

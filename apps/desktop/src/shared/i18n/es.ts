@@ -460,6 +460,7 @@ export const es = {
   'transition.duplicateSources': 'Duplicar fuentes',
   'transition.swapScenes': 'Intercambiar escenas',
   'transition.windowTitle': 'Transiciones',
+  'transition.settings': 'Ajustes de transiciones',
   'transition.list': 'Transiciones',
   'transition.add': 'Añadir transición',
   'transition.remove': 'Quitar transición',

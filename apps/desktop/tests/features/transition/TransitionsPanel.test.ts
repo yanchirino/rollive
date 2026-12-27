@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import TransitionBar from '$src/features/transition/TransitionBar.svelte';
+import TransitionsPanel from '$src/features/transition/TransitionsPanel.svelte';
 import { defaultKind } from '$src/features/transition/defaultKind';
 import { unreadableTransitions } from '$src/features/transition/unreadableTransitions.svelte';
 import { studio } from '$src/features/studio/studioStore.svelte';
@@ -19,7 +19,11 @@ afterEach(() => {
 
 test('picks the current transition and its duration', async () => {
   const { calls } = transitionBackend();
-  render(TransitionBar, { transitions: base(), collection: richSetup().scenes, studioMode: false });
+  render(TransitionsPanel, {
+    transitions: base(),
+    collection: richSetup().scenes,
+    studioMode: false,
+  });
   expect(screen.queryByRole('button', { name: /^Transición$/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('group', { name: 'Transiciones rápidas' })).not.toBeInTheDocument();
   const duration = screen.getByLabelText('Duración');
@@ -39,21 +43,29 @@ test('a stinger hides the duration and is marked when its file is missing', () =
     list: [...base().list, { id: 'sting', name: 'Logo', kind: defaultKind('stinger') }],
     current: 'sting',
   };
-  render(TransitionBar, { transitions, collection: richSetup().scenes, studioMode: false });
+  render(TransitionsPanel, { transitions, collection: richSetup().scenes, studioMode: false });
   expect(screen.queryByLabelText('Duración')).not.toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Archivo no encontrado' })).toBeInTheDocument();
 });
 
 test('opens the transitions window', async () => {
   transitionBackend();
-  render(TransitionBar, { transitions: base(), collection: richSetup().scenes, studioMode: false });
-  await userEvent.click(screen.getByRole('button', { name: 'Transiciones' }));
+  render(TransitionsPanel, {
+    transitions: base(),
+    collection: richSetup().scenes,
+    studioMode: false,
+  });
+  await userEvent.click(screen.getByRole('button', { name: 'Ajustes de transiciones' }));
   expect(studio.view).toBe(View.Transitions);
 });
 
 test('studio mode runs quick transitions, fades to black and adds quick ones', async () => {
   const { calls } = transitionBackend();
-  render(TransitionBar, { transitions: base(), collection: richSetup().scenes, studioMode: true });
+  render(TransitionsPanel, {
+    transitions: base(),
+    collection: richSetup().scenes,
+    studioMode: true,
+  });
   await userEvent.click(screen.getByRole('button', { name: 'Fundido 300 ms' }));
   await userEvent.click(screen.getByRole('button', { name: 'Corte' }));
   for (const toBlack of screen.getAllByRole('button', { name: 'Fundido a negro' })) {
@@ -73,7 +85,7 @@ test('studio mode runs quick transitions, fades to black and adds quick ones', a
 test('take sends the cued preview to program in studio mode', async () => {
   const { calls } = transitionBackend();
   const collection = { ...richSetup().scenes, preview: null };
-  const { rerender } = render(TransitionBar, {
+  const { rerender } = render(TransitionsPanel, {
     transitions: { ...base(), current: 'cut', quick: [] },
     collection,
     studioMode: true,

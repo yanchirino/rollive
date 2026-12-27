@@ -462,6 +462,7 @@ export const en: Dictionary = {
   'transition.duplicateSources': 'Duplicate sources',
   'transition.swapScenes': 'Swap scenes',
   'transition.windowTitle': 'Transitions',
+  'transition.settings': 'Transition settings',
   'transition.list': 'Transitions',
   'transition.add': 'Add transition',
   'transition.remove': 'Remove transition',

@@ -17,7 +17,7 @@
   import type { Setup } from '$src/shared/bindings/Setup';
   import CanvasView from '../canvas/CanvasView.svelte';
   import { previewDisplay } from '../canvas/previewDisplay.svelte';
-  import TransitionBar from '../transition/TransitionBar.svelte';
+  import TransitionsPanel from '../transition/TransitionsPanel.svelte';
   import TBar from '../transition/TBar.svelte';
   import ScenesPanel from '../scenes/ScenesPanel.svelte';
   import SourcesPanel from '../sources/SourcesPanel.svelte';
@@ -214,11 +214,6 @@
             children={studio.studioMode ? undefined : overlay}
           />
         </div>
-        <TransitionBar
-          transitions={setup.transitions}
-          {collection}
-          studioMode={studio.studioMode}
-        />
       </section>
       {#if vertical}
         {@const ratio = vertical.width / vertical.height}
@@ -282,6 +277,11 @@
         />
       {/if}
       <MixerPanel {setup} />
+      <TransitionsPanel
+        transitions={setup.transitions}
+        {collection}
+        studioMode={studio.studioMode}
+      />
       {#if panel && studio.studioMode}{@render sidePanel()}{/if}
     </div>
   </main>
@@ -327,13 +327,17 @@
     min-height: 0;
   }
 
+  .stages.studio {
+    flex-grow: 425;
+  }
+
   .stages.split {
-    grid-template-columns: minmax(0, 750fr) minmax(0, 270fr);
+    grid-template-columns: minmax(0, 754fr) minmax(0, 266fr);
   }
 
   .stages.split.studio {
-    flex-grow: 401;
-    grid-template-columns: minmax(0, 921fr) minmax(0, 419fr);
+    flex-grow: 332;
+    grid-template-columns: minmax(0, 1007fr) minmax(0, 333fr);
   }
 
   .stage {
@@ -387,27 +391,36 @@
   .docks {
     display: grid;
     flex: 0 0 280px;
-    grid-template-columns: 240px 316px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 220fr) minmax(0, 280fr) minmax(0, 296fr) minmax(164px, 200fr);
     gap: var(--space-md);
     min-height: 0;
   }
 
   .docks.split {
-    grid-template-columns: minmax(0, 200fr) minmax(0, 200fr) minmax(0, 272fr) minmax(0, 324fr);
+    flex-basis: 320px;
+    grid-template-columns:
+      minmax(0, 200fr) minmax(0, 200fr) minmax(0, 196fr) minmax(0, 224fr)
+      minmax(164px, 164fr);
+  }
+
+  .docks.studio {
+    flex: 379 1 0;
   }
 
   .docks.split.studio {
-    flex: 403 1 0;
+    flex: 460 1 0;
   }
 
   .docks.paneled {
-    grid-template-columns: 240px 316px minmax(0, 1fr) 308px;
+    grid-template-columns:
+      minmax(0, 236fr) minmax(0, 280fr) minmax(0, 296fr) minmax(164px, 200fr)
+      minmax(260px, 292fr);
   }
 
   .docks.split.paneled {
     grid-template-columns:
-      minmax(0, 200fr) minmax(0, 200fr) minmax(0, 272fr) minmax(0, 324fr)
-      minmax(300px, 308fr);
+      minmax(148px, 200fr) minmax(148px, 200fr) minmax(0, 196fr) minmax(0, 224fr)
+      minmax(164px, 180fr) minmax(260px, 292fr);
   }
 
   .side {

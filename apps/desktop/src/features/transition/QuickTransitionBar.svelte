@@ -32,6 +32,12 @@
     gap: var(--space-sm);
   }
 
+  .quick > :global(.btn) {
+    flex: 1 1 auto;
+    height: 28px;
+    padding: 0 var(--space-sm);
+  }
+
   .quick :global(.trigger) {
     width: 28px;
     height: 28px;

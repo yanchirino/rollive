@@ -154,3 +154,14 @@ test('pressing the background around the pictures deselects, a control does not'
   await fireEvent.pointerDown(screen.getByText('Programa', { selector: 'strong' }));
   expect(selection.items).toEqual([]);
 });
+
+test.each([true, false])('transitions sit next to the mixer (studio mode %s)', (studioMode) => {
+  studio.studioMode = studioMode;
+  render(StudioShell, { setup: verticalSetup(), onaddsource: vi.fn() });
+  const card = screen.getByRole('region', { name: 'Transiciones' });
+  expect(card.previousElementSibling).toBe(screen.getByRole('region', { name: 'Mezclador' }));
+  expect(within(card).getByLabelText('Transición')).toBeInTheDocument();
+  expect(within(card).queryAllByRole('button', { name: 'Fundido a negro' })).toHaveLength(
+    studioMode ? 2 : 0,
+  );
+});

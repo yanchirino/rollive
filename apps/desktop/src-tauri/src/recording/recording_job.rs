@@ -9,6 +9,8 @@ pub struct RecordingJob {
     pub plan: RecordingPlan,
     pub request: OutputRequest,
     pub naming: Naming,
+    /// What the vertical canvas records with and how its files are named.
+    pub vertical: Option<(OutputRequest, Naming)>,
     pub iso: bool,
     pub rate: FrameRate,
     pub size: (u32, u32),

@@ -9,12 +9,11 @@ pub struct DownloadUpdate;
 
 impl Operation<AppHandle> for DownloadUpdate {
     const NAME: &'static str = "download_update";
-    const DESCRIPTION: &'static str =
-        "Downloads and verifies the update the last check found, keeping it ready to install.";
+    const DESCRIPTION: &'static str = "Downloads and verifies the update the last check found, keeping it ready to install; answers its size in bytes.";
     type Args = NoArgs;
-    type Output = ();
+    type Output = f64;
 
-    fn run(app: &AppHandle, _: NoArgs) -> std::result::Result<(), OperationError> {
+    fn run(app: &AppHandle, _: NoArgs) -> std::result::Result<f64, OperationError> {
         tauri::async_runtime::block_on(perform(app.clone())).map_err(OperationError::failed)
     }
 }
@@ -23,10 +22,10 @@ impl Operation<AppHandle> for DownloadUpdate {
     clippy::needless_pass_by_value,
     reason = "arguments arrive deserialized and owned"
 )]
-async fn perform(app: AppHandle) -> Result<(), String> {
+async fn perform(app: AppHandle) -> Result<f64, String> {
     let pending = app.state::<PendingUpdate>();
-    if pending.is_ready() {
-        return Ok(());
+    if let Some(size) = pending.package_size() {
+        return Ok(size);
     }
     let update = pending.get().ok_or(NOTHING_TO_INSTALL)?;
     let package = update.download(|_, _| {}, || {}).await.map_err(|error| {
@@ -34,5 +33,7 @@ async fn perform(app: AppHandle) -> Result<(), String> {
         error.to_string()
     })?;
     pending.store(package);
-    Ok(())
+    pending
+        .package_size()
+        .ok_or_else(|| NOTHING_TO_INSTALL.into())
 }

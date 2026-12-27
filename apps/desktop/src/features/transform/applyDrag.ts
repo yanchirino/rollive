@@ -6,6 +6,7 @@ import type { Size } from './Size';
 import { cropEdge } from './cropEdge';
 import { resize } from './resize';
 import { rotateTo } from './rotateTo';
+import { unboxed } from './unboxed';
 
 export interface DragInput extends Modifiers {
   dx: number;
@@ -19,7 +20,8 @@ export interface DragContext {
   source: Size | undefined;
 }
 
-/** New transform of the one item a handle gesture edits; all values are canvas pixels. */
+/** New transform of the one item a handle gesture edits; all values are canvas pixels. Its box, if
+ * it had one, gives way to the scale the gesture sets. */
 export function applyDrag(
   start: Transform,
   mode: HandleMode,
@@ -29,9 +31,9 @@ export function applyDrag(
   const delta: Point = [input.dx, input.dy];
   switch (mode.type) {
     case 'resize':
-      return resize(start, mode.handle, delta, input, ctx.canvas, ctx.source);
+      return resize(unboxed(start, ctx.source), mode.handle, delta, input, ctx.canvas, ctx.source);
     case 'crop':
-      return cropEdge(start, mode.handle, delta, ctx.source);
+      return cropEdge(unboxed(start, ctx.source), mode.handle, delta, ctx.source);
     case 'rotate':
       return rotateTo(start, ctx.source, input.pointer, input);
   }

@@ -1,4 +1,16 @@
 <script lang="ts">
+  import {
+    ArrowDown,
+    ArrowUp,
+    Clapperboard,
+    Equal,
+    Film,
+    Frame,
+    Hash,
+    Monitor,
+    MonitorUp,
+    Scaling,
+  } from '@lucide/svelte';
   import { operate } from '$src/shared/ipc/operate';
   import SectionTitle from '$src/shared/ui/SectionTitle.svelte';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
@@ -62,29 +74,29 @@
 
 <SectionTitle text={t('settings.video')} />
 <SettingGroups>
-  <SettingGroup title={t('video.canvas')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('video.base')}>
+  <SettingGroup icon={Frame} title={t('video.canvas')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Monitor} label={t('video.base')}>
       <ResolutionField
         bind:width={draft.video.baseWidth}
         bind:height={draft.video.baseHeight}
         label={t('video.base')}
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('video.output')}>
+    <FormRow layout={FormRowLayout.Setting} icon={MonitorUp} label={t('video.output')}>
       <ResolutionField
         bind:width={draft.video.outputWidth}
         bind:height={draft.video.outputHeight}
         label={t('video.output')}
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('video.scaleFilter')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Scaling} label={t('video.scaleFilter')}>
       <Select
         bind:value={draft.video.scaleFilter}
         label={t('video.scaleFilter')}
         options={labelledOptions(SCALE_FILTERS)}
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('video.fps')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Film} label={t('video.fps')}>
       <Segmented
         value={mode}
         label={t('video.fps')}
@@ -97,7 +109,7 @@
       />
     </FormRow>
     {#if mode === FpsMode.Common}
-      <FormRow layout={FormRowLayout.Setting} label={t('video.fpsCommon')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Clapperboard} label={t('video.fpsCommon')}>
         <Select
           value={current}
           label={t('video.fpsCommon')}
@@ -109,7 +121,7 @@
         />
       </FormRow>
     {:else if mode === FpsMode.Integer}
-      <FormRow layout={FormRowLayout.Setting} label={t('video.fpsInteger')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Hash} label={t('video.fpsInteger')}>
         <NumberField
           bind:value={draft.video.frameRate.num}
           label={t('video.fpsInteger')}
@@ -118,7 +130,7 @@
         />
       </FormRow>
     {:else}
-      <FormRow layout={FormRowLayout.Setting} label={t('video.numerator')}>
+      <FormRow layout={FormRowLayout.Setting} icon={ArrowUp} label={t('video.numerator')}>
         <NumberField
           bind:value={draft.video.frameRate.num}
           label={t('video.numerator')}
@@ -126,7 +138,7 @@
           max={MAX_FRACTION_TERM}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('video.denominator')}>
+      <FormRow layout={FormRowLayout.Setting} icon={ArrowDown} label={t('video.denominator')}>
         <NumberField
           bind:value={draft.video.frameRate.den}
           label={t('video.denominator')}
@@ -134,7 +146,7 @@
           max={MAX_FRACTION_TERM}
         />
       </FormRow>
-      <FormRow layout={FormRowLayout.Setting} label={t('video.fpsResult')}>
+      <FormRow layout={FormRowLayout.Setting} icon={Equal} label={t('video.fpsResult')}>
         <span class="result">{fps(draft.video.frameRate)}</span>
       </FormRow>
     {/if}

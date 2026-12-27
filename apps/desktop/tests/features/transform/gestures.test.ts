@@ -8,7 +8,7 @@ import { rotateTo } from '$src/features/transform/rotateTo';
 
 const canvas = { width: 1920, height: 1080 };
 const camera = { width: 1920, height: 1080 };
-const boxed: Transform = boxTransform(100, 100, 400, 200);
+const boxed: Transform = { ...boxTransform(100, 100, 400, 200), bounds: 'stretch' };
 const native: Transform = {
   ...boxTransform(100, 100, 0, 0),
   bounds: 'none',
@@ -16,6 +16,7 @@ const native: Transform = {
   scaleY: 0.25,
 };
 const free = { shift: false, control: false };
+const shift = { shift: true, control: false };
 const context = { canvas, source: camera };
 const input = (dx: number, dy: number, keys: Partial<DragInput> = {}): DragInput => ({
   dx,
@@ -63,41 +64,42 @@ test('without a box a side handle scales both ways keeping the source aspect; Sh
   expect(resize(native, Handle.E, [120, 0], free, canvas, undefined)).toBe(native);
 });
 
-test('with a box the handles move it freely; Shift keeps the source proportions', () => {
-  expect(resize(boxed, Handle.E, [100, 0], free, canvas, camera)).toMatchObject({
+test('a box keeps its proportions; Shift moves its handles freely', () => {
+  expect(resize(boxed, Handle.E, [100, 0], shift, canvas, camera)).toMatchObject({
     x: 100,
     width: 500,
+    height: 200,
   });
-  const kept = resize(boxed, Handle.SE, [200, 0], { ...free, shift: true }, canvas, camera);
-  expect(kept).toMatchObject({ width: 600, height: 338 });
-  expect(resize(boxed, Handle.NW, [50, 20], free, canvas, camera)).toMatchObject({
+  const kept = resize(boxed, Handle.SE, [200, 0], free, canvas, camera);
+  expect(kept).toMatchObject({ width: 600, height: 300 });
+  expect(resize(boxed, Handle.NW, [50, 20], shift, canvas, camera)).toMatchObject({
     x: 150,
     y: 120,
     width: 350,
     height: 180,
   });
   expect(resize(boxed, Handle.W, [1000, 0], free, canvas, camera)).toMatchObject({ width: 600 });
-  const tall = resize(boxed, Handle.N, [0, -100], { ...free, shift: true }, canvas, camera);
-  expect(tall).toMatchObject({ height: 300, width: 533 });
+  const tall = resize(boxed, Handle.N, [0, -100], free, canvas, camera);
+  expect(tall).toMatchObject({ height: 300, width: 600 });
 });
 
 test('a turned item resizes along its own axes with the opposite side fixed', () => {
   const turned = { ...boxed, x: 500, y: 100, rotation: 90 };
-  const longer = resize(turned, Handle.E, [0, 100], free, canvas, camera);
+  const longer = resize(turned, Handle.E, [0, 100], shift, canvas, camera);
   expect(longer.width).toBeCloseTo(500);
   expect(longer).toMatchObject({ x: 500, y: 100, height: 200 });
 });
 
 test('resizing snaps the dragged edge to the canvas unless control is held', () => {
   const toEdge = applyDrag(boxed, { type: 'resize', handle: Handle.E }, input(1415, 0), context);
-  expect(toEdge.x + toEdge.width).toBe(1920);
+  expect(toEdge.x + toEdge.scaleX * camera.width).toBeCloseTo(1920, 0);
   const loose = applyDrag(
     boxed,
     { type: 'resize', handle: Handle.E },
     input(1415, 0, { control: true }),
     context,
   );
-  expect(loose.width).toBe(1815);
+  expect(loose.scaleX * camera.width).toBeCloseTo(1815, 0);
 });
 
 test('alt-cropping an item without a box keeps what remains still', () => {

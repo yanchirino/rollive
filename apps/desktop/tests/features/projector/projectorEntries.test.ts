@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { itemMenuItems } from '$src/features/sources/menu/itemMenuItems';
 import ScenesPanel from '$src/features/scenes/ScenesPanel.svelte';
 import StudioShell from '$src/features/studio/StudioShell.svelte';
+import { StudioCanvas } from '$src/features/studio/StudioCanvas';
 import { studio } from '$src/features/studio/studioStore.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import { contextMenu } from '$src/shared/ui/contextMenuStore.svelte';
 import { fakeBackend } from '$tests/support/backend';
-import { richSetup } from '$tests/support/collection';
+import { richSetup, verticalSetup } from '$tests/support/collection';
 import { labels } from '$tests/support/labels';
 
 const shown = () => labels(contextMenu.open?.items);
@@ -26,6 +27,25 @@ test('a scene opens a projector of itself from its context menu', async () => {
   expect(calls.at(-1)).toEqual({
     command: 'open_projector',
     args: { kind: { type: 'scene', scene: 's3' }, monitor: null, window: null },
+  });
+});
+
+test('a vertical scene offers the same context menu as a main one', async () => {
+  const { calls } = fakeBackend({ ['open_projector']: () => 'projector-1' });
+  const collection = verticalSetup().scenes;
+  const menuOf = async (canvas: StudioCanvas) => {
+    const { unmount } = render(ScenesPanel, { collection, canvas });
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('Pantalla') });
+    unmount();
+    return shown();
+  };
+  const main = await menuOf(StudioCanvas.Main);
+  expect(await menuOf(StudioCanvas.Vertical)).toEqual(main);
+  contextMenu.open?.items.at(-1)?.children?.[1]?.onselect?.();
+  expect(calls.at(-1)?.args).toEqual({
+    kind: { type: 'scene', scene: 'v2' },
+    monitor: null,
+    window: null,
   });
 });
 

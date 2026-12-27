@@ -6,13 +6,13 @@ use std::time::{Duration, Instant};
 use rollive_ext::{Chain, ExtJob, ExtWorker};
 use rollive_guest::media::FEED_SIZE;
 use rollive_media::VideoFrame;
-use rollive_output::{EncoderPool, KeyedPicture};
+use rollive_output::{EncoderPool, KeyedPicture, PictureKey};
 use rollive_realtime::LatencyActivity;
 use rollive_render::{
     Canvas, Compositor, FrameClock, Gpu, GpuError, ItemFades, PlaneTarget, Readout,
 };
 use rollive_scene::{SceneCollection, SceneId, SourceId, SourceKind};
-use rollive_setup::{AppPrefs, ColorSettings, FrameRate, Setup};
+use rollive_setup::{AppPrefs, ColorSettings, FrameRate, OutputCanvas, Setup};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use super::capture_manager::CaptureManager;
@@ -29,7 +29,7 @@ use super::render_meter::RenderMeter;
 use super::source_filters::SourceFilters;
 use super::surface::{configure_surface, present_surface};
 use super::switch::Switch;
-use super::switch_step::SwitchStep;
+use super::switch_steps::SwitchSteps;
 use super::transition_handle::TransitionHandle;
 use super::visible_sources::VisibleSources;
 use crate::browser::BrowserHub;
@@ -212,10 +212,10 @@ impl Renderer {
             && !self.replay.is_active()
             && self.guests.feed_targets().is_empty()
             && !self.app.state::<VirtualCameraHandle>().is_on();
-        let step = self.advance_switch(setup);
+        let steps = self.advance_switch(setup);
         self.fades.update(&setup.scenes, self.started.elapsed());
         let mut shown = projector_layouts(setup, prefs, &self.projectors);
-        let frame = self.plan_frame(setup, layout, &shown, step.as_ref());
+        let frame = self.plan_frame(setup, layout, &shown, &steps);
         let visible = VisibleSources::new(&setup.scenes, &frame);
         self.upload_sources(setup, prefs, recording_now, &visible);
         self.upload_players(setup);
@@ -227,12 +227,8 @@ impl Renderer {
         );
         mark_cut(&self.recording, &mut self.last_program, &setup.scenes);
         self.render_canvases(&frame);
-        self.switch.finish(
-            &mut self.compositor,
-            step.as_ref(),
-            setup.video.base(),
-            Instant::now(),
-        );
+        self.switch
+            .finish(&mut self.compositor, &steps, setup, Instant::now());
         self.readback = deliver(&mut self.compositor, setup, &self.guests, &self.pool);
         add_labels(
             &mut self.compositor,
@@ -245,10 +241,10 @@ impl Renderer {
         shown
     }
 
-    fn advance_switch(&mut self, setup: &Setup) -> Option<SwitchStep> {
+    fn advance_switch(&mut self, setup: &Setup) -> SwitchSteps {
         let transition = self.shared.transition();
         let shared = &self.shared;
-        let step = self
+        let steps = self
             .switch
             .advance(setup, transition, Instant::now(), || shared.source_sizes());
         if let Some(id) = self.switch.take_unreadable()
@@ -258,10 +254,10 @@ impl Renderer {
                 .app
                 .emit(AppEvent::StingerState.name(), transition.unreadable());
         }
-        publish_transition(&self.app, transition, step.is_some());
+        publish_transition(&self.app, transition, steps.is_running());
         self.switch
-            .publish_audio(transition, step.as_ref(), Instant::now());
-        step
+            .publish_audio(transition, steps.main.as_ref(), Instant::now());
+        steps
     }
 
     /// Plans the frame and follows its rate and canvas size.
@@ -270,14 +266,14 @@ impl Renderer {
         setup: &Setup,
         layout: &PreviewLayout,
         shown: &[(String, PreviewLayout)],
-        step: Option<&SwitchStep>,
+        steps: &SwitchSteps,
     ) -> FramePlan {
         let others: Vec<PreviewLayout> = shown.iter().map(|(_, l)| l.clone()).collect();
         let frame = plan(
             setup,
             &layout.with(&others),
             self.pool.is_active(),
-            step,
+            steps,
             &self.fades,
         );
         let rate = tick_rate(frame.rate, self.idle);
@@ -474,6 +470,10 @@ fn sync_captures(
     if shared.set_stopped(captures.stopped()) {
         let _ = app.emit(AppEvent::CaptureState.name(), shared.stopped());
     }
+    let denied = rollive_capture::screen_denied();
+    if shared.set_screen_denied(denied) {
+        let _ = app.emit(AppEvent::ScreenDenied.name(), denied);
+    }
 }
 
 fn publish_transition(app: &AppHandle, transition: &TransitionHandle, transitioning: bool) {
@@ -539,8 +539,15 @@ fn mark_cut(recording: &RecordingHandle, last: &mut Option<SceneId>, scenes: &Sc
     }
 }
 
-/// Hands the program to the guests' return feeds and, converted for the encoders, to every
-/// output through the shared encoders; how long the program took to reach them comes back.
+fn canvas_of(key: PictureKey) -> Canvas {
+    match key.canvas {
+        OutputCanvas::Main => Canvas::Program,
+        OutputCanvas::Vertical => Canvas::Vertical,
+    }
+}
+
+/// Hands the program to the guests' return feeds and, like the vertical canvas, to every output
+/// through the shared encoders; how long the program took to reach them comes back.
 fn deliver(
     compositor: &mut Compositor,
     setup: &Setup,
@@ -561,19 +568,22 @@ fn deliver(
     } else {
         Vec::new()
     };
-    let mixes: Vec<_> = keys.iter().map(|key| mix_settings(setup, *key)).collect();
+    let mixes: Vec<_> = keys
+        .iter()
+        .map(|key| (canvas_of(*key), mix_settings(setup, *key)))
+        .collect();
     compositor.retain_output_mixes(&mixes);
     let started = Instant::now();
     let mut ready = false;
     let mut pictures = Vec::with_capacity(keys.len());
-    for (key, settings) in keys.into_iter().zip(&mixes) {
+    for (key, (canvas, settings)) in keys.into_iter().zip(&mixes) {
         let target = if pool.reads_surfaces(key) {
             PlaneTarget::Surface
         } else {
             PlaneTarget::Readback
         };
-        compositor.set_plane_target(settings, target);
-        match compositor.mix_output(Canvas::Program, settings) {
+        compositor.set_plane_target(*canvas, settings, target);
+        match compositor.mix_output(*canvas, settings) {
             Some(Readout::Frame(frame)) => pictures.extend(KeyedPicture::new(key, frame)),
             #[cfg(target_os = "macos")]
             Some(Readout::Surface(frame)) => pictures.extend(KeyedPicture::new(key, frame)),

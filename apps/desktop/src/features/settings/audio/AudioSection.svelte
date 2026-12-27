@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AudioLines, Gauge, Headphones, Speaker, TrendingDown, Zap } from '@lucide/svelte';
   import SectionTitle from '$src/shared/ui/SectionTitle.svelte';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import SettingGroups from '../SettingGroups.svelte';
@@ -33,8 +34,8 @@
 
 <SectionTitle text={t('settings.audio')} />
 <SettingGroups>
-  <SettingGroup title={t('settingsAudio.monitoring')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('settingsAudio.monitorDevice')}>
+  <SettingGroup icon={Headphones} title={t('settingsAudio.monitoring')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Speaker} label={t('settingsAudio.monitorDevice')}>
       <OutputDeviceSelect
         value={draft.prefs.monitorDevice}
         label={t('settingsAudio.monitorDevice')}
@@ -42,15 +43,19 @@
       />
     </FormRow>
   </SettingGroup>
-  <SettingGroup title={t('settingsAudio.meters')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('settingsAudio.peakMeter')}>
+  <SettingGroup icon={AudioLines} title={t('settingsAudio.meters')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Gauge} label={t('settingsAudio.peakMeter')}>
       <Segmented
         bind:value={draft.audio.peakMeter}
         label={t('settingsAudio.peakMeter')}
         options={labelledOptions(peakMeters)}
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('settingsAudio.meterDecay')}>
+    <FormRow
+      layout={FormRowLayout.Setting}
+      icon={TrendingDown}
+      label={t('settingsAudio.meterDecay')}
+    >
       <Select
         bind:value={draft.audio.meterDecay}
         label={t('settingsAudio.meterDecay')}
@@ -58,8 +63,8 @@
       />
     </FormRow>
   </SettingGroup>
-  <SettingGroup title={t('settingsAudio.latency')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('settingsAudio.lowLatency')}>
+  <SettingGroup icon={Zap} title={t('settingsAudio.latency')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Zap} label={t('settingsAudio.lowLatency')}>
       <Toggle bind:checked={draft.audio.lowLatency} label={t('settingsAudio.lowLatency')} />
     </FormRow>
   </SettingGroup>

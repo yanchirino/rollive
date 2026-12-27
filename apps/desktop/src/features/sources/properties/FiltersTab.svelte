@@ -4,7 +4,7 @@
   import Icon from '$src/shared/ui/Icon.svelte';
   import Menu from '$src/shared/ui/Menu.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
-  import { reorderable } from '$src/shared/ui/reorder';
+  import { sortable } from '$src/shared/ui/sortable';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { Filter } from '$src/shared/bindings/Filter';
   import type { FilterType } from '$src/shared/bindings/FilterType';
@@ -85,18 +85,13 @@
     {/if}
     {#if selected}
       {@render actions()}
-      <ul>
-        {#each source.filters as filter, index (filter.id)}
+      <ul
+        use:sortable={(from, to) =>
+          applySceneCommand({ op: 'moveFilter', source: source.id, from, to })}
+      >
+        {#each source.filters as filter (filter.id)}
           {@const info = filterDisplay(filter.kind)}
-          <li
-            class:on={filter.id === selected.id}
-            class:off={!filter.enabled}
-            use:reorderable={{
-              index,
-              onmove: (from, to) =>
-                applySceneCommand({ op: 'moveFilter', source: source.id, from, to }),
-            }}
-          >
+          <li class:on={filter.id === selected.id} class:off={!filter.enabled}>
             <span class="grip" title={t('filters.dragHandle')}>
               <Icon icon={GripVertical} size={14} />
             </span>

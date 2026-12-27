@@ -41,6 +41,7 @@ pub fn x264(kbps: u32) -> VideoEncoderSettings {
 
 pub fn video(width: u32, height: u32, encoder: VideoEncoderSettings) -> EncoderSettings {
     EncoderSettings {
+        canvas: rollive_setup::OutputCanvas::Main,
         width,
         height,
         rate: FrameRate::new(FPS, 1),
@@ -54,6 +55,7 @@ pub fn video(width: u32, height: u32, encoder: VideoEncoderSettings) -> EncoderS
 /// The pictures an encoder made by [`video`] at `size` reads.
 pub fn key(size: (u32, u32)) -> PictureKey {
     PictureKey {
+        canvas: rollive_setup::OutputCanvas::Main,
         size,
         color: ColorSettings::default(),
     }

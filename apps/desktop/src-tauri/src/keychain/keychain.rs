@@ -9,7 +9,12 @@ use uuid::Uuid;
 use super::Secret;
 use super::secret_name::SecretName;
 
-const SERVICE: &str = "rollive";
+/// Debug builds are signed differently, so sharing the entry would make macOS ask on every switch.
+const SERVICE: &str = if cfg!(debug_assertions) {
+    "rollive-dev"
+} else {
+    "rollive"
+};
 #[cfg(target_os = "macos")]
 const VAULT: &str = "vault";
 

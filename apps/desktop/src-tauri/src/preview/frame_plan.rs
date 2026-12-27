@@ -2,11 +2,12 @@ use rollive_render::{
     Canvas, Composition, Draw, ItemFades, Nested, compose, compose_moved, nested_layers,
 };
 use rollive_scene::{SceneCollection, SceneId, SourceId, Transform};
-use rollive_setup::{FrameRate, Setup};
+use rollive_setup::{FrameRate, OutputCanvas, Setup};
 
 use super::focus::Focus;
 use super::layout::PreviewLayout;
-use super::switch_step::SwitchStep;
+use super::switch_canvases::SwitchCanvases;
+use super::switch_steps::SwitchSteps;
 
 /// Everything the GPU needs for one frame, derived without touching the GPU.
 #[derive(Debug, Clone, PartialEq)]
@@ -16,11 +17,12 @@ pub struct FramePlan {
     /// Scene and group textures the canvases show, each after the ones it shows itself.
     pub nested: Vec<(Nested, Vec<Draw>)>,
     pub canvases: Vec<(Canvas, Vec<Draw>)>,
-    /// Scene and source canvases with the size each is shown at, no larger than the base.
+    /// Scene and source canvases with the size each is shown at, no larger than the base, and the
+    /// vertical canvases with their own.
     pub sizes: Vec<(Canvas, (u32, u32))>,
 }
 
-/// Composes the canvases the windows show, plus the program while recording. During `switch`
+/// Composes the canvases the windows show, plus both programs while recording. During `switch`
 /// the leaving and the incoming pictures get canvases of their own for the transition to blend,
 /// unless a stinger shows one at a time or a move draws its items on the program; `fades` plays
 /// each item's show and hide.
@@ -28,7 +30,7 @@ pub fn plan(
     setup: &Setup,
     layout: &PreviewLayout,
     recording: bool,
-    switch: Option<&SwitchStep>,
+    switch: &SwitchSteps,
     fades: &ItemFades,
 ) -> FramePlan {
     let video = setup.video;
@@ -38,19 +40,32 @@ pub fn plan(
     let scene = |id: Option<SceneId>| {
         id.map_or_else(Composition::default, |id| compose(scenes, id, base, fades))
     };
-    if recording || layout.shows(Canvas::Program) {
-        if let Some(step) = switch {
+    let programs = [
+        (OutputCanvas::Main, scenes.on_air(), true),
+        (
+            OutputCanvas::Vertical,
+            scenes.vertical_on_air(),
+            scenes.vertical.is_some(),
+        ),
+    ];
+    for (canvas, on_air, exists) in programs {
+        let on = SwitchCanvases::from(canvas);
+        if !exists || !(recording || layout.shows(on.program)) {
+            continue;
+        }
+        let first = composed.len();
+        composed.push((on.program, Composition::default()));
+        if let Some(step) = switch.get(canvas) {
             if let Some(moved) = &step.moved {
-                composed.push((Canvas::Program, compose_moved(scenes, moved, base, fades)));
+                composed[first].1 = compose_moved(scenes, moved, base, fades);
             } else if let Some(incoming) = step.frame.shows_incoming_only() {
-                let shown = if incoming { step.to } else { step.from };
-                composed.push((Canvas::Program, scene(shown)));
+                composed[first].1 = scene(if incoming { step.to } else { step.from });
             } else {
-                composed.push((Canvas::Outgoing, scene(step.from)));
-                composed.push((Canvas::Incoming, scene(step.to)));
+                composed[first] = (on.outgoing, scene(step.from));
+                composed.push((on.incoming, scene(step.to)));
             }
         } else {
-            composed.push((Canvas::Program, scene(scenes.on_air())));
+            composed[first].1 = scene(on_air);
         }
     }
     match layout.focus {
@@ -64,7 +79,23 @@ pub fn plan(
             scene(Some(scenes.preview.unwrap_or(scenes.program))),
         ));
     }
-    let sizes: Vec<(Canvas, (u32, u32))> = layout
+    if let Some(vertical) = &scenes.vertical
+        && layout.shows(Canvas::VerticalPreview)
+    {
+        composed.push((
+            Canvas::VerticalPreview,
+            scene(Some(vertical.preview.unwrap_or(vertical.program))),
+        ));
+    }
+    composed.extend(
+        scenes
+            .scenes
+            .iter()
+            .map(|s| (Canvas::VerticalScene(s.id), s.id))
+            .filter(|(canvas, _)| layout.shows(*canvas))
+            .map(|(canvas, id)| (canvas, scene(Some(id)))),
+    );
+    let mut sizes: Vec<(Canvas, (u32, u32))> = layout
         .sized_canvases()
         .into_iter()
         .filter(|(canvas, _)| exists(scenes, *canvas))
@@ -76,6 +107,19 @@ pub fn plan(
             Canvas::Source(source) => composed.push((*canvas, alone(source, &video))),
             _ => {}
         }
+    }
+    if let Some(vertical) = &scenes.vertical {
+        let drawn = composed.iter().map(|(canvas, _)| *canvas);
+        let blended = drawn
+            .clone()
+            .any(|canvas| canvas == Canvas::VerticalOutgoing)
+            .then_some(Canvas::Vertical);
+        sizes.extend(
+            drawn
+                .filter(|canvas| canvas.vertical())
+                .chain(blended)
+                .map(|canvas| (canvas, vertical.size())),
+        );
     }
     let roots: Vec<Nested> = composed
         .iter()

@@ -11,7 +11,7 @@ import type { Setup } from '$src/shared/bindings/Setup';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { richSetup } from '$tests/support/collection';
-import { dataTransfer } from '$tests/support/dataTransfer';
+import { dragRow } from '$tests/support/drag';
 import { sceneItem } from '$tests/support/sceneItem';
 
 const canvas = { width: 1920, height: 1080 };
@@ -71,10 +71,8 @@ test('an item keeps its id when it moves, so later edits reach it', async () => 
   const current = shared();
   const scene = at(current.scenes.scenes, 0);
   const { commands, panel } = mount(current, scene);
-  const transfer = dataTransfer();
   const rows = () => screen.getAllByRole('listitem');
-  await fireEvent.dragStart(at(rows(), 1), { dataTransfer: transfer });
-  await fireEvent.drop(at(rows(), 0), { dataTransfer: transfer });
+  dragRow(rows(), 1, 0);
   const reordered = { ...scene, items: [...scene.items].reverse() };
   await panel.rerender({ scene: reordered });
   const [camVisible] = screen.getAllByRole('button', { name: 'Mostrar u ocultar' });

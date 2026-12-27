@@ -9,6 +9,8 @@ export type LayerKind =
   | { type: 'fill'; rgba: number }
   | { type: 'program' }
   | { type: 'preview' }
+  | { type: 'vertical' }
+  | { type: 'verticalPreview' }
   | { type: 'focus'; source: SourceId }
   | { type: 'scene'; scene: SceneId }
   | { type: 'sceneCanvas'; scene: SceneId }

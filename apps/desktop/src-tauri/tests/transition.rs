@@ -2,7 +2,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use rollive_desktop::audio::{bus, monitor_echo, on_monitor, on_output_track, with_stinger};
-use rollive_desktop::preview::{PreviewHandle, PreviewLayout, Switch, SwitchStep, plan};
+use rollive_desktop::preview::{
+    PreviewHandle, PreviewLayout, StingerFit, Switch, SwitchStep, SwitchSteps, plan,
+};
 use rollive_desktop::transition::{
     ActiveTransition, ChosenTransition, PRELOAD_BUDGET_BYTES, PreloadedClip, StingerClip,
     StingerFrame, StingerTextures, TBAR_STEPS, TbarRelease, TransitionFrame, TransitionMode,
@@ -376,17 +378,20 @@ fn a_switch_during_a_transition_chains_from_its_destination() {
     assert!(
         switch
             .advance(&setup, handle.transition(), start, Vec::new)
+            .main
             .is_none()
     );
     setup.scenes.program = b;
     let step = switch
         .advance(&setup, handle.transition(), start, Vec::new)
+        .main
         .unwrap();
     assert_eq!((step.from, step.to), (Some(a), Some(b)));
     setup.scenes.program = c;
     let later = start + Duration::from_millis(50);
     let step = switch
         .advance(&setup, handle.transition(), later, Vec::new)
+        .main
         .unwrap();
     assert_eq!(step.from, Some(b));
     assert!(
@@ -397,6 +402,7 @@ fn a_switch_during_a_transition_chains_from_its_destination() {
                 later + Duration::from_secs(5),
                 Vec::new
             )
+            .main
             .is_none()
     );
     assert!(!handle.transition().transitioning());
@@ -418,6 +424,7 @@ fn requests_pick_quick_manual_and_cancelled_switches() {
     assert!(
         switch
             .advance(&setup, handle.transition(), start, Vec::new)
+            .main
             .is_none()
     );
     assert!(
@@ -431,6 +438,7 @@ fn requests_pick_quick_manual_and_cancelled_switches() {
     assert!(
         switch
             .advance(&setup, handle.transition(), start, Vec::new)
+            .main
             .is_none()
     );
     let fade = chosen(TransitionKind::Fade, 300);
@@ -442,24 +450,29 @@ fn requests_pick_quick_manual_and_cancelled_switches() {
     let much_later = start + Duration::from_secs(60);
     let step = switch
         .advance(&setup, handle.transition(), much_later, Vec::new)
+        .main
         .unwrap();
     assert!(
         close(step.frame.t, 0.0),
         "a manual switch eases in from the start"
     );
-    let eased = switch.advance(
-        &setup,
-        handle.transition(),
-        much_later + Duration::from_millis(50),
-        Vec::new,
-    );
+    let eased = switch
+        .advance(
+            &setup,
+            handle.transition(),
+            much_later + Duration::from_millis(50),
+            Vec::new,
+        )
+        .main;
     assert!(close(eased.unwrap().frame.t, 0.16));
-    let settled = switch.advance(
-        &setup,
-        handle.transition(),
-        much_later + Duration::from_secs(2),
-        Vec::new,
-    );
+    let settled = switch
+        .advance(
+            &setup,
+            handle.transition(),
+            much_later + Duration::from_secs(2),
+            Vec::new,
+        )
+        .main;
     assert!(close(settled.unwrap().frame.t, 0.4));
     handle
         .transition()
@@ -468,6 +481,7 @@ fn requests_pick_quick_manual_and_cancelled_switches() {
     assert!(
         switch
             .advance(&setup, handle.transition(), much_later, Vec::new)
+            .main
             .is_none()
     );
     handle
@@ -477,12 +491,14 @@ fn requests_pick_quick_manual_and_cancelled_switches() {
     assert!(
         switch
             .advance(&setup, handle.transition(), much_later, Vec::new)
+            .main
             .is_some()
     );
     handle.transition().set_manual(None);
     assert!(
         switch
             .advance(&setup, handle.transition(), much_later, Vec::new)
+            .main
             .is_none()
     );
 }
@@ -497,15 +513,23 @@ fn fade_to_black_switches_to_nothing_and_back() {
     setup.scenes.black = true;
     let step = switch
         .advance(&setup, handle.transition(), start, Vec::new)
+        .main
         .unwrap();
     assert_eq!((step.from, step.to), (Some(a), None));
     setup.scenes.black = false;
     let step = switch
         .advance(&setup, handle.transition(), start, Vec::new)
+        .main
         .unwrap();
     assert_eq!((step.from, step.to), (None, Some(a)));
     let fades = ItemFades::default();
-    let planned = plan(&setup, &PreviewLayout::default(), true, Some(&step), &fades);
+    let planned = plan(
+        &setup,
+        &PreviewLayout::default(),
+        true,
+        &on_main(step),
+        &fades,
+    );
     assert_eq!(planned.canvases[0], (Canvas::Outgoing, Vec::new()));
 }
 
@@ -529,7 +553,7 @@ fn plan_blends_both_pictures_or_shows_one_for_a_stinger() {
         &setup,
         &layout,
         true,
-        Some(&step(TransitionKind::Fade, None)),
+        &on_main(step(TransitionKind::Fade, None)),
         &fades,
     );
     let canvases: Vec<_> = fade.canvases.iter().map(|(c, _)| *c).collect();
@@ -543,7 +567,7 @@ fn plan_blends_both_pictures_or_shows_one_for_a_stinger() {
         &setup,
         &layout,
         true,
-        Some(&step(kind, Some(before))),
+        &on_main(step(kind, Some(before))),
         &fades,
     );
     let canvases: Vec<_> = sting.canvases.iter().map(|(c, _)| *c).collect();
@@ -624,6 +648,7 @@ fn an_unreadable_stinger_switches_without_overlay_and_is_reported() {
     assert!(
         switch
             .advance(&setup, handle.transition(), start, Vec::new)
+            .main
             .is_none()
     );
     assert_eq!(switch.take_unreadable(), Some(id));
@@ -632,13 +657,8 @@ fn an_unreadable_stinger_switches_without_overlay_and_is_reported() {
     assert!(!handle.transition().mark_unreadable(id));
     assert_eq!(handle.transition().unreadable(), [id]);
     let chosen = ChosenTransition::choose(&setup, Some(a), None);
-    let mut active = ActiveTransition::start(
-        (Some(b), Some(a)),
-        chosen,
-        TransitionMode::Auto { started: start },
-        None,
-        start,
-    );
+    let mut active =
+        ActiveTransition::start(chosen, TransitionMode::Auto { started: start }, None, start);
     assert!(active.unreadable());
     assert_eq!(active.frame(start, None), None);
 }
@@ -665,6 +685,7 @@ fn an_active_stinger_plays_its_clip_and_preloads() {
     setup.scenes.program = b;
     let step = switch
         .advance(&setup, handle.transition(), start, Vec::new)
+        .main
         .unwrap();
     let stinger = step.frame.stinger.unwrap();
     assert!(close(stinger.point, 0.4));
@@ -672,12 +693,14 @@ fn an_active_stinger_plays_its_clip_and_preloads() {
     let later = start + Duration::from_millis(900);
     let step = switch
         .advance(&setup, handle.transition(), later, Vec::new)
+        .main
         .unwrap();
     assert_eq!(step.frame.shows_incoming_only(), Some(true));
     let ended = start + Duration::from_millis(1300);
     assert!(
         switch
             .advance(&setup, handle.transition(), ended, Vec::new)
+            .main
             .is_none()
     );
     handle.transition().push_stinger_audio(&[0.5, 0.5]);
@@ -822,10 +845,12 @@ fn a_move_draws_its_planned_items_straight_onto_the_program() {
     };
     let step = switch
         .advance(&setup, handle.transition(), start, sizes)
+        .main
         .unwrap();
     let half = start + Duration::from_millis(500);
     let step_half = switch
         .advance(&setup, handle.transition(), half, Vec::new)
+        .main
         .unwrap();
     let moved = step_half.moved.as_ref().unwrap();
     assert_eq!(moved.len(), 1);
@@ -836,7 +861,7 @@ fn a_move_draws_its_planned_items_straight_onto_the_program() {
         &setup,
         &PreviewLayout::default(),
         true,
-        Some(&step_half),
+        &on_main(step_half.clone()),
         &fades,
     );
     assert_eq!(planned.canvases[0].0, Canvas::Program);
@@ -847,12 +872,117 @@ fn a_move_draws_its_planned_items_straight_onto_the_program() {
     assert!(
         switch
             .advance(&setup, handle.transition(), ended, Vec::new)
+            .main
             .is_none()
     );
     setup.scenes.program = a;
     handle
         .transition()
         .request_transition(TransitionRequest::Use(cut()));
-    let after = switch.advance(&setup, handle.transition(), ended, Vec::new);
+    let after = switch
+        .advance(&setup, handle.transition(), ended, Vec::new)
+        .main;
     assert!(after.is_none_or(|step| step.moved.is_none()));
+}
+
+fn on_main(step: SwitchStep) -> SwitchSteps {
+    SwitchSteps {
+        main: Some(step),
+        vertical: None,
+    }
+}
+
+/// Two scenes, each with its vertical one.
+fn upright_setup() -> (Setup, [SceneId; 2], [SceneId; 2]) {
+    let (mut setup, a, b, _) = three_scenes();
+    setup.scenes.create_vertical((1920, 1080), &[]).unwrap();
+    let upright = [a, b].map(|id| setup.scenes.programs_with(id).unwrap().vertical.unwrap());
+    (setup, [a, b], upright)
+}
+
+#[test]
+fn linked_canvases_run_one_transition_in_step() {
+    let (mut setup, [a, b], [va, vb]) = upright_setup();
+    let start = Instant::now();
+    let handle = PreviewHandle::default();
+    let mut switch = Switch::default();
+    let first = switch.advance(&setup, handle.transition(), start, Vec::new);
+    assert!(!first.is_running());
+
+    setup.scenes.set_program(b).unwrap();
+    switch.advance(&setup, handle.transition(), start, Vec::new);
+    let later = start + Duration::from_millis(120);
+    let steps = switch.advance(&setup, handle.transition(), later, Vec::new);
+    let (main, vertical) = (steps.main.clone().unwrap(), steps.vertical.clone().unwrap());
+    assert_eq!((main.from, main.to), (Some(a), Some(b)));
+    assert_eq!((vertical.from, vertical.to), (Some(va), Some(vb)));
+    assert_eq!(main.frame, vertical.frame);
+
+    let planned = plan(
+        &setup,
+        &PreviewLayout::default(),
+        true,
+        &steps,
+        &ItemFades::default(),
+    );
+    let drawn: Vec<Canvas> = planned.canvases.iter().map(|(canvas, _)| *canvas).collect();
+    let blended = [Canvas::VerticalOutgoing, Canvas::VerticalIncoming];
+    assert_eq!(drawn[..2], [Canvas::Outgoing, Canvas::Incoming]);
+    assert_eq!(drawn[2..], blended);
+    assert!(planned.sizes.contains(&(Canvas::Vertical, (1080, 1920))));
+
+    setup.scenes.black = true;
+    let dark = switch.advance(&setup, handle.transition(), later, Vec::new);
+    assert_eq!(dark.main.unwrap().to, None);
+    assert_eq!(dark.vertical.unwrap().to, None);
+}
+
+#[test]
+fn an_unlinked_switch_leaves_the_other_canvas_transition_running() {
+    let (mut setup, [_, b], [va, vb]) = upright_setup();
+    setup.scenes.link_vertical(false).unwrap();
+    let start = Instant::now();
+    let handle = PreviewHandle::default();
+    let mut switch = Switch::default();
+    switch.advance(&setup, handle.transition(), start, Vec::new);
+    setup.scenes.set_program(b).unwrap();
+    let steps = switch.advance(&setup, handle.transition(), start, Vec::new);
+    assert!(steps.main.is_some() && steps.vertical.is_none());
+
+    setup.scenes.set_program(vb).unwrap();
+    let later = start + Duration::from_millis(100);
+    let steps = switch.advance(&setup, handle.transition(), later, Vec::new);
+    let vertical = steps.vertical.unwrap();
+    assert_eq!((vertical.from, vertical.to), (Some(va), Some(vb)));
+    assert!(close(vertical.frame.t, 0.0));
+    assert!(steps.main.unwrap().frame.t > 0.0);
+
+    setup.scenes.remove_vertical();
+    let steps = switch.advance(&setup, handle.transition(), later, Vec::new);
+    assert!(steps.main.is_some() && steps.vertical.is_none());
+}
+
+#[test]
+fn a_stinger_covers_the_vertical_canvas_without_squeezing() {
+    let main = StingerFit::new((1920, 1080), (1920, 1080));
+    let whole = main.clip_rect(None);
+    assert_eq!((whole.x, whole.width, whole.height), (0.0, 1920.0, 1080.0));
+
+    let upright = StingerFit::new((1080, 1920), (1920, 1080));
+    let rect = upright.clip_rect(None);
+    assert!(close(rect.width / rect.height, 16.0 / 9.0));
+    assert!(close(rect.x + rect.width / 2.0, 540.0));
+    assert!(close(rect.height, 1920.0));
+
+    let matte = TransitionEffect::Matte {
+        matte: SourceId::new(),
+        region: [0.5, 0.0, 0.5, 1.0],
+        invert: false,
+    };
+    let TransitionEffect::Matte { region, .. } = upright.crop(matte) else {
+        panic!("a matte stays a matte");
+    };
+    assert!(close(region[0] + region[2] / 2.0, 0.75));
+    assert!(close(region[2], 0.5 * 81.0 / 256.0));
+    assert!(close(region[3], 1.0));
 }

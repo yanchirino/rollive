@@ -68,22 +68,22 @@
   .menu {
     display: flex;
     flex-direction: column;
-    min-width: 200px;
-    padding: var(--space-xs);
-    border: 1px solid var(--color-border-strong);
+    min-width: 220px;
+    padding: 6px var(--space-xs);
+    border: 1px solid var(--color-border-default);
     border-radius: var(--radius-md);
     background: var(--color-bg-overlay);
-    box-shadow: var(--shadow-popover);
+    box-shadow: var(--shadow-menu);
   }
 
   .nested {
     position: absolute;
-    top: calc(-1 * var(--space-xs));
-    left: 100%;
+    top: -7px;
+    left: calc(100% + var(--space-sm));
   }
 
   .nested:global(.flip) {
-    right: 100%;
+    right: calc(100% + var(--space-sm));
     left: auto;
   }
 
@@ -94,14 +94,13 @@
   }
 
   hr {
-    width: 100%;
-    margin: var(--space-xs) 0;
+    margin: var(--space-xs);
     border: none;
     border-top: 1px solid var(--color-border-subtle);
   }
 
   .heading {
-    padding: var(--space-xs) var(--space-md);
+    padding: var(--space-xs) 10px;
     color: var(--color-text-tertiary);
     font: var(--text-caption);
     text-transform: uppercase;
@@ -112,8 +111,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
-    height: 30px;
-    padding: 0 var(--space-md);
+    height: 28px;
+    padding: 0 10px;
     border: none;
     border-radius: var(--radius-sm);
     background: none;
@@ -131,7 +130,15 @@
 
   button:hover:not(:disabled),
   button[aria-expanded='true'] {
-    background: var(--color-bg-hover);
+    background: var(--color-accent-subtle);
+  }
+
+  button :global(svg) {
+    color: var(--color-text-tertiary);
+  }
+
+  [aria-checked='true'] :global(svg) {
+    color: var(--color-accent-default);
   }
 
   .danger {

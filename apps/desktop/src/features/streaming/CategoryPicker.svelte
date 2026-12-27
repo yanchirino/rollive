@@ -1,6 +1,7 @@
 <script lang="ts">
   import { operate } from '$src/shared/ipc/operate';
   import { clickOutside } from '$src/shared/ui/clickOutside';
+  import { popover } from '$src/shared/ui/popover';
   import { Check, ChevronDown } from '@lucide/svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
@@ -19,6 +20,7 @@
   let { platform, value, onchange }: Props = $props();
   const SEARCH_DELAY_MS = 250;
   let open = $state(false);
+  let width = $state(0);
   let query = $state('');
   let found = $state<PlatformCategory[]>([]);
   let search = $state(CategorySearch.Idle);
@@ -60,7 +62,7 @@
   }
 </script>
 
-<div class="picker" use:clickOutside={() => (open = false)}>
+<div class="picker" bind:clientWidth={width} use:clickOutside={() => (open = false)}>
   <button
     class="trigger"
     aria-label={label}
@@ -72,7 +74,7 @@
     <Icon icon={ChevronDown} size={12} />
   </button>
   {#if open}
-    <div class="popover">
+    <div class="popover" style:width="{width}px" use:popover>
       <Field
         bind:value={query}
         label={t('dest.searchCategory')}
@@ -133,11 +135,6 @@
   }
 
   .popover {
-    position: absolute;
-    top: calc(100% + var(--space-xs));
-    right: 0;
-    left: 0;
-    z-index: 20;
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);

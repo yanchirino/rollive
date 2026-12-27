@@ -7,10 +7,18 @@
     value: T | null;
     label: string;
     accent?: boolean;
+    disabled?: boolean;
     onchange?: (value: T) => void;
   }
 
-  let { options, value = $bindable(), label, accent = false, onchange }: Props = $props();
+  let {
+    options,
+    value = $bindable(),
+    label,
+    accent = false,
+    disabled = false,
+    onchange,
+  }: Props = $props();
 
   function select(next: T) {
     value = next;
@@ -18,12 +26,20 @@
   }
 </script>
 
-<div class="seg" class:accent role="radiogroup" aria-label={label}>
+<div
+  class="seg"
+  class:accent
+  class:disabled
+  role="radiogroup"
+  aria-label={label}
+  aria-disabled={disabled}
+>
   {#each options as option (option.value)}
     <button
       role="radio"
       aria-checked={option.value === value}
       class:on={option.value === value}
+      {disabled}
       onclick={() => select(option.value)}
     >
       {#if option.icon}<Icon icon={option.icon} size={14} />{/if}
@@ -35,6 +51,7 @@
 <style>
   .seg {
     display: inline-flex;
+    max-width: 100%;
     padding: 3px;
     gap: 2px;
     border: 1px solid var(--color-border-subtle);
@@ -44,11 +61,12 @@
 
   button {
     display: inline-flex;
-    flex: 1;
+    flex: 1 1 auto;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-width: 64px;
+    width: 64px;
+    min-width: max-content;
     height: 22px;
     padding: 0 var(--space-sm);
     border: none;
@@ -64,7 +82,15 @@
     height: 26px;
   }
 
-  button:hover:not(.on) {
+  .disabled {
+    opacity: 0.4;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  button:hover:not(.on, :disabled) {
     color: var(--color-text-secondary);
   }
 

@@ -3,12 +3,12 @@ import CanvasView from '$src/features/canvas/CanvasView.svelte';
 import { previewDisplay, setPreviewEnabled } from '$src/features/canvas/previewDisplay.svelte';
 import { argsOf, fakeBackend } from '$tests/support/backend';
 
-test('program turns red only while on air', async () => {
+test('the program light turns red only while on air', async () => {
   const { container, rerender } = render(CanvasView, { label: 'Programa', tone: 'program' });
   expect(screen.getByText('Programa')).toBeInTheDocument();
-  expect(container.querySelector('.frame.on-air')).toBeNull();
+  expect(container.querySelector('.dot.on-air')).toBeNull();
   await rerender({ label: 'Programa', tone: 'program', onAir: true });
-  expect(container.querySelector('.frame.on-air')).not.toBeNull();
+  expect(container.querySelector('.dot.on-air')).not.toBeNull();
 });
 
 test('a disabled view shows a placeholder instead of its picture', async () => {

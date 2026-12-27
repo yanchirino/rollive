@@ -1,4 +1,16 @@
 <script lang="ts">
+  import {
+    Activity,
+    ArrowUpToLine,
+    Gauge,
+    Gem,
+    Images,
+    Key,
+    Layers2,
+    Lock,
+    ScanEye,
+    Timer,
+  } from '@lucide/svelte';
   import { labelledOptions } from '$src/shared/i18n/labelledOptions';
   import NumberField from '$src/shared/ui/NumberField.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
@@ -19,7 +31,7 @@
   let { encoder = $bindable() }: Props = $props();
 </script>
 
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.rateControl')}>
+<FormRow layout={FormRowLayout.Setting} icon={Activity} label={t('encoder.rateControl')}>
   <Segmented
     bind:value={encoder.rateControl}
     label={t('encoder.rateControl')}
@@ -27,7 +39,7 @@
   />
 </FormRow>
 {#if encoder.rateControl === 'crf'}
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.qualityLevel')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Gem} label={t('encoder.qualityLevel')}>
     <NumberField
       bind:value={encoder.quality}
       label={t('encoder.qualityLevel')}
@@ -36,7 +48,7 @@
     />
   </FormRow>
 {:else}
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.bitrate')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Gauge} label={t('encoder.bitrate')}>
     <NumberField
       bind:value={encoder.bitrateKbps}
       label={t('encoder.bitrate')}
@@ -46,11 +58,11 @@
     />
   </FormRow>
 {/if}
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.limitBitrate')}>
+<FormRow layout={FormRowLayout.Setting} icon={Lock} label={t('encoder.limitBitrate')}>
   <Toggle bind:checked={encoder.limitBitrate} label={t('encoder.limitBitrate')} />
 </FormRow>
 {#if encoder.limitBitrate}
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.maxBitrate')}>
+  <FormRow layout={FormRowLayout.Setting} icon={ArrowUpToLine} label={t('encoder.maxBitrate')}>
     <NumberField
       bind:value={encoder.maxBitrateKbps}
       label={t('encoder.maxBitrate')}
@@ -59,7 +71,7 @@
       suffix={t('output.kbps')}
     />
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={t('encoder.window')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Timer} label={t('encoder.window')}>
     <NumberField
       bind:value={encoder.maxBitrateWindowMs}
       label={t('encoder.window')}
@@ -69,7 +81,7 @@
     />
   </FormRow>
 {/if}
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.keyint')}>
+<FormRow layout={FormRowLayout.Setting} icon={Key} label={t('encoder.keyint')}>
   <NumberField
     bind:value={encoder.keyintS}
     label={t('encoder.keyint')}
@@ -78,7 +90,7 @@
     suffix={t('encoder.s')}
   />
 </FormRow>
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.profile')}>
+<FormRow layout={FormRowLayout.Setting} icon={Layers2} label={t('encoder.profile')}>
   <Select
     bind:value={encoder.profile}
     label={t('encoder.profile')}
@@ -88,10 +100,10 @@
     }))}
   />
 </FormRow>
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.bframes')}>
+<FormRow layout={FormRowLayout.Setting} icon={Images} label={t('encoder.bframes')}>
   <Toggle bind:checked={encoder.bframes} label={t('encoder.bframes')} />
 </FormRow>
-<FormRow layout={FormRowLayout.Setting} label={t('encoder.spatialAq')}>
+<FormRow layout={FormRowLayout.Setting} icon={ScanEye} label={t('encoder.spatialAq')}>
   <Select
     bind:value={encoder.spatialAq}
     label={t('encoder.spatialAq')}

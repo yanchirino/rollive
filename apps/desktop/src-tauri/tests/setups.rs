@@ -1,7 +1,8 @@
 use rollive_desktop::setups::{ServiceError, SetupService};
 use rollive_scene::{SceneCommand, SourceKind};
-use rollive_setup::SetupKind;
+use rollive_setup::{OutputCanvas, SetupKind, SetupSummary};
 use tempfile::TempDir;
+use uuid::Uuid;
 
 const SCENE: &str = "Escena";
 
@@ -90,6 +91,19 @@ fn rename_and_delete_track_active_setup() {
     assert_eq!(service.list().unwrap().len(), 0);
     let reopened = SetupService::open(dir.path()).unwrap();
     assert_eq!(reopened.prefs().active_setup, None);
+}
+
+#[test]
+fn the_setup_order_survives_a_restart() {
+    let (dir, mut service) = service();
+    for name in ["A", "B"] {
+        service.create(name, SetupKind::Stream, SCENE).unwrap();
+    }
+    let names = |list: Vec<SetupSummary>| list.into_iter().map(|s| s.name).collect::<Vec<_>>();
+    let order = ["B", "A"].map(String::from);
+    assert_eq!(names(service.reorder(&order).unwrap()), order);
+    let reopened = SetupService::open(dir.path()).unwrap();
+    assert_eq!(names(reopened.list().unwrap()), order);
 }
 
 #[test]
@@ -798,4 +812,63 @@ fn the_feed_shows_the_tbar_take_before_it_is_saved() {
     let preview = PreviewHandle::default();
     service.move_tbar(400, preview.transition()).unwrap();
     assert_eq!(service.feed().setup().unwrap().scenes.program, second);
+}
+
+#[test]
+fn a_take_and_the_tbar_move_both_canvases() {
+    use rollive_desktop::preview::PreviewHandle;
+    let dir = tempfile::tempdir().unwrap();
+    let mut service = SetupService::open(dir.path()).unwrap();
+    let first = service.create("a", SetupKind::Stream, "s").unwrap();
+    let main = first.scenes.program;
+    let added = service.apply(SceneCommand::AddScene {
+        name: "t".into(),
+        items: Vec::new(),
+    });
+    let second = added.unwrap().scenes.scenes[1].id;
+    let create = SceneCommand::CreateVertical {
+        width: 1920,
+        height: 1080,
+        sizes: Vec::new(),
+    };
+    let scenes = service.apply(create).unwrap().scenes;
+    let before = scenes.programs();
+    let after = scenes.programs_with(second).unwrap();
+    assert_ne!(before.vertical, after.vertical);
+
+    let taken = take(&mut service, second);
+    assert_eq!(taken.scenes.programs(), after);
+    assert_eq!(
+        taken.scenes.vertical_snapshot.is_some(),
+        taken.scenes.program_snapshot.is_some()
+    );
+    let swapped = service.finish_transition().unwrap().unwrap().scenes;
+    assert_eq!(swapped.preview, Some(main));
+    assert_eq!(swapped.vertical.unwrap().preview, before.vertical);
+
+    let handle = PreviewHandle::default();
+    let moved = service.move_tbar(400, handle.transition()).unwrap();
+    assert_eq!(moved.scenes.programs(), before);
+    let cancelled = service.release_tbar(20, handle.transition()).unwrap();
+    assert_eq!(cancelled.scenes.programs(), after);
+}
+
+#[test]
+fn destinations_choose_the_vertical_canvas_only_while_there_is_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut service = SetupService::open(dir.path()).unwrap();
+    let created = service.create("a", SetupKind::Stream, "s").unwrap();
+    assert_eq!(created.vertical_destinations, Vec::<Uuid>::new());
+    let id = Uuid::new_v4();
+    assert!(service.set_vertical_destinations(vec![id]).is_err());
+    let create = SceneCommand::CreateVertical {
+        width: 1920,
+        height: 1080,
+        sizes: Vec::new(),
+    };
+    service.apply(create).unwrap();
+    let chosen = service.set_vertical_destinations(vec![id]).unwrap();
+    assert_eq!(chosen.canvas_of(id), OutputCanvas::Vertical);
+    let removed = service.apply(SceneCommand::RemoveVertical).unwrap();
+    assert_eq!(removed.canvas_of(id), OutputCanvas::Main);
 }

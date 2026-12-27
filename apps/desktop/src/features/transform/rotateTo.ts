@@ -1,10 +1,9 @@
 import type { Transform } from '$src/shared/bindings/Transform';
 import { apply, rotate } from './Affine';
-import { itemMatrix } from './itemMatrix';
+import { pictureMatrix } from './pictureMatrix';
 import type { Modifiers } from './Modifiers';
 import type { Point } from './Point';
 import type { Size } from './Size';
-import { NO_SOURCE } from './NO_SOURCE';
 
 const QUARTER = 90;
 const SOFT_STEP = 45;
@@ -32,7 +31,7 @@ export function rotateTo(
   pointer: Point,
   keys: Modifiers,
 ): Transform {
-  const centre = apply(itemMatrix(start, source ?? NO_SOURCE).frame, [0.5, 0.5]);
+  const centre = apply(pictureMatrix(start, source), [0.5, 0.5]);
   const offset = apply(rotate(-start.rotation), [start.x - centre[0], start.y - centre[1]]);
   let angle =
     (Math.atan2(pointer[1] - centre[1], pointer[0] - centre[0]) * 180) / Math.PI + QUARTER;

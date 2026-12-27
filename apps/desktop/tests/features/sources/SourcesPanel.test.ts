@@ -1,10 +1,11 @@
+import { contextMenu } from '$src/shared/ui/contextMenuStore.svelte';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SourcesPanel from '$src/features/sources/SourcesPanel.svelte';
 import { studio } from '$src/features/studio/studioStore.svelte';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
-import { dataTransfer } from '$tests/support/dataTransfer';
+import { dragRow } from '$tests/support/drag';
 import { richSetup } from '$tests/support/collection';
 
 const canvas = { width: 1920, height: 1080 };
@@ -44,9 +45,7 @@ test('reorders rows into bottom-to-top indices and opens add', async () => {
   const { commands, onadd } = renderPanel();
   expect(screen.getByRole('region', { name: 'Fuentes · Conversación' })).toBeInTheDocument();
   const rows = screen.getAllByRole('listitem');
-  const transfer = dataTransfer();
-  await fireEvent.dragStart(at(rows, 0), { dataTransfer: transfer });
-  await fireEvent.drop(at(rows, 1), { dataTransfer: transfer });
+  dragRow(rows, 0, 1);
   await userEvent.click(screen.getByRole('button', { name: 'Añadir fuente' }));
   expect(commands()).toEqual([{ op: 'moveItem', scene: 's1', item: 'mic-item', to: 0 }]);
   expect(onadd).toHaveBeenCalledOnce();
@@ -66,13 +65,22 @@ test('source menu opens properties and removes it only from this scene', async (
     canvas,
     onadd: vi.fn(),
   });
-  const menus = () => screen.getAllByRole('button', { name: 'Opciones de la fuente' });
-  await userEvent.click(menus()[0] as HTMLElement);
-  expect(screen.getAllByRole('menuitem')).toHaveLength(2);
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Eliminar' }));
-  await userEvent.click(menus()[0] as HTMLElement);
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Propiedades y filtros' }));
+  const choose = async (label: string) => {
+    await fireEvent.contextMenu(screen.getByRole('button', { name: 'Micrófono' }));
+    contextMenu.open?.items.find((item) => item.label === label)?.onselect?.();
+  };
+  await choose('Eliminar');
+  await choose('Propiedades y filtros');
   const sent = sceneCommands(calls);
   expect(sent).toEqual([expect.objectContaining({ op: 'removeItem', scene: 's1' })]);
   expect(studio.view).toBe('sourceProperties');
+});
+
+test('a second click on the only selected row deselects it', async () => {
+  renderPanel();
+  const [name] = screen.getAllByRole('button', { pressed: false }).filter((b) => b.title);
+  await userEvent.click(name as HTMLElement);
+  expect(name).toHaveAttribute('aria-pressed', 'true');
+  await fireEvent.click(name as HTMLElement);
+  expect(name).toHaveAttribute('aria-pressed', 'false');
 });

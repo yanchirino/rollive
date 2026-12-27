@@ -1,11 +1,9 @@
-use super::super::handle::StreamingHandle;
-use super::super::targets::stream_targets;
+use super::super::StreamingHandle;
+use super::super::support::sync_live;
 use crate::catalog::{Operation, OperationError};
-use crate::keychain::Keychain;
+use crate::setups::ServiceError;
 use crate::setups::support::SetupState;
 use crate::shared::lock;
-#[allow(unused_imports)]
-use crate::streaming::support::*;
 use rollive_setup::Setup;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -42,13 +40,16 @@ impl Operation<AppHandle> for SetStreamedDestinations {
 )]
 fn perform(app: AppHandle, destinations: Vec<Uuid>) -> Result<Setup, String> {
     let setups = app.state::<SetupState>();
-    let streaming = app.state::<StreamingHandle>();
     let mut service = lock(&setups);
+    let has_vertical = service
+        .active()
+        .is_some_and(|setup| setup.scenes.vertical.is_some());
+    if !has_vertical && app.state::<StreamingHandle>().holds_vertical(&destinations) {
+        return Err(ServiceError::VerticalStreaming.to_string());
+    }
     let setup = service
         .set_destinations(destinations)
         .map_err(|e| e.to_string())?;
-    streaming.sync(stream_targets(&setup, &service.streamed(), |id| {
-        Keychain.key(id)
-    }));
+    sync_live(&app, &setup, &service.streamed())?;
     Ok(setup)
 }

@@ -1,8 +1,7 @@
-use super::super::error::Result;
+use super::super::error::{Result, ServiceError};
 use crate::catalog::{Operation, OperationError};
 use crate::preview::PreviewHandle;
-#[allow(unused_imports)]
-use crate::setups::support::SetupState;
+use crate::setups::support::{SetupState, vertical_locked};
 use crate::shared::lock;
 use rollive_scene::SceneCommand;
 use rollive_setup::Setup;
@@ -42,6 +41,14 @@ impl Operation<AppHandle> for ApplySceneCommand {
 fn perform(app: AppHandle, command: SceneCommand) -> Result<Setup> {
     let state = app.state::<SetupState>();
     let preview = app.state::<PreviewHandle>();
+    let locked = match command {
+        SceneCommand::CreateVertical { .. } => vertical_locked(&app, false),
+        SceneCommand::RemoveVertical => vertical_locked(&app, true),
+        _ => false,
+    };
+    if locked {
+        return Err(ServiceError::VerticalOnAir);
+    }
     tracing::debug!(?command, "scene command");
     lock(&state).apply_during(command, preview.transition().transitioning())
 }

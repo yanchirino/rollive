@@ -7,7 +7,11 @@ export type UpdateInfo = {
   version: string;
   currentVersion: string;
   /**
-   * Release notes, one change per line.
+   * The release text, as Markdown.
    */
-  notes: Array<string>;
+  notes: string;
+  /**
+   * When it was published, in Unix milliseconds.
+   */
+  publishedAt: number | null;
 };

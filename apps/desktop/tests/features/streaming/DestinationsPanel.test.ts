@@ -17,6 +17,7 @@ import type { Destination } from '$src/shared/bindings/Destination';
 import type { LiveStage } from '$src/shared/bindings/LiveStage';
 import type { Setup } from '$src/shared/bindings/Setup';
 import { argsOf, DEFAULT_PREFS, fakeBackend } from '$tests/support/backend';
+import { verticalSetup } from '$tests/support/collection';
 import { destination, setup } from '$tests/support/fixtures';
 import { IDLE_STREAMING } from '$tests/support/statuses';
 
@@ -74,7 +75,9 @@ test('YouTube leads the platforms and upcoming ones are listed without actions',
     names.findIndex((n) => n.includes('Twitch')),
   );
   const upcoming = screen.getByRole('list', { name: 'Próximamente' });
-  expect(within(upcoming).getAllByRole('listitem')).toHaveLength(7);
+  const soon = within(upcoming).getAllByRole('listitem');
+  expect(soon).toHaveLength(7);
+  expect(soon[0]).toHaveTextContent('Instagram');
   expect(within(upcoming).queryByRole('button')).toBeNull();
 });
 
@@ -292,5 +295,78 @@ test('quick consecutive toggles each build on the previous saved state', async (
   await Promise.all(switches.map((toggle) => userEvent.click(toggle)));
   await vi.waitFor(() =>
     expect(sent('set_streamed_destinations').at(-1)).toEqual({ destinations: [] }),
+  );
+});
+
+test('each destination picks the canvas it gets while there are two', async () => {
+  const current: Setup = { ...verticalSetup(), verticalDestinations: ['tw'] };
+  const { calls } = fakeBackend({
+    ['streaming_status']: () => IDLE_STREAMING,
+    ['set_vertical_destinations']: (args) => ({
+      ...current,
+      verticalDestinations: args.destinations,
+    }),
+  });
+  setups.active = current;
+  render(DestinationsPanel, { setup: current, all: [twitch, home] });
+  const picker = (name: string) => within(screen.getByRole('radiogroup', { name }));
+  expect(
+    picker('Formato de transmisión de janedoe').getByRole('radio', { name: '9:16' }),
+  ).toBeChecked();
+  await userEvent.click(
+    picker('Formato de transmisión de Casa').getByRole('radio', { name: '9:16' }),
+  );
+  await userEvent.click(
+    picker('Formato de transmisión de janedoe').getByRole('radio', { name: '16:9' }),
+  );
+  expect(argsOf(calls, 'set_vertical_destinations')).toEqual([
+    { destinations: ['tw', 'home'] },
+    { destinations: ['home'] },
+  ]);
+});
+
+test.each([
+  { state: 'live', current: verticalSetup(), active: true, shown: '9:16' },
+  { state: 'without a vertical canvas', current: setup('A'), active: false, shown: '16:9' },
+])('the format is locked $state', async ({ current, active, shown }) => {
+  const saved: Setup = { ...current, verticalDestinations: ['tw'] };
+  const { calls } = fakeBackend({});
+  Object.assign(streaming, { active });
+  setups.active = saved;
+  render(DestinationsPanel, { setup: saved, all: [twitch] });
+  const group = screen.getByRole('radiogroup', { name: 'Formato de transmisión de janedoe' });
+  for (const option of within(group).getAllByRole('radio')) expect(option).toBeDisabled();
+  expect(within(group).getByRole('radio', { name: shown })).toBeChecked();
+  await userEvent.click(within(group).getByRole('radio', { name: '16:9' }));
+  expect(argsOf(calls, 'set_vertical_destinations')).toEqual([]);
+});
+
+test('while live the format shown is the one the link streams, whatever the setup says', () => {
+  const saved: Setup = { ...verticalSetup(), verticalDestinations: ['home'] };
+  const links = [
+    { id: 'tw', vertical: true, state: 'live', bytesSent: 0 },
+    { id: 'home', vertical: false, state: 'live', bytesSent: 0 },
+  ];
+  Object.assign(streaming, { active: true, links });
+  render(DestinationsPanel, { setup: saved, all: [twitch, home] });
+  const shown = (name: string, format: string) =>
+    within(screen.getByRole('radiogroup', { name: `Formato de transmisión de ${name}` })).getByRole(
+      'radio',
+      { name: format },
+    );
+  expect(shown('janedoe', '9:16')).toBeChecked();
+  expect(shown('Casa', '16:9')).toBeChecked();
+});
+
+test('a destination held to 9:16 cannot return in a setup without the vertical format', () => {
+  Object.assign(streaming, { active: true, vertical: ['tw'] });
+  const { rerender } = render(DestinationsPanel, { setup: setup('A'), all: [twitch, home] });
+  expect(screen.getByRole('switch', { name: 'Emitir a janedoe' })).toBeDisabled();
+  expect(screen.getByRole('switch', { name: 'Emitir a Casa' })).toBeEnabled();
+  expect(
+    screen.getByText('Emitía en 9:16 y este setup no tiene formato vertical'),
+  ).toBeInTheDocument();
+  return rerender({ setup: verticalSetup() }).then(() =>
+    expect(screen.getByRole('switch', { name: 'Emitir a janedoe' })).toBeEnabled(),
   );
 });

@@ -22,7 +22,7 @@ fi
 
 mkdir -p "$frameworks"
 # A development bundle has no app around it; helpers find this process through its identifier.
-if [[ ! -f "$frameworks/../Info.plist" ]]; then
+if [[ ! -d "$frameworks/../MacOS" ]]; then
   cat >"$frameworks/../Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">

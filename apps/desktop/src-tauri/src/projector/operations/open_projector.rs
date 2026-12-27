@@ -1,12 +1,15 @@
+use super::super::default_geometry::default_geometry;
 use super::super::error::Result;
 use super::super::windows;
 use crate::catalog::{Operation, OperationError};
 #[allow(unused_imports)]
 use crate::projector::commands::*;
+use crate::setups::support::SetupState;
+use crate::shared::lock;
 use rollive_setup::{MonitorId, Projector, ProjectorKind, ProjectorPlacement, WindowGeometry};
 use schemars::JsonSchema;
 use serde::Deserialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -52,7 +55,11 @@ async fn perform(
     let placement = match (monitor, window) {
         (Some(monitor), _) => ProjectorPlacement::Monitor(monitor),
         (None, Some(geometry)) => ProjectorPlacement::Window(geometry),
-        (None, None) => ProjectorPlacement::Window(windows::DEFAULT_GEOMETRY),
+        (None, None) => {
+            let setups = app.state::<SetupState>();
+            let setups = lock(&setups);
+            ProjectorPlacement::Window(default_geometry(setups.active(), kind))
+        }
     };
     windows::open(&app, &Projector { kind, placement })
 }

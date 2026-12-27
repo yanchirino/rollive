@@ -126,7 +126,7 @@ pub use studio_prefs::StudioPrefs;
 pub use transition::Transition;
 pub use transitions::Transitions;
 pub use update_prefs::UpdatePrefs;
-pub use video::{COMMON_FRAME_RATES, DownscaleFilter, FrameRate, VideoSettings};
+pub use video::{COMMON_FRAME_RATES, DownscaleFilter, FrameRate, OutputCanvas, VideoSettings};
 pub use virtual_camera_output::VirtualCameraOutput;
 pub use window_geometry::WindowGeometry;
 pub use youtube_latency::YoutubeLatency;

@@ -11,6 +11,13 @@ export function zoneOf(db: number): MeterZone {
   return db >= WARN_DB ? 'warn' : 'ok';
 }
 
+/** Where each zone starts and ends, quietest first. */
+export const METER_ZONES: readonly { zone: MeterZone; from: number; to: number }[] = [
+  { zone: 'ok', from: METER_MIN_DB, to: WARN_DB },
+  { zone: 'warn', from: WARN_DB, to: CLIP_DB },
+  { zone: 'clip', from: CLIP_DB, to: METER_MAX_DB },
+];
+
 /** 0…1 position of `db` on the meter. */
 export function scaleOf(db: number): number {
   return clamp((db - METER_MIN_DB) / (METER_MAX_DB - METER_MIN_DB), 0, 1);

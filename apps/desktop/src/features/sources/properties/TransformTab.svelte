@@ -1,5 +1,6 @@
 <script lang="ts">
   import { CROPPING_BOUNDS } from '../../transform/itemMatrix';
+  import type { Point } from '../../transform/Point';
   import type { Size } from '../../transform/Size';
   import { PERCENT } from '$src/shared/units/units';
   import { Scan } from '@lucide/svelte';
@@ -19,8 +20,13 @@
   import { previewLayer } from '../../canvas/previewLayers';
   import { changeBounds } from '../../transform/changeBounds';
   import { commitTransforms } from '../../transform/commitTransforms';
+  import { centerItems } from '../../transform/centerItems';
+  import { CenterAxis } from '../../transform/CenterAxis';
   import { itemArea } from '../../transform/itemArea';
   import { resetTransform } from '../../transform/resetTransform';
+  import { toScreen, type ScreenMode } from '../../transform/toScreen';
+  import { unboxed } from '../../transform/unboxed';
+  import { zoomAt } from '../../transform/zoomAt';
   import { sizeOf } from '../size/sizeOf';
   import AlignGrid from './AlignGrid.svelte';
 
@@ -71,6 +77,11 @@
     { key: 'top', label: 'transform.cropTop', suffix: 'transform.cropTopShort' },
     { key: 'bottom', label: 'transform.cropBottom', suffix: 'transform.cropBottomShort' },
   ];
+  const screens: readonly { mode: ScreenMode; label: MessageKey }[] = [
+    { mode: 'fit', label: 'menu.fitScreen' },
+    { mode: 'fill', label: 'menu.fillScreen' },
+    { mode: 'stretch', label: 'menu.stretchScreen' },
+  ];
   const DECIMALS = 10;
   const isScale = (key: Numeric) => key === 'scaleX' || key === 'scaleY';
   const boundsOptions = $derived(
@@ -80,19 +91,23 @@
   const unbounded = $derived(tr.bounds === 'none');
   const native = $derived(sizeOf(item.source, sources));
   const area = $derived(itemArea(tr, native));
-  const shown = (key: Numeric) =>
-    String(Math.round((isScale(key) ? tr[key] * PERCENT : tr[key]) * DECIMALS) / DECIMALS);
+  /** Scale and crop as the canvas shows them, whatever the box does. */
+  const free = $derived(unboxed(tr, native));
+  const rounded = (value: number) => String(Math.round(value * DECIMALS) / DECIMALS);
+  const shown = (key: Numeric) => rounded(isScale(key) ? free[key] * PERCENT : tr[key]);
   let values = $derived(
     Object.fromEntries(
       [...position, ...scaleFields, ...boxFields, rotation].map((f) => [f.key, shown(f.key)]),
     ) as Record<Numeric, string>,
   );
   let crops = $derived(
-    Object.fromEntries(cropFields.map((f) => [f.key, String(tr.crop[f.key])])) as Record<
+    Object.fromEntries(cropFields.map((f) => [f.key, String(free.crop[f.key])])) as Record<
       CropSide,
       string
     >,
   );
+
+  let zoom = $derived(rounded(free.scaleX * PERCENT));
 
   function set(change: Partial<Transform>) {
     return replace({ ...tr, ...change });
@@ -100,11 +115,25 @@
 
   function setNumber(key: Numeric) {
     const value = Number(values[key]) || 0;
-    return set({ [key]: isScale(key) ? value / PERCENT : value });
+    return isScale(key) ? replace({ ...free, [key]: value / PERCENT }) : set({ [key]: value });
   }
 
   function setCrop(side: CropSide) {
-    return set({ crop: { ...tr.crop, [side]: Math.max(0, Math.round(Number(crops[side]) || 0)) } });
+    const pixels = Math.max(0, Math.round(Number(crops[side]) || 0));
+    return replace({ ...free, crop: { ...free.crop, [side]: pixels } });
+  }
+
+  function setZoom() {
+    const factor = Number(zoom) / (free.scaleX * PERCENT);
+    if (!(factor > 0)) return;
+    const centre: Point = [area.x + area.width / 2, area.y + area.height / 2];
+    return replace(zoomAt(tr, native, factor, centre));
+  }
+
+  function center() {
+    const only = { id: item.id, transform: tr, source: native };
+    const [placed] = centerItems([only], canvas, CenterAxis.Both);
+    if (placed) return replace(placed.transform);
   }
 
   function replace(transform: Transform) {
@@ -159,6 +188,21 @@
             scene: `${Math.round(area.width)}×${Math.round(area.height)}`,
           })}
         </output>
+      </div>
+    {/if}
+    {#if native}
+      <div class="field">
+        <span>{t('transform.zoom')}</span>
+        <div class="pair">
+          <Field
+            bind:value={zoom}
+            label={t('transform.zoom')}
+            type="number"
+            mono
+            suffix={t('units.percent')}
+            onchange={setZoom}
+          />
+        </div>
       </div>
     {/if}
     <div class="field">
@@ -218,7 +262,11 @@
         {/each}
       </div>
     </div>
-    <div class="reset">
+    <div class="actions">
+      {#each screens as { mode, label } (mode)}
+        <Button onclick={() => replace(toScreen(tr, canvas, mode))}>{t(label)}</Button>
+      {/each}
+      <Button onclick={center}>{t('menu.center')}</Button>
       <Button onclick={() => replace(resetTransform())}>
         <Icon icon={Scan} />{t('transform.reset')}
       </Button>
@@ -297,9 +345,10 @@
     border-top: 1px solid var(--color-border-subtle);
   }
 
-  .reset {
-    display: flex;
-    justify-content: flex-end;
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
   }
 
   .mono {

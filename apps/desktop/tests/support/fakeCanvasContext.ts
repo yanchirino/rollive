@@ -4,23 +4,22 @@ export interface PaintedRect {
   y: number;
   width: number;
   height: number;
+  alpha: number;
 }
 
 /** Minimal 2D context recording what is painted; jsdom has no canvas. */
 export function fakeCanvasContext() {
   const rects: PaintedRect[] = [];
-  const stops: [number, string][] = [];
-  const gradient = { addColorStop: (offset: number, color: string) => stops.push([offset, color]) };
   const context = {
     fillStyle: '' as string | object,
+    globalAlpha: 1,
     clearRect: vi.fn(),
     setTransform: vi.fn(),
-    createLinearGradient: () => gradient,
     fillRect(x: number, y: number, width: number, height: number) {
-      rects.push({ style: context.fillStyle, x, y, width, height });
+      rects.push({ style: context.fillStyle, x, y, width, height, alpha: context.globalAlpha });
     },
   };
-  return { context, rects, stops, gradient };
+  return { context, rects };
 }
 
 export const asContext = (fake: object) => fake as unknown as CanvasRenderingContext2D;

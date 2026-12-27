@@ -1,4 +1,4 @@
-use rollive_setup::{ColorSettings, FrameRate, VideoEncoderSettings};
+use rollive_setup::{ColorSettings, FrameRate, OutputCanvas, VideoEncoderSettings};
 
 use super::picture_key::PictureKey;
 
@@ -6,6 +6,7 @@ use super::picture_key::PictureKey;
 /// share one encoder.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct EncoderSettings {
+    pub canvas: OutputCanvas,
     pub width: u32,
     pub height: u32,
     pub rate: FrameRate,
@@ -21,6 +22,7 @@ pub struct EncoderSettings {
 impl EncoderSettings {
     pub fn picture_key(&self) -> PictureKey {
         PictureKey {
+            canvas: self.canvas,
             size: (self.width, self.height),
             color: self.color,
         }

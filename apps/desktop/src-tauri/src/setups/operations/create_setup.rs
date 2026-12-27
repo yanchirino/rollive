@@ -6,8 +6,10 @@ use tauri::{AppHandle, Manager};
 use crate::catalog::{Operation, OperationError};
 use crate::encoding::video_encoders;
 use crate::preview::PreviewHandle;
+use crate::setups::ServiceError;
 use crate::setups::support::{SetupState, refresh_stingers};
 use crate::shared::lock;
+use crate::streaming::StreamingHandle;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -33,6 +35,9 @@ impl Operation<AppHandle> for CreateSetup {
         let setup = {
             let state = app.state::<SetupState>();
             let mut service = lock(&state);
+            if app.state::<StreamingHandle>().streams_vertical() {
+                return Err(ServiceError::VerticalStreaming.into());
+            }
             service.create(&args.name, args.kind, &args.first_scene)?;
             service.configure(|setup| {
                 setup.stream.encoder = setup.stream.encoder.switched_to(encoder);

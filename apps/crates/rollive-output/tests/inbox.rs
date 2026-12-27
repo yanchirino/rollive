@@ -61,10 +61,10 @@ fn a_full_inbox_holds_up_its_encoder_without_losing_packets() {
     assert!(poster.queued_ms() >= TIGHT_MS, "{}", poster.queued_ms());
     let held = video_packets(inbox.drain());
     assert!(held < FRAMES as usize / 2, "{held}");
-    assert!(!inbox.is_stalled());
-    assert_eq!(poster.queued_ms(), 0);
     drop(subscription);
     let received = held + video_packets(inbox.drain());
+    assert!(!inbox.is_stalled());
+    assert_eq!(poster.queued_ms(), 0);
     let stats = pool.stats();
     assert!(stats.skipped_frames > 0);
     assert_eq!(received as u64, stats.total_frames - stats.skipped_frames);

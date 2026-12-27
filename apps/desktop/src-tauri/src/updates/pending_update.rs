@@ -41,8 +41,10 @@ impl PendingUpdate {
         *lock(&self.package) = Some(package);
     }
 
-    pub fn is_ready(&self) -> bool {
-        lock(&self.package).is_some()
+    /// Bytes of the downloaded package, once there is one.
+    #[allow(clippy::cast_precision_loss, reason = "far below 2^53 bytes")]
+    pub fn package_size(&self) -> Option<f64> {
+        lock(&self.package).as_ref().map(|p| p.len() as f64)
     }
 
     pub fn take_package(&self) -> Option<Vec<u8>> {

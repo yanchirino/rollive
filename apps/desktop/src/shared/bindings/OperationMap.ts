@@ -59,6 +59,7 @@ import type { MultiviewCell } from './MultiviewCell';
 import type { MultiviewLayoutCellsArgs } from './MultiviewLayoutCellsArgs';
 import type { NoArgs } from './NoArgs';
 import type { OpenProjectorArgs } from './OpenProjectorArgs';
+import type { OrderSetupsArgs } from './OrderSetupsArgs';
 import type { Platform } from './Platform';
 import type { PlatformCategory } from './PlatformCategory';
 import type { PlatformLive } from './PlatformLive';
@@ -99,6 +100,7 @@ import type { SetTileLabelsArgs } from './SetTileLabelsArgs';
 import type { SetTrackNamesArgs } from './SetTrackNamesArgs';
 import type { SetTransitionDurationArgs } from './SetTransitionDurationArgs';
 import type { SetTunnelTokenArgs } from './SetTunnelTokenArgs';
+import type { SetVerticalDestinationsArgs } from './SetVerticalDestinationsArgs';
 import type { SetVirtualCameraOutputArgs } from './SetVirtualCameraOutputArgs';
 import type { Setup } from './Setup';
 import type { SetupName } from './SetupName';
@@ -122,6 +124,7 @@ import type { WindowInfo } from './WindowInfo';
 
 export type OperationMap = {
   list_setups: { args: NoArgs; result: Array<SetupSummary> };
+  order_setups: { args: OrderSetupsArgs; result: Array<SetupSummary> };
   active_setup: { args: NoArgs; result: Setup | null };
   create_setup: { args: CreateSetupArgs; result: Setup };
   duplicate_setup: { args: DuplicateSetupArgs; result: Setup };
@@ -203,6 +206,7 @@ export type OperationMap = {
   source_sizes: { args: NoArgs; result: Array<SourceSize> };
   restart_capture: { args: RestartCaptureArgs; result: null };
   stopped_captures: { args: NoArgs; result: Array<SourceId> };
+  screen_denied: { args: NoArgs; result: boolean };
   capture_audio_sources: { args: NoArgs; result: Array<SourceId> };
   available_filters: { args: NoArgs; result: Array<FilterType> };
   open_projector: { args: OpenProjectorArgs; result: string };
@@ -248,13 +252,14 @@ export type OperationMap = {
   system_stats: { args: NoArgs; result: SystemStats };
   start_streaming: { args: NoArgs; result: StreamingStatus };
   set_streamed_destinations: { args: SetStreamedDestinationsArgs; result: Setup };
+  set_vertical_destinations: { args: SetVerticalDestinationsArgs; result: Setup };
   stop_streaming: { args: NoArgs; result: StreamingStatus };
   streaming_status: { args: NoArgs; result: StreamingStatus };
   set_stream_key: { args: SetStreamKeyArgs; result: null };
   has_stream_key: { args: HasStreamKeyArgs; result: boolean };
   update_overview: { args: NoArgs; result: UpdateOverview };
   check_for_update: { args: NoArgs; result: UpdateStatus };
-  download_update: { args: NoArgs; result: null };
+  download_update: { args: NoArgs; result: number };
   install_update: { args: NoArgs; result: null };
   virtual_camera_status: { args: NoArgs; result: VirtualCameraStatus };
   start_virtual_camera: { args: NoArgs; result: VirtualCameraStatus };

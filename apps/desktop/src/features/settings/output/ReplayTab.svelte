@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Clock, HardDrive, Power, RotateCcwClock, TextCursorInput } from '@lucide/svelte';
   import SettingGroups from '../SettingGroups.svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import NumberField from '$src/shared/ui/NumberField.svelte';
@@ -18,11 +19,11 @@
 </script>
 
 <SettingGroups>
-  <SettingGroup title={t('output.replay')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('output.replayOn')}>
+  <SettingGroup icon={RotateCcwClock} title={t('output.replay')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Power} label={t('output.replayOn')}>
       <Toggle bind:checked={replay.enabled} label={t('output.replayOn')} />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('output.replayLength')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Clock} label={t('output.replayLength')}>
       <NumberField
         bind:value={replay.seconds}
         label={t('output.replayLength')}
@@ -31,7 +32,7 @@
         suffix={t('encoder.s')}
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('output.replaySize')}>
+    <FormRow layout={FormRowLayout.Setting} icon={HardDrive} label={t('output.replaySize')}>
       <NumberField
         bind:value={replay.megabytes}
         label={t('output.replaySize')}
@@ -40,10 +41,10 @@
         suffix={t('output.mb')}
       />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('output.replayPrefix')}>
+    <FormRow layout={FormRowLayout.Setting} icon={TextCursorInput} label={t('output.replayPrefix')}>
       <Field bind:value={replay.prefix} label={t('output.replayPrefix')} />
     </FormRow>
-    <FormRow layout={FormRowLayout.Setting} label={t('output.replaySuffix')}>
+    <FormRow layout={FormRowLayout.Setting} icon={TextCursorInput} label={t('output.replaySuffix')}>
       <Field bind:value={replay.suffix} label={t('output.replaySuffix')} />
     </FormRow>
   </SettingGroup>

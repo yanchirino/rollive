@@ -13,7 +13,7 @@ use crate::recording::RecordingSettings;
 use crate::setup_kind::SetupKind;
 use crate::stream::StreamSettings;
 use crate::transitions::Transitions;
-use crate::video::VideoSettings;
+use crate::video::{OutputCanvas, VideoSettings};
 use crate::virtual_camera_output::VirtualCameraOutput;
 
 pub(crate) const CURRENT_VERSION: u32 = crate::migrations::LATEST;
@@ -38,6 +38,13 @@ pub struct Setup {
     /// App-wide destinations this setup streams to.
     #[serde(default)]
     pub destinations: Vec<uuid::Uuid>,
+    /// Destinations that get the vertical canvas while the setup has one.
+    #[serde(
+        default,
+        rename = "verticalDestinations",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub vertical_destinations: Vec<uuid::Uuid>,
     /// Destinations an older file carried itself, until they join the app-wide list.
     #[serde(
         default,
@@ -72,6 +79,7 @@ impl Setup {
             recording: RecordingSettings::default(),
             stream: StreamSettings::default(),
             destinations: Vec::new(),
+            vertical_destinations: Vec::new(),
             imported_destinations: Vec::new(),
             broadcast: BroadcastInfo::default(),
             transitions: Transitions::default(),
@@ -88,6 +96,31 @@ impl Setup {
             .filter(|d| self.destinations.contains(&d.id))
             .cloned()
             .collect()
+    }
+
+    /// The canvas a destination streams.
+    pub fn canvas_of(&self, destination: uuid::Uuid) -> OutputCanvas {
+        if self.scenes.vertical.is_some() && self.vertical_destinations.contains(&destination) {
+            OutputCanvas::Vertical
+        } else {
+            OutputCanvas::Main
+        }
+    }
+
+    /// The pixel size `canvas` is composed at.
+    pub fn canvas_size(&self, canvas: OutputCanvas) -> (u32, u32) {
+        match (canvas, &self.scenes.vertical) {
+            (OutputCanvas::Vertical, Some(vertical)) => vertical.size(),
+            _ => self.video.base(),
+        }
+    }
+
+    /// The pixel size outputs of `canvas` have; the vertical one goes out as it is.
+    pub fn output_size(&self, canvas: OutputCanvas) -> (u32, u32) {
+        match (canvas, &self.scenes.vertical) {
+            (OutputCanvas::Vertical, Some(vertical)) => vertical.size(),
+            _ => self.video.output(),
+        }
     }
 
     /// Drops what points at something that no longer exists: hotkeys of removed scenes,

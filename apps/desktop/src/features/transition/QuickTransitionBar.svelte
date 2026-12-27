@@ -29,6 +29,20 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 6px;
+  }
+
+  .quick > :global(.btn) {
+    flex: 1 1 auto;
+    height: 28px;
+    padding: 0 var(--space-sm);
+  }
+
+  .quick :global(.trigger) {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-overlay);
   }
 </style>

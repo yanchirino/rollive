@@ -179,6 +179,7 @@ fn picture(readout: Option<Readout>) -> Option<Arc<dyn Picture>> {
 
 fn encoder_settings(size: (u32, u32), encoder: VideoEncoderSettings) -> EncoderSettings {
     EncoderSettings {
+        canvas: rollive_setup::OutputCanvas::Main,
         width: size.0,
         height: size.1,
         rate: FrameRate::new(FPS, 1),

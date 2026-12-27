@@ -1,6 +1,6 @@
 import { AppEvent } from '$src/shared/bindings/AppEvent';
 import { render, screen } from '@testing-library/svelte';
-import TransitionBar from '$src/features/transition/TransitionBar.svelte';
+import TransitionsPanel from '$src/features/transition/TransitionsPanel.svelte';
 import {
   transitionState,
   watchTransitionState,
@@ -22,12 +22,12 @@ test('take is disabled while a transition runs', async () => {
   const setup = richSetup();
   const [first, second] = setup.scenes.scenes;
   setup.scenes.preview = second?.id ?? null;
-  render(TransitionBar, {
+  render(TransitionsPanel, {
     transitions: setup.transitions,
     collection: setup.scenes,
     studioMode: true,
   });
-  const take = screen.getByRole('button', { name: 'Transicionar' });
+  const take = screen.getByRole('button', { name: 'Transición' });
   expect(take).toBeEnabled();
   emitEvent(handler, AppEvent['transition-state'], true);
   expect(transitionState.running).toBe(true);

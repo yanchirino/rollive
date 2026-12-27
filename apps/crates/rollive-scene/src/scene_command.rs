@@ -41,6 +41,20 @@ pub enum SceneCommand {
         from: usize,
         to: usize,
     },
+    /// Adds the vertical canvas with one scene per main scene; `width` and `height` are the main
+    /// canvas's.
+    CreateVertical {
+        width: u32,
+        height: u32,
+        sizes: Vec<SourceSize>,
+    },
+    RemoveVertical,
+    AddVerticalScene {
+        name: String,
+    },
+    LinkVertical {
+        linked: bool,
+    },
     /// `None` switches to the scene with the current transition again.
     SetSceneTransition {
         scene: SceneId,
@@ -197,6 +211,7 @@ impl SceneCommand {
         !matches!(
             self,
             Self::SetProgram { .. }
+                | Self::LinkVertical { .. }
                 | Self::SetPreview { .. }
                 | Self::Take { .. }
                 | Self::ResolveLegacy { .. }

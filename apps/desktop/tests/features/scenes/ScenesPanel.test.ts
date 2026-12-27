@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import ScenesPanel from '$src/features/scenes/ScenesPanel.svelte';
 import { sceneShortcut } from '$src/features/scenes/sceneShortcut';
@@ -8,10 +8,12 @@ import {
   closeSceneTransition,
   sceneTransitionDialog,
 } from '$src/features/transition/sceneTransitionState.svelte';
+import type { Hotkey } from '$src/shared/bindings/Hotkey';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
-import { dataTransfer } from '$tests/support/dataTransfer';
-import { richSetup } from '$tests/support/collection';
+import { dragRow } from '$tests/support/drag';
+import { StudioCanvas } from '$src/features/studio/StudioCanvas';
+import { richSetup, verticalSetup } from '$tests/support/collection';
 
 function backend() {
   const current = richSetup();
@@ -25,8 +27,20 @@ test('marks program and preview and shows shortcuts', () => {
   const rows = screen.getAllByRole('listitem');
   expect(at(rows, 0)).toHaveTextContent(/Conversación.*Programa/);
   expect(at(rows, 1)).toHaveTextContent(/Pantalla.*Previa/);
-  expect(screen.getByText('⌘3')).toBeInTheDocument();
-  expect(sceneShortcut(9)).toBeNull();
+});
+
+test('a shortcut belongs to its scene, wherever the scene is in the list', async () => {
+  backend();
+  studio.studioMode = false;
+  const { scenes } = richSetup();
+  const hotkeys: Hotkey[] = [
+    { target: { type: 'scene', scene: 's3' }, bindings: ['CmdOrCtrl+Shift+3'] },
+  ];
+  expect(sceneShortcut(hotkeys, 's2')).toBeNull();
+  const { rerender } = render(ScenesPanel, { collection: scenes, hotkeys });
+  expect(at(screen.getAllByRole('listitem'), 2)).toHaveTextContent(/Pausa.*⌘⇧3/);
+  await rerender({ collection: { ...scenes, scenes: [...scenes.scenes].reverse() } });
+  expect(screen.getByText('⌘⇧3').closest('li')).toHaveTextContent('Pausa');
 });
 
 test('click cues preview in studio mode and program otherwise', async () => {
@@ -49,11 +63,7 @@ test('add opens the new scene dialog and rows reorder by drag', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Añadir escena' }));
   expect(studio.view).toBe(View.CreateScene);
   const items = screen.getAllByRole('listitem');
-  const transfer = dataTransfer();
-  await fireEvent.dragStart(at(items, 2), { dataTransfer: transfer });
-  await fireEvent.dragOver(at(items, 0), { dataTransfer: transfer });
-  await fireEvent.drop(at(items, 0), { dataTransfer: transfer });
-  await fireEvent.drop(at(items, 2), { dataTransfer: transfer });
+  dragRow(items, 2, 0);
   expect(sceneCommands(calls)).toEqual([{ op: 'moveScene', from: 2, to: 0 }]);
 });
 
@@ -97,4 +107,46 @@ test('the scene menu opens its own transition', async () => {
   await userEvent.click(screen.getByRole('menuitem', { name: 'Transición de la escena' }));
   expect(sceneTransitionDialog.scene).toBe('s3');
   closeSceneTransition();
+});
+
+test('both canvases offer the same scene menu, and linked rows share their transition', async () => {
+  backend();
+  const { scenes } = verticalSetup();
+  const open = async (row: number) => {
+    await userEvent.click(
+      at(screen.getAllByRole('button', { name: 'Opciones de la escena' }), row),
+    );
+    return screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
+  };
+  const { unmount } = render(ScenesPanel, { collection: scenes });
+  const main = await open(1);
+  unmount();
+  const view = render(ScenesPanel, { collection: scenes, canvas: StudioCanvas.Vertical });
+  expect(await open(1)).toEqual(main);
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Transición de la escena' }));
+  expect(sceneTransitionDialog.scene).toBe('s2');
+  await view.rerender({ collection: verticalSetup(false).scenes });
+  await open(1);
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Transición de la escena' }));
+  expect(sceneTransitionDialog.scene).toBe('v2');
+  closeSceneTransition();
+});
+
+test('the vertical list drives, adds and reorders its own scenes', async () => {
+  const { calls } = backend();
+  studio.studioMode = false;
+  render(ScenesPanel, { collection: verticalSetup().scenes, canvas: StudioCanvas.Vertical });
+  expect(screen.getByText('· 9:16')).toBeInTheDocument();
+  expect(screen.queryByText(/⌘/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Pantalla' }));
+  expect(studio.canvas).toBe(StudioCanvas.Vertical);
+  await userEvent.click(screen.getByRole('button', { name: 'Añadir escena' }));
+  const items = screen.getAllByRole('listitem');
+  dragRow(items, 1, 0);
+  expect(sceneCommands(calls)).toEqual([
+    { op: 'setProgram', scene: 'v2' },
+    { op: 'addVerticalScene', name: 'Escena 3' },
+    { op: 'moveScene', from: 4, to: 3 },
+  ]);
+  studio.canvas = StudioCanvas.Main;
 });

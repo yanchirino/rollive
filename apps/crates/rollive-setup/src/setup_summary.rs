@@ -1,3 +1,4 @@
+use rollive_scene::SceneKind;
 use serde::{Deserialize, Serialize};
 
 use crate::setup::Setup;
@@ -13,6 +14,7 @@ pub struct SetupSummary {
     pub scenes: usize,
     pub sources: usize,
     pub video: VideoSettings,
+    pub vertical: bool,
 }
 
 impl From<&Setup> for SetupSummary {
@@ -20,9 +22,15 @@ impl From<&Setup> for SetupSummary {
         Self {
             name: setup.name.clone(),
             kind: setup.kind,
-            scenes: setup.scenes.scenes.len(),
+            scenes: setup
+                .scenes
+                .scenes
+                .iter()
+                .filter(|scene| scene.kind == SceneKind::Scene)
+                .count(),
             sources: setup.scenes.sources.len(),
             video: setup.video,
+            vertical: setup.scenes.vertical.is_some(),
         }
     }
 }

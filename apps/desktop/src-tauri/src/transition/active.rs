@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use rollive_scene::{SceneId, SourceId, TransitionKind};
+use rollive_scene::{SourceId, TransitionKind};
 
 use super::audio_mix::audio_mix;
 use super::chosen_transition::ChosenTransition;
@@ -15,11 +15,9 @@ use super::transition_frame::TransitionFrame;
 use super::transition_mode::TransitionMode;
 use crate::media::MediaFrame;
 
-/// A scene switch in flight, from `from` to `to`; `None` is black.
+/// A scene transition in flight.
 #[derive(Debug)]
 pub struct ActiveTransition {
-    pub from: Option<SceneId>,
-    pub to: Option<SceneId>,
     /// Texture slots the stinger clip and its separate matte are uploaded to.
     pub textures: StingerTextures,
     chosen: ChosenTransition,
@@ -34,7 +32,6 @@ impl ActiveTransition {
     /// Starts `chosen`; a stinger plays `preloaded` when it holds the same clip, and is marked
     /// unreadable when its file cannot be opened.
     pub fn start(
-        (from, to): (Option<SceneId>, Option<SceneId>),
         chosen: ChosenTransition,
         mode: TransitionMode,
         preloaded: Option<StingerClip>,
@@ -56,8 +53,6 @@ impl ActiveTransition {
             _ => StingerState::None,
         };
         Self {
-            from,
-            to,
             textures: StingerTextures {
                 clip: SourceId::new(),
                 matte: SourceId::new(),

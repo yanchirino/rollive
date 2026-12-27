@@ -24,8 +24,14 @@ interface SetupState {
 
 export const setups = $state<SetupState>({ list: [], active: null });
 
-async function refreshList(): Promise<void> {
+export async function refreshList(): Promise<void> {
   setups.list = await operate('list_setups', {});
+}
+
+export async function moveSetup(from: number, to: number): Promise<void> {
+  const names = setups.list.map((s) => s.name);
+  names.splice(to, 0, ...names.splice(from, 1));
+  setups.list = await operate('order_setups', { names });
 }
 
 /** Loads the last active setup; returns whether one exists. */
@@ -139,6 +145,15 @@ function serial(task: (setup: Setup) => Promise<Setup>): Promise<void> {
 export function setDestinations(change: (current: string[]) => string[]): Promise<void> {
   return serial((setup) =>
     operate('set_streamed_destinations', { destinations: change(setup.destinations) }),
+  );
+}
+
+/** Picks which destinations get the vertical canvas instead of the main one. */
+export function setVerticalDestinations(change: (current: string[]) => string[]): Promise<void> {
+  return serial((setup) =>
+    operate('set_vertical_destinations', {
+      destinations: change(setup.verticalDestinations ?? []),
+    }),
   );
 }
 

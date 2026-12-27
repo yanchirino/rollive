@@ -5,7 +5,7 @@ use rollive_setup::Setup;
 
 use super::naming::Naming;
 use super::recording_job::RecordingJob;
-use crate::encoding::{recording_encoder, recording_request};
+use crate::encoding::{recording_encoder, recording_request, vertical_request};
 
 const APP_FOLDER: &str = "Rollive";
 const MICROS_PER_MINUTE: i64 = 60_000_000;
@@ -75,6 +75,12 @@ pub fn recording_job(setup: &Setup, dir: &Path) -> RecordingJob {
         plan: recording_plan(setup, dir),
         request: recording_request(setup),
         naming: Naming::of(setup),
+        vertical: setup.scenes.vertical.map(|_| {
+            (
+                vertical_request(setup, recording_request(setup)),
+                Naming::of_vertical(setup),
+            )
+        }),
         iso: setup.recording.iso,
         rate: setup.video.frame_rate(),
         size: setup.video.output(),

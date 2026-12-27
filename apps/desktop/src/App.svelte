@@ -20,6 +20,7 @@
   import { loadOAuthPlatforms } from './features/streaming/accountStore.svelte';
   import { watchSourceSizes } from './features/sources/size/sourceSizes';
   import { watchStoppedCaptures } from './features/sources/capture/stoppedCaptures.svelte';
+  import { watchScreenDenied } from './features/sources/capture/screenDenied.svelte';
   import { watchCaptureAudioSources } from './features/sources/capture/captureAudioSources.svelte';
   import { watchMediaStatuses } from './features/sources/playback/mediaStatuses.svelte';
   import { loadNvidiaAudio } from './features/sources/properties/nvidiaAudio.svelte';
@@ -35,6 +36,7 @@
   import StudioShell from './features/studio/StudioShell.svelte';
   import Multiview from './features/multiview/Multiview.svelte';
   import CreateSceneDialog from './features/scenes/create/CreateSceneDialog.svelte';
+  import MixerWindow from './features/mixer/window/MixerWindow.svelte';
   import AdvancedAudioWindow from './features/mixer/advanced/AdvancedAudioWindow.svelte';
   import SourcePropertiesWindow from './features/sources/properties/SourcePropertiesWindow.svelte';
   import { View } from './features/studio/View';
@@ -42,7 +44,8 @@
   import { itemTransitionDialog } from './features/itemTransition/itemTransitionState.svelte';
   import { closeView, openView, studio } from './features/studio/studioStore.svelte';
   import { loadPrefs, prefs } from './features/settings/prefs/prefsStore.svelte';
-  import { watchUpdates } from './features/updates/updateStore.svelte';
+  import UpdateWindow from './features/updates/UpdateWindow.svelte';
+  import { updates, watchUpdates } from './features/updates/updateStore.svelte';
   import { appHotkey, bindGlobalHotkeys } from './features/hotkeys/bindHotkeys';
   import { runHotkeys } from './features/hotkeys/runHotkey';
   import type { HotkeyTarget } from './shared/bindings/HotkeyTarget';
@@ -84,6 +87,7 @@
       watchSetup(),
       watchSourceSizes(),
       watchStoppedCaptures(),
+      watchScreenDenied(),
       watchCaptureAudioSources(),
       watchMediaStatuses(),
       watchTransitionState(),
@@ -133,6 +137,8 @@
   />
 {:else if studio.view === View.CreateScene && setups.active}
   <CreateSceneDialog setup={setups.active} onclose={closeView} />
+{:else if studio.view === View.Mixer && setups.active}
+  <MixerWindow setup={setups.active} onclose={closeView} />
 {:else if studio.view === View.AdvancedAudio && setups.active}
   <AdvancedAudioWindow setup={setups.active} onclose={closeView} />
 {:else if studio.view === View.Transitions && setups.active}
@@ -142,9 +148,13 @@
 {:else if studio.view === View.AddSource && setups.active}
   {@const collection = setups.active.scenes}
   {@const target = collection.scenes.find(
-    (s) => s.id === editedSceneId(collection, studio.studioMode),
+    (s) => s.id === editedSceneId(collection, studio.studioMode, studio.canvas),
   )}
   {#if target}<AddSourceDialog {collection} {target} onclose={closeView} />{/if}
+{/if}
+
+{#if updates.confirming && updates.ready}
+  <UpdateWindow update={updates.ready} />
 {/if}
 
 <ContextMenu />

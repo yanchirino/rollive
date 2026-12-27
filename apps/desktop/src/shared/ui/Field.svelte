@@ -11,6 +11,8 @@
     invalid?: boolean;
     disabled?: boolean;
     onchange?: () => void;
+    /** Takes Escape for itself, so it does not also close the window around the field. */
+    oncancel?: () => void;
     suffix?: string;
     min?: string;
     max?: string;
@@ -27,11 +29,18 @@
     invalid = false,
     disabled = false,
     onchange,
+    oncancel,
     suffix,
     min,
     max,
     maxlength,
   }: Props = $props();
+
+  function onkeydown(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || !oncancel) return;
+    event.stopPropagation();
+    oncancel();
+  }
 </script>
 
 {#snippet input()}
@@ -51,6 +60,7 @@
     {disabled}
     bind:value
     {onchange}
+    {onkeydown}
     use:focusOnMount={focus}
   />
 {/snippet}
@@ -73,6 +83,8 @@
     background: var(--color-bg-canvas);
     color: var(--color-text-primary);
     font: var(--text-body);
+    /* stylelint-disable-next-line property-no-vendor-prefix -- WebKit only knows the prefixed one */
+    -webkit-user-select: text;
     user-select: text;
   }
 

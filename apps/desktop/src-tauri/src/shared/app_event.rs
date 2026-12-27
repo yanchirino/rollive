@@ -37,6 +37,8 @@ app_events! {
     CaptureAudio => "capture-audio",
     /// Ids of sources whose capture the system stopped.
     CaptureState => "capture-state",
+    /// `true` while the system refuses screen captures.
+    ScreenDenied => "screen-denied",
     /// `true` when a scene transition starts and `false` when it ends.
     TransitionState => "transition-state",
     /// Ids of the stingers that cannot be read, whenever that list changes.

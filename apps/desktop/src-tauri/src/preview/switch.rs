@@ -1,32 +1,56 @@
 use std::time::Instant;
 
-use rollive_render::{Canvas, Compositor, Draw, Rect};
-use rollive_scene::{
-    MatteLayout, MovePlan, SceneId, SourceSize, StingerSettings, TransitionId, TransitionKind,
-};
-use rollive_setup::Setup;
+use rollive_render::Compositor;
+use rollive_scene::{MovePlan, SceneId, SourceSize, StingerSettings, TransitionId, TransitionKind};
+use rollive_setup::{OutputCanvas, Setup};
 
+use super::running_switch::{RunningSwitch, SwitchedCanvas};
 use super::switch_step::SwitchStep;
+use super::switch_steps::SwitchSteps;
 use super::transition_handle::TransitionHandle;
 use crate::transition::{
     ActiveTransition, ChosenTransition, StingerClip, TransitionAudio, TransitionMode,
-    TransitionRequest, effect,
+    TransitionRequest,
 };
 
-/// Tracks what the program shows and the transition between the old and the new picture.
+/// The scene each existing canvas shows; `None` for black.
+type Shown = Vec<(OutputCanvas, Option<SceneId>)>;
+
+fn shown(setup: &Setup) -> Shown {
+    let scenes = &setup.scenes;
+    let vertical = scenes
+        .vertical
+        .map(|_| (OutputCanvas::Vertical, scenes.vertical_on_air()));
+    [(OutputCanvas::Main, scenes.on_air())]
+        .into_iter()
+        .chain(vertical)
+        .collect()
+}
+
+/// A canvas that switched, with the scenes it left and shows now.
+type Change = (OutputCanvas, Option<SceneId>, Option<SceneId>);
+
+fn changes(before: &Shown, now: &Shown) -> Vec<Change> {
+    now.iter()
+        .filter_map(|(canvas, to)| {
+            let (_, from) = before.iter().find(|(c, _)| c == canvas)?;
+            (from != to).then_some((*canvas, *from, *to))
+        })
+        .collect()
+}
+
+/// Tracks what both canvases show and the transitions between their old and new pictures.
 #[derive(Debug, Default)]
 pub struct Switch {
-    started: bool,
-    shown: Option<SceneId>,
-    active: Option<ActiveTransition>,
-    moves: Option<MovePlan>,
+    shown: Shown,
+    running: Vec<RunningSwitch>,
     /// The preloaded stinger's settings and its clip, `None` when it could not be opened.
     preloaded: Option<(StingerSettings, Option<StingerClip>)>,
     unreadable: Option<TransitionId>,
 }
 
 impl Switch {
-    /// Moves along the switch on air; `sizes` gives the sources' pixel sizes when a move
+    /// Moves along the switches on air; `sizes` gives the sources' pixel sizes when a move
     /// transition starts.
     pub fn advance(
         &mut self,
@@ -34,70 +58,79 @@ impl Switch {
         control: &TransitionHandle,
         now: Instant,
         sizes: impl FnOnce() -> Vec<SourceSize>,
-    ) -> Option<SwitchStep> {
+    ) -> SwitchSteps {
         self.preload(setup, now);
-        let target = setup.scenes.on_air();
-        if self.started && self.shown != target {
-            let shown = self.shown;
-            match control.take_request() {
-                Some(TransitionRequest::Cancel) => {
-                    self.active = None;
-                    self.moves = None;
-                }
-                request => {
-                    let (chosen, mode) = match request {
-                        Some(TransitionRequest::Use(chosen)) => {
-                            (chosen, TransitionMode::Auto { started: now })
-                        }
-                        Some(TransitionRequest::Manual(chosen)) => (chosen, TransitionMode::Manual),
-                        _ => (
-                            ChosenTransition::choose(setup, target, None),
-                            TransitionMode::Auto { started: now },
-                        ),
-                    };
-                    let id = chosen.id;
-                    self.moves = match &chosen.kind {
-                        TransitionKind::Move(settings) => Some(MovePlan::new(
-                            &setup.scenes,
-                            (shown, target),
-                            setup.video.base(),
-                            &sizes(),
-                            *settings,
-                        )),
-                        _ => None,
-                    };
-                    let active = ActiveTransition::start(
-                        (shown, target),
-                        chosen,
-                        mode,
-                        self.preloaded_clip(),
-                        now,
-                    );
-                    if active.unreadable() {
-                        self.unreadable = id;
-                    }
-                    self.active = Some(active);
+        let target = shown(setup);
+        let changes = changes(&self.shown, &target);
+        self.shown = target;
+        if !changes.is_empty() {
+            for running in &mut self.running {
+                running
+                    .canvases
+                    .retain(|c| changes.iter().all(|(canvas, ..)| *canvas != c.canvas));
+            }
+            self.start(setup, changes, control.take_request(), now, sizes);
+        }
+        let manual = control.manual();
+        let upright_gone = setup.scenes.vertical.is_none();
+        let mut steps = SwitchSteps::default();
+        self.running.retain_mut(|running| {
+            if running.canvases.is_empty() || (upright_gone && !running.moves_main()) {
+                return false;
+            }
+            let Some(moved) = running.steps(now, manual) else {
+                return false;
+            };
+            for (canvas, step) in moved {
+                match canvas {
+                    OutputCanvas::Main => steps.main = Some(step),
+                    OutputCanvas::Vertical => steps.vertical = Some(step),
                 }
             }
-        }
-        self.started = true;
-        self.shown = target;
-        let manual = control.manual();
-        let moves = &self.moves;
-        let step = self.active.as_mut().and_then(|active| {
-            let frame = active.frame(now, manual)?;
-            Some(SwitchStep {
-                from: active.from,
-                to: active.to,
-                moved: moves.as_ref().map(|plan| plan.frame(frame.t)),
-                frame,
-            })
+            true
         });
-        if step.is_none() {
-            self.active = None;
-            self.moves = None;
+        steps
+    }
+
+    fn start(
+        &mut self,
+        setup: &Setup,
+        changes: Vec<Change>,
+        request: Option<TransitionRequest>,
+        now: Instant,
+        sizes: impl FnOnce() -> Vec<SourceSize>,
+    ) {
+        let (chosen, mode) = match request {
+            Some(TransitionRequest::Cancel) => return,
+            Some(TransitionRequest::Use(chosen)) => (chosen, TransitionMode::Auto { started: now }),
+            Some(TransitionRequest::Manual(chosen)) => (chosen, TransitionMode::Manual),
+            None => (
+                ChosenTransition::choose(setup, changes[0].2, None),
+                TransitionMode::Auto { started: now },
+            ),
+        };
+        let moving = match &chosen.kind {
+            TransitionKind::Move(settings) => Some((*settings, sizes())),
+            _ => None,
+        };
+        let canvases = changes
+            .into_iter()
+            .map(|(canvas, from, to)| SwitchedCanvas {
+                canvas,
+                from,
+                to,
+                moves: moving.as_ref().map(|(settings, sizes)| {
+                    let size = setup.canvas_size(canvas);
+                    MovePlan::new(&setup.scenes, (from, to), size, sizes, *settings)
+                }),
+            })
+            .collect();
+        let id = chosen.id;
+        let active = ActiveTransition::start(chosen, mode, self.preloaded_clip(), now);
+        if active.unreadable() {
+            self.unreadable = id;
         }
-        step
+        self.running.push(RunningSwitch { active, canvases });
     }
 
     /// The stinger found unreadable on the last switch, once.
@@ -134,60 +167,32 @@ impl Switch {
         }
     }
 
-    /// Puts the stinger's pictures up, blends the two scenes into the program and lays the
-    /// stinger over it.
+    /// Blends every running switch's scenes into the programs it runs on.
     pub fn finish(
         &mut self,
         compositor: &mut Compositor,
-        step: Option<&SwitchStep>,
-        canvas: (u32, u32),
+        steps: &SwitchSteps,
+        setup: &Setup,
         now: Instant,
     ) {
-        let (Some(step), Some(active)) = (step, self.active.as_mut()) else {
-            return;
-        };
-        let textures = active.textures;
-        let (clip, matte) = active.stinger_pictures(now);
-        if let Some(clip) = clip {
-            clip.apply(compositor, textures.clip);
+        let sizes = [OutputCanvas::Main, OutputCanvas::Vertical].map(|c| setup.canvas_size(c));
+        for running in &mut self.running {
+            let step = running.canvases.first().and_then(|c| steps.get(c.canvas));
+            if let Some(step) = step {
+                running.finish(compositor, step, sizes, now);
+            }
         }
-        if let Some(matte) = matte {
-            matte.apply(compositor, textures.matte);
-        }
-        if let Some(effect) = effect(&step.frame, textures) {
-            compositor.transition(Canvas::Program, Canvas::Outgoing, Canvas::Incoming, &effect);
-        }
-        let TransitionKind::Stinger(settings) = &step.frame.kind else {
-            return;
-        };
-        let layout = settings.matte.as_ref().map(|m| m.layout);
-        if layout == Some(MatteLayout::Mask) {
-            return;
-        }
-        // Side-by-side and stacked mattes are drawn twice as large so only the picture half
-        // lands on the canvas.
-        let (wide, tall) = layout.map_or((1, 1), MatteLayout::factors);
-        #[allow(
-            clippy::cast_precision_loss,
-            reason = "canvas sizes are far below 2^24"
-        )]
-        let whole = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: (canvas.0 * wide) as f32,
-            height: (canvas.1 * tall) as f32,
-        };
-        compositor.overlay(Canvas::Program, &[Draw::stretched(textures.clip, whole)]);
     }
 
-    /// Tells the mixer both scenes' gains and hands it the stinger's sound.
+    /// Tells the mixer both main scenes' gains and hands it the stinger's sound.
     pub fn publish_audio(
         &mut self,
         transition: &TransitionHandle,
         step: Option<&SwitchStep>,
         now: Instant,
     ) {
-        let (Some(step), Some(active)) = (step, self.active.as_mut()) else {
+        let main = self.running.iter_mut().find(|r| r.moves_main());
+        let (Some(step), Some(RunningSwitch { active, .. })) = (step, main) else {
             transition.set_transition_audio(None);
             return;
         };

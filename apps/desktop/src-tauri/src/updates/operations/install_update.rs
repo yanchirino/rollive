@@ -32,6 +32,7 @@ fn perform(app: AppHandle) -> Result<(), String> {
     let package = pending.take_package().ok_or(NOTHING_TO_INSTALL)?;
     if let Err(error) = update.install(&package) {
         tracing::error!(%error, "update install failed");
+        pending.store(package);
         return Err(error.to_string());
     }
     tracing::info!("update installed, restarting");

@@ -27,6 +27,7 @@ mod display_info;
 mod error;
 mod frame_slot;
 mod handoff_reader;
+mod screen_access;
 mod screen_options;
 mod session;
 mod stream_thread;
@@ -65,6 +66,7 @@ pub use device_watch::{Watch, watch};
 pub use display_info::DisplayInfo;
 pub use error::CaptureError;
 pub use frame_slot::FrameSlot;
+pub use screen_access::ScreenAccess;
 pub use screen_options::ScreenOptions;
 pub use system_audio::start_system_audio;
 pub use video_stream::VideoStream;
@@ -81,6 +83,13 @@ use session::Session;
 )]
 const STEREO: u16 = rollive_media::units::STEREO as u16;
 const CAPTURE_AUDIO_SECONDS: u32 = 2;
+
+static SCREEN_ACCESS: ScreenAccess = ScreenAccess::new();
+
+/// Whether the system refused the last screen, window, application or system sound capture.
+pub fn screen_denied() -> bool {
+    SCREEN_ACCESS.denied()
+}
 
 pub fn displays() -> Result<Vec<DisplayInfo>, CaptureError> {
     platform::displays()

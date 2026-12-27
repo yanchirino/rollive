@@ -10,10 +10,9 @@
     Lock,
     LockOpen,
   } from '@lucide/svelte';
-  import Menu from '$src/shared/ui/Menu.svelte';
   import Dock from '$src/shared/ui/Dock.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
-  import { reorderable } from '$src/shared/ui/reorder';
+  import { sortable } from '$src/shared/ui/sortable';
   import { t } from '$src/shared/i18n/translator.svelte';
   import { controlKey } from '$src/shared/platform/controlKey';
   import type { Scene } from '$src/shared/bindings/Scene';
@@ -25,22 +24,23 @@
   import { applySceneCommand } from '../setups/setupStore.svelte';
   import { openProperties } from '../studio/studioStore.svelte';
   import type { Size } from '../transform/Size';
+  import { clickSelection } from '../transform/clickSelection';
   import { select, selectedIn, toggleSelected } from '../transform/selection.svelte';
   import { itemMenuItems } from './menu/itemMenuItems';
   import PlaybackStrip from './playback/PlaybackStrip.svelte';
   import { playableKind } from './playback/PlayableKind';
   import { sourceIcon } from './sourceIcon';
-  import { hasVideo } from './properties/hasVideo';
-  import { sourceMenuItems } from './sourceMenuItems';
 
   interface Props {
     scene: Scene;
     collection: SceneCollection;
     canvas: Size;
+    /** Tells canvases apart while there are two. */
+    format?: string;
     onadd: () => void;
   }
 
-  let { scene, collection, canvas, onadd }: Props = $props();
+  let { scene, collection, canvas, format, onadd }: Props = $props();
   const collapsed = new SvelteSet<SceneItemId>();
   let anchor = $state<SceneItemId | null>(null);
 
@@ -48,10 +48,6 @@
   const topFirst = (of: Scene) => [...of.items].reverse();
   const rows = $derived(topFirst(scene));
   const sourceOf = (item: SceneItem) => collection.sources.find((s) => s.id === item.source);
-  const visual = (item: SceneItem) => {
-    const kind = sourceOf(item)?.kind;
-    return !kind || hasVideo(kind);
-  };
   const groupScene = (item: SceneItem) => {
     const kind = sourceOf(item)?.kind;
     return kind?.type === 'group' ? collection.scenes.find((s) => s.id === kind.scene) : undefined;
@@ -67,10 +63,10 @@
     return source && kind ? { source: source.id, kind } : null;
   });
 
-  function move(fromRow: number, toRow: number) {
+  async function move(fromRow: number, toRow: number) {
     const moved = rows[fromRow];
     if (!moved) return;
-    return applySceneCommand({
+    await applySceneCommand({
       op: 'moveItem',
       scene: scene.id,
       item: moved.id,
@@ -80,6 +76,8 @@
 
   /** Control toggles one row, Shift selects the run from the last clicked row. */
   function pick(event: MouseEvent, owner: Scene, item: SceneItem) {
+    // The second click of a double click opens the properties of what the first one selected.
+    if (event.detail > 1) return;
     if (controlKey(event)) {
       toggleSelected(owner.id, item.id);
     } else if (event.shiftKey && anchor) {
@@ -89,7 +87,7 @@
       select(owner.id, from < 0 ? [item.id] : listed.slice(from, to + 1));
       return;
     } else {
-      select(owner.id, [item.id]);
+      select(owner.id, clickSelection(selectedIn(owner.id), item.id));
     }
     anchor = item.id;
   }
@@ -165,23 +163,21 @@
     >
       <Icon icon={item.locked ? Lock : LockOpen} size={14} />
     </button>
-    <Menu
-      label={t('sources.menu')}
-      items={sourceMenuItems(owner.id, item.id, owner.items, visual(item))}
-    />
   </div>
 {/snippet}
 
 <Dock
   title={t('sources.titleOf', { scene: scene.name })}
+  detail={format}
   icon={Layers}
   actionLabel={t('sources.add')}
   onaction={onadd}
+  placeholder={rows.length === 0 ? t('sources.emptyGroup') : undefined}
 >
-  <ul>
-    {#each rows as item, index (item.id)}
+  <ul use:sortable={move}>
+    {#each rows as item (item.id)}
       {@const group = groupScene(item)}
-      <li use:reorderable={{ index, onmove: move }}>
+      <li>
         {@render row(scene, item, false)}
         {#if group && !collapsed.has(item.id)}
           <ul>

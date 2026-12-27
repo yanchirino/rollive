@@ -1,6 +1,7 @@
 <script lang="ts">
   import { frameRate } from '../settings/video/frameRate';
-  import { Copy, Download, Layers, Monitor, Pencil, Plus, Trash2, Upload } from '@lucide/svelte';
+  import { Check, Copy, Download, Pencil, Plus, Trash2, Upload } from '@lucide/svelte';
+  import { onMount } from 'svelte';
   import { ask, open, save } from '@tauri-apps/plugin-dialog';
   import Badge from '$src/shared/ui/Badge.svelte';
   import Button from '$src/shared/ui/Button.svelte';
@@ -10,20 +11,25 @@
   import Segmented from '$src/shared/ui/Segmented.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import Window from '$src/shared/ui/Window.svelte';
+  import { sortable } from '$src/shared/ui/sortable';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { SetupSummary } from '$src/shared/bindings/SetupSummary';
   import { SETUP_EXTENSION } from './SETUP_EXTENSION';
   import { resolution } from './resolution';
+  import { streamsVertical } from '../streaming/streamingStore.svelte';
   import NewSetupForm from './NewSetupForm.svelte';
-  import Toggle from '$src/shared/ui/Toggle.svelte';
-  import { setGuestSettings } from '../guests/guestsStore.svelte';
-  import { hasSidePanel, setupKindOptions, setupKinds } from './setupKinds';
+  import SetupParts from './SetupParts.svelte';
+  import SetupOptions from './SetupOptions.svelte';
+  import { setupKindOptions, setupKinds } from './setupKinds';
   import {
     activateSetup,
     deleteSetup,
     duplicateSetup,
     exportSetup,
     importSetup,
+    isNameTaken,
+    moveSetup,
+    refreshList,
     renameSetup,
     setSetupKind,
     setups,
@@ -40,6 +46,8 @@
   const kindOptions = setupKindOptions();
 
   const selected = $derived(setups.list.find((s) => s.name === selectedName));
+  const newName = $derived(renaming?.trim() ?? '');
+  const taken = $derived(newName !== selected?.name && isNameTaken(newName));
   const filters = [{ name: t('setups.fileFilter'), extensions: [SETUP_EXTENSION] }];
 
   function summaryLine(s: SetupSummary): string {
@@ -50,7 +58,14 @@
     });
   }
 
+  // Undoing can add or remove the open setup's vertical canvas.
+  onMount(refreshList);
+
+  const isLocked = (s: SetupSummary) =>
+    streamsVertical() && !s.vertical && s.name !== setups.active?.name;
+
   async function choose(name: string) {
+    renaming = null;
     selectedName = name;
     await activateSetup(name);
   }
@@ -67,13 +82,19 @@
     if (file) await importSetup(file);
   }
 
-  async function commitRename(event: SubmitEvent) {
-    event.preventDefault();
-    if (selected && renaming && renaming !== selected.name) {
-      await renameSetup(selected.name, renaming);
-      selectedName = renaming;
+  async function saveName() {
+    const name = newName;
+    if (!selected || !name || taken) return;
+    if (name !== selected.name) {
+      await renameSetup(selected.name, name);
+      selectedName = name;
     }
     renaming = null;
+  }
+
+  function submitName(event: SubmitEvent) {
+    event.preventDefault();
+    return saveName();
   }
 
   async function deleteSelected() {
@@ -102,25 +123,50 @@
         <span>{t('setups.mine')}</span>
         <IconButton icon={Download} label={t('setups.import')} onclick={importFromFile} />
       </header>
-      {#each setups.list as summary (summary.name)}
-        {@const active = summary.name === setups.active?.name}
-        <button class="card" class:active onclick={() => choose(summary.name)}>
-          <span class="tile {summary.kind}">
-            <Icon icon={setupKinds[summary.kind].icon} />
-          </span>
-          <span class="text">
-            <span class="name">{summary.name}</span>
-            <span class="meta">{summaryLine(summary)}</span>
-          </span>
-          {#if active}<Badge tone="success">{t('setups.active')}</Badge>{/if}
-        </button>
-      {/each}
+      <div class="cards" use:sortable={moveSetup}>
+        {#each setups.list as summary (summary.name)}
+          {@const active = summary.name === setups.active?.name}
+          {@const locked = isLocked(summary)}
+          {#snippet card()}
+            <!-- A disabled button takes no pointer events, so the card could not be dragged. -->
+            <button
+              class="card"
+              class:active
+              aria-disabled={locked}
+              onclick={() => (locked ? undefined : choose(summary.name))}
+            >
+              <span class="tile {summary.kind}">
+                <Icon icon={setupKinds[summary.kind].icon} />
+              </span>
+              <span class="text">
+                <span class="name">{summary.name}</span>
+                <span class="meta">{summaryLine(summary)}</span>
+              </span>
+              {#if active}<Badge tone="success">{t('setups.active')}</Badge>{/if}
+            </button>
+          {/snippet}
+          <div class="item">
+            {#if locked}
+              <Tooltip text={t('setups.missesCanvas')}>{@render card()}</Tooltip>
+            {:else}
+              {@render card()}
+            {/if}
+          </div>
+        {/each}
+      </div>
       {#if creating}
         <NewSetupForm oncreated={created} oncancel={() => (creating = false)} />
       {:else}
-        <Button onclick={() => (creating = true)}>
-          <Icon icon={Plus} />{t('setups.new')}
-        </Button>
+        {#snippet create()}
+          <Button disabled={streamsVertical()} onclick={() => (creating = true)}>
+            <Icon icon={Plus} />{t('setups.new')}
+          </Button>
+        {/snippet}
+        {#if streamsVertical()}
+          <Tooltip text={t('setups.missesCanvas')}>{@render create()}</Tooltip>
+        {:else}
+          {@render create()}
+        {/if}
       {/if}
     </section>
 
@@ -129,8 +175,14 @@
         <header class="head">
           <div class="title">
             {#if renaming !== null}
-              <form onsubmit={commitRename}>
-                <Field bind:value={renaming} label={t('setups.rename')} />
+              <form onsubmit={submitName}>
+                <Field
+                  bind:value={renaming}
+                  label={t('setups.name')}
+                  invalid={taken}
+                  focus
+                  oncancel={() => (renaming = null)}
+                />
               </form>
             {:else}
               <h2>{selected.name}</h2>
@@ -143,63 +195,37 @@
                 accent
                 onchange={setSetupKind}
               />
-              {#if hasSidePanel(setups.active.kind)}
-                {@const current = setups.active.guests}
-                <span class="guests">
-                  <Tooltip text={t('setups.guests')} hint={t('setups.guests.hint')}>
-                    <span>{t('setups.guests')}</span>
-                  </Tooltip>
-                  <Toggle
-                    checked={current.enabled}
-                    label={t('setups.guests')}
-                    onchange={(enabled) => setGuestSettings({ ...current, enabled })}
-                  />
-                </span>
-              {/if}
             {/if}
           </div>
           <div class="actions">
-            <IconButton
-              icon={Pencil}
-              label={t('setups.rename')}
-              onclick={() => (renaming = selected.name)}
-            />
-            <IconButton
-              icon={Trash2}
-              label={t('setups.delete')}
-              tone="danger"
-              onclick={deleteSelected}
-            />
+            {#if renaming !== null}
+              <IconButton
+                icon={Check}
+                label={t('common.save')}
+                tooltip={taken ? t('setups.nameTaken') : t('common.save')}
+                active
+                disabled={!newName || taken}
+                onclick={saveName}
+              />
+            {:else}
+              <IconButton
+                icon={Pencil}
+                label={t('setups.rename')}
+                onclick={() => (renaming = selected.name)}
+              />
+            {/if}
+            <IconButton icon={Trash2} label={t('setups.delete')} onclick={deleteSelected} />
             <Button variant="ghost" onclick={() => duplicateSetup(selected.name)}>
               <Icon icon={Copy} />{t('setups.duplicate')}
             </Button>
             <Button onclick={exportSelected}><Icon icon={Upload} />{t('setups.export')}</Button>
           </div>
         </header>
-        <h3 class="section">{t('setups.saves')}</h3>
-        <ul class="parts">
-          <li>
-            <Icon icon={Layers} />
-            <span class="part">{t('setups.part.scenes')}</span>
-            <span class="detail-text">
-              {t('setups.part.scenes.detail', {
-                scenes: selected.scenes,
-                sources: selected.sources,
-              })}
-            </span>
-          </li>
-          <li>
-            <Icon icon={Monitor} />
-            <span class="part">{t('setups.part.video')}</span>
-            <span class="detail-text">
-              {t('setups.part.video.detail', {
-                base: resolution(selected.video.baseWidth, selected.video.baseHeight),
-                output: resolution(selected.video.outputWidth, selected.video.outputHeight),
-                fps: frameRate(selected.video.frameRate),
-              })}
-            </span>
-          </li>
-        </ul>
+        {#if setups.active && selected.name === setups.active.name}
+          <h3 class="section">{t('setups.saves')}</h3>
+          <SetupParts setup={setups.active} summary={selected} />
+          <SetupOptions setup={setups.active} />
+        {/if}
       </section>
     {/if}
   </div>
@@ -214,7 +240,7 @@
     display: grid;
     grid-template-columns: 340px 1fr;
     gap: var(--space-xl);
-    padding: var(--space-xl);
+    padding: var(--space-xl) var(--space-xl) var(--space-lg);
   }
 
   .section {
@@ -227,14 +253,24 @@
     text-transform: uppercase;
   }
 
-  .list {
+  .list,
+  .cards {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
   }
 
+  .list :global(.anchor) {
+    display: flex;
+  }
+
+  .list :global(.anchor > .btn) {
+    flex: 1;
+  }
+
   .card {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: var(--space-md);
     height: 64px;
@@ -246,7 +282,20 @@
     cursor: pointer;
   }
 
-  .card:hover {
+  .item {
+    display: flex;
+  }
+
+  .item > :global(.anchor) {
+    flex: 1;
+  }
+
+  .card[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .card:not([aria-disabled='true']):hover {
     background: var(--color-bg-raised);
   }
 
@@ -298,26 +347,20 @@
   .head {
     display: flex;
     justify-content: space-between;
-    margin-bottom: var(--space-xl);
+    margin-bottom: var(--space-sm);
   }
 
   h2 {
+    min-height: 32px;
     margin: 0;
     font: var(--text-title);
+    align-content: center;
   }
 
   .title {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-  }
-
-  .guests {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    color: var(--color-text-secondary);
-    font: var(--text-body);
   }
 
   .icon:hover {
@@ -327,39 +370,5 @@
   .actions {
     display: flex;
     gap: var(--space-sm);
-  }
-
-  .parts {
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--color-bg-raised);
-    list-style: none;
-  }
-
-  .parts li {
-    display: grid;
-    grid-template-columns: 16px 170px 1fr;
-    gap: var(--space-md);
-    align-items: center;
-    height: 52px;
-    padding: 0 var(--space-lg);
-    color: var(--color-accent-default);
-  }
-
-  .parts li + li {
-    border-top: 1px solid var(--color-border-subtle);
-  }
-
-  .part {
-    font: var(--text-heading);
-    font-size: 13px;
-    color: var(--color-text-primary);
-  }
-
-  .detail-text {
-    font: 400 12px/1.3 var(--font-sans);
-    color: var(--color-text-secondary);
   }
 </style>

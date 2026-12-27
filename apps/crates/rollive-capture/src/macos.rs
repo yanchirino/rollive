@@ -92,8 +92,20 @@ fn screen_names() -> std::collections::HashMap<u32, String> {
         .collect()
 }
 
+fn require_screen_access() -> Result<(), CaptureError> {
+    crate::SCREEN_ACCESS.check(
+        objc2_core_graphics::CGPreflightScreenCaptureAccess,
+        objc2_core_graphics::CGRequestScreenCaptureAccess,
+    )
+}
+
+fn shareable_content() -> Result<SCShareableContent, CaptureError> {
+    require_screen_access()?;
+    SCShareableContent::get().map_err(CaptureError::backend)
+}
+
 pub fn displays() -> Result<Vec<DisplayInfo>, CaptureError> {
-    let content = SCShareableContent::get().map_err(CaptureError::backend)?;
+    let content = shareable_content()?;
     let names = screen_names();
     Ok(content
         .displays()
@@ -119,6 +131,7 @@ pub fn displays() -> Result<Vec<DisplayInfo>, CaptureError> {
 }
 
 pub fn windows(show_hidden: bool, show_empty_names: bool) -> Result<Vec<WindowInfo>, CaptureError> {
+    require_screen_access()?;
     let content = SCShareableContent::create()
         .with_on_screen_windows_only(!show_hidden)
         .get()
@@ -138,7 +151,7 @@ pub fn windows(show_hidden: bool, show_empty_names: bool) -> Result<Vec<WindowIn
 }
 
 pub fn applications() -> Result<Vec<ApplicationInfo>, CaptureError> {
-    let content = SCShareableContent::get().map_err(CaptureError::backend)?;
+    let content = shareable_content()?;
     let mut apps: Vec<ApplicationInfo> = content
         .applications()
         .iter()
@@ -320,7 +333,7 @@ pub fn start(
     slot: FrameSlot,
     audio: AudioBuffer,
 ) -> Result<Session, CaptureError> {
-    let content = SCShareableContent::get().map_err(CaptureError::backend)?;
+    let content = shareable_content()?;
     let (filter, size, options, window) = content_for(&content, target)?;
     let config = configuration(size, options, window);
     let stopped = slot.clone();
@@ -369,7 +382,7 @@ const AUDIO_ONLY_SIZE: u32 = 2;
 /// interleaved stereo at 48 kHz, without
 /// Rollive's own sound so monitoring does not feed back.
 pub fn start_system_audio(app: Option<&str>, buffer: AudioBuffer) -> Result<Session, CaptureError> {
-    let content = SCShareableContent::get().map_err(CaptureError::backend)?;
+    let content = shareable_content()?;
     let displays = content.displays();
     let display = displays
         .first()

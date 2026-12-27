@@ -1,8 +1,8 @@
-use rollive_desktop::preview::{Layer, LayerKind, PreviewLayout, plan};
+use rollive_desktop::preview::{Layer, LayerKind, PreviewLayout, SwitchSteps, plan};
 use rollive_desktop::projector::{
-    LabelTexts, MultiviewLook, PROJECTOR_LABEL_PREFIX, ProjectorHub, TileLabels, fit, is_projector,
-    label_layers, listed_scenes, monitor_choice, multiview_click, multiview_hit, projector_labels,
-    projector_layout, safe_area_layers,
+    LabelTexts, MultiviewLook, PROJECTOR_LABEL_PREFIX, ProjectorHub, TileLabels, default_geometry,
+    fit, is_projector, label_layers, listed_scenes, monitor_choice, multiview_click, multiview_hit,
+    projector_labels, projector_layout, safe_area_layers,
 };
 use rollive_render::{Canvas, ItemFades, Present, Rect};
 use rollive_scene::{SceneCommand, SceneId, SourceId};
@@ -100,6 +100,34 @@ fn each_projector_kind_shows_its_canvas() {
 }
 
 #[test]
+fn vertical_scenes_project_upright() {
+    let mut setup = Setup::new("A", SetupKind::Stream, "Uno");
+    setup.scenes.create_vertical(FULL_HD, &[]).unwrap();
+    let main = ProjectorKind::Scene {
+        scene: setup.scenes.program,
+    };
+    let scene = setup.scenes.vertical.unwrap().program;
+    let upright = ProjectorKind::Scene { scene };
+    let layout = projector_layout(&setup, upright, FULL_HD, &MultiviewLook::default());
+    let Present::Canvas(canvas, area, None) = layout.layers[1] else {
+        unreachable!();
+    };
+    assert_eq!(canvas, Canvas::VerticalScene(scene));
+    assert_eq!((area.x, area.width, area.height), (656.25, 607.5, 1080.0));
+    let twice = layout.with(std::slice::from_ref(&layout));
+    let (steps, fades) = (SwitchSteps::default(), ItemFades::default());
+    let frame = plan(&setup, &twice, false, &steps, &fades);
+    assert_eq!(frame.sizes, [(canvas, (1080, 1920))]);
+    assert_eq!(frame.canvases.len(), 1);
+    let window = default_geometry(Some(&setup), upright);
+    assert!(window.height > window.width);
+    for (setup, kind) in [(Some(&setup), main), (None, upright)] {
+        let window = default_geometry(setup, kind);
+        assert!(window.width > window.height);
+    }
+}
+
+#[test]
 fn shown_scene_canvases_are_planned_at_their_size() {
     let setup = Setup::new("A", SetupKind::Stream, "Uno");
     let scene = setup.scenes.program;
@@ -135,7 +163,13 @@ fn shown_scene_canvases_are_planned_at_their_size() {
         layout.sized_canvases()[0],
         (Canvas::Scene(scene), (240, 120))
     );
-    let frame = plan(&setup, &layout, false, None, &ItemFades::default());
+    let frame = plan(
+        &setup,
+        &layout,
+        false,
+        &SwitchSteps::default(),
+        &ItemFades::default(),
+    );
     assert_eq!(frame.sizes, [(Canvas::Scene(scene), (240, 120))]);
     assert!(
         frame

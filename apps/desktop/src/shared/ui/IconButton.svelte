@@ -7,29 +7,36 @@
   interface Props {
     icon: LucideIcon;
     label: string;
+    /** Shown on hover instead of the label. */
+    tooltip?: string;
     hint?: string;
     placement?: TooltipPlacement;
     tone?: 'default' | 'danger';
     submit?: boolean;
     disabled?: boolean;
+    /** Marks a button whose feature is on. */
+    active?: boolean;
     onclick?: (event: MouseEvent) => void;
   }
 
   let {
     icon,
     label,
+    tooltip = label,
     hint,
     placement,
     tone = 'default',
     submit = false,
     disabled = false,
+    active = false,
     onclick,
   }: Props = $props();
 </script>
 
-<Tooltip text={label} {hint} {placement}>
+<Tooltip text={tooltip} {hint} {placement}>
   <button
     class="icon {tone}"
+    class:active
     type={submit ? 'submit' : 'button'}
     aria-label={label}
     {disabled}
@@ -54,6 +61,12 @@
 
   .danger {
     color: var(--color-live-default);
+  }
+
+  .active {
+    border-color: var(--color-accent-default);
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-default);
   }
 
   .icon:disabled {

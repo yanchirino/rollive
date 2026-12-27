@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Languages, Palette } from '@lucide/svelte';
   import SectionTitle from '$src/shared/ui/SectionTitle.svelte';
   import SettingGroups from '../SettingGroups.svelte';
   import Select from '$src/shared/ui/Select.svelte';
@@ -24,8 +25,8 @@
 
 <SectionTitle text={t('settings.general')} />
 <SettingGroups>
-  <SettingGroup title={t('general.appearance')}>
-    <FormRow layout={FormRowLayout.Setting} label={t('general.language')}>
+  <SettingGroup icon={Palette} title={t('general.appearance')}>
+    <FormRow layout={FormRowLayout.Setting} icon={Languages} label={t('general.language')}>
       <Select bind:value={draft.prefs.locale} label={t('general.language')} options={locales} />
     </FormRow>
   </SettingGroup>

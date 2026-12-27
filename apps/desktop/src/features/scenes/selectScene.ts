@@ -1,3 +1,4 @@
+import type { SceneCollection } from '$src/shared/bindings/SceneCollection';
 import type { SceneId } from '$src/shared/bindings/SceneId';
 import { applySceneCommand } from '../setups/setupStore.svelte';
 import { studio } from '../studio/studioStore.svelte';
@@ -7,6 +8,11 @@ export function selectScene(scene: SceneId): Promise<void> {
   return studio.studioMode
     ? applySceneCommand({ op: 'setPreview', scene })
     : applySceneCommand({ op: 'setProgram', scene });
+}
+
+/** Puts what is cued on air on every canvas. */
+export function takeCued({ preview, program }: SceneCollection): Promise<void> {
+  return takeScene(preview ?? program);
 }
 
 export function takeScene(scene: SceneId): Promise<void> {

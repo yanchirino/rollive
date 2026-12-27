@@ -5,6 +5,7 @@
   import MenuList from './MenuList.svelte';
   import type { MenuItem } from './MenuItem';
   import { clickOutside } from './clickOutside';
+  import { popover } from './popover';
 
   interface Props {
     label: string;
@@ -21,9 +22,15 @@
     open = false;
     item.onselect?.();
   }
+
+  function onkeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') open = false;
+  }
 </script>
 
-<div class="menu" use:clickOutside={() => (open = false)}>
+<svelte:window {onkeydown} />
+
+<div use:clickOutside={() => (open = false)}>
   <button
     class="trigger"
     class:labelled
@@ -35,17 +42,13 @@
     <Icon {icon} size={14} />{#if labelled}{label}{/if}
   </button>
   {#if open}
-    <div class="popover" class:scrolls={!items.some((item) => item.children)}>
+    <div use:popover class:scrolls={!items.some((item) => item.children)}>
       <MenuList {items} {label} onchoose={choose} />
     </div>
   {/if}
 </div>
 
 <style>
-  .menu {
-    position: relative;
-  }
-
   .trigger {
     display: grid;
     place-items: center;
@@ -76,20 +79,8 @@
     color: var(--color-text-primary);
   }
 
-  .popover {
-    position: absolute;
-    top: calc(100% + var(--space-xs));
-    right: 0;
-    z-index: 20;
-  }
-
   .scrolls > :global(.menu) {
-    max-height: 320px;
+    max-height: min(320px, 100vh - 2 * var(--space-sm));
     overflow-y: auto;
-  }
-
-  .popover :global(.nested) {
-    right: 100%;
-    left: auto;
   }
 </style>

@@ -1,6 +1,10 @@
-const MAX_SHORTCUT = 9;
+import type { Hotkey } from '$src/shared/bindings/Hotkey';
+import type { SceneId } from '$src/shared/bindings/SceneId';
+import { keyCaps } from '../hotkeys/accelerator';
 
-/** ⌘1…⌘9 follow list position; later scenes have no shortcut. */
-export function sceneShortcut(index: number): string | null {
-  return index < MAX_SHORTCUT ? `⌘${index + 1}` : null;
+/** The first key combination that switches to `scene`, if it has one. */
+export function sceneShortcut(hotkeys: readonly Hotkey[], scene: SceneId): string | null {
+  const hotkey = hotkeys.find((h) => h.target.type === 'scene' && h.target.scene === scene);
+  const combo = hotkey?.bindings[0];
+  return combo ? keyCaps(combo).join('') : null;
 }

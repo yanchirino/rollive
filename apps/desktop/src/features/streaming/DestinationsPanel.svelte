@@ -4,6 +4,7 @@
   import Button from '$src/shared/ui/Button.svelte';
   import Field from '$src/shared/ui/Field.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
+  import Segmented from '$src/shared/ui/Segmented.svelte';
   import Toggle from '$src/shared/ui/Toggle.svelte';
   import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
@@ -16,7 +17,13 @@
   import { formatBytes } from '$src/shared/format/formatBytes';
   import { accountOf as chatAccount, loadAccounts } from '../chat/chatStore.svelte';
   import { SettingsSection } from '../settings/SettingsSection';
-  import { setBroadcast, setDestinations } from '../setups/setupStore.svelte';
+  import {
+    setBroadcast,
+    setDestinations,
+    setVerticalDestinations,
+  } from '../setups/setupStore.svelte';
+  import { canvasFormats } from '../studio/canvasFormats';
+  import { StudioCanvas } from '../studio/StudioCanvas';
   import { openSettings } from '../studio/studioStore.svelte';
   import { accounts, connectAccount } from './accountStore.svelte';
   import {
@@ -50,7 +57,10 @@
   const isWhip = (d: Destination) => d.platform === 'custom' && d.protocol === 'whip';
   // Opus is only encoded when the stream started with a WHIP destination.
   const hasOpus = $derived(all.some((d) => isOn(d) && isWhip(d)));
-  const blocked = (d: Destination) => streaming.active && isWhip(d) && !isOn(d) && !hasOpus;
+  const missesCanvas = (d: Destination) =>
+    !isOn(d) && !setup.scenes.vertical && streaming.vertical.includes(d.id);
+  const blocked = (d: Destination) =>
+    missesCanvas(d) || (streaming.active && isWhip(d) && !isOn(d) && !hasOpus);
   const signedIn = (platform: Platform) => chatAccount(platform) !== undefined;
   // Title and category only reach platforms Rollive is signed in to.
   const editable = $derived(all.some((d) => isOn(d) && signedIn(d.platform)));
@@ -64,6 +74,24 @@
     return setDestinations((current) => {
       const others = current.filter((id) => id !== d.id);
       return on ? [...others, d.id] : others;
+    });
+  }
+
+  const canvases = $derived(
+    [StudioCanvas.Main, StudioCanvas.Vertical].map((canvas) => {
+      const { label, icon } = canvasFormats[canvas];
+      return { value: canvas, label: t(label), icon };
+    }),
+  );
+  const hasVertical = $derived(Boolean(setup.scenes.vertical));
+  const isVertical = (d: Destination) =>
+    linkOf(d.id)?.vertical ?? (hasVertical && setup.verticalDestinations?.includes(d.id));
+  const canvasOf = (d: Destination) => (isVertical(d) ? StudioCanvas.Vertical : StudioCanvas.Main);
+
+  function setCanvas(d: Destination, canvas: StudioCanvas) {
+    return setVerticalDestinations((current) => {
+      const others = current.filter((id) => id !== d.id);
+      return canvas === StudioCanvas.Vertical ? [...others, d.id] : others;
     });
   }
 
@@ -119,12 +147,39 @@
 {/snippet}
 
 {#snippet toggle(destination: Destination)}
-  <Toggle
-    checked={isOn(destination)}
-    label={t('dest.onAir', { name: destination.name })}
-    disabled={blocked(destination)}
-    onchange={(on) => setOn(destination, on)}
-  />
+  {#snippet control()}
+    <Toggle
+      checked={isOn(destination)}
+      label={t('dest.onAir', { name: destination.name })}
+      disabled={blocked(destination)}
+      onchange={(on) => setOn(destination, on)}
+    />
+  {/snippet}
+  {#if missesCanvas(destination)}
+    <Tooltip text={t('dest.missesCanvas')}>{@render control()}</Tooltip>
+  {:else}
+    {@render control()}
+  {/if}
+{/snippet}
+
+{#snippet canvasPicker(destination: Destination)}
+  {#snippet picker()}
+    <Segmented
+      options={canvases}
+      value={canvasOf(destination)}
+      label={t('dest.canvas', { name: destination.name })}
+      disabled={!hasVertical || streaming.active}
+      onchange={(canvas) => setCanvas(destination, canvas)}
+    />
+  {/snippet}
+  <div class="canvas">
+    <span class="format">{t('dest.format')}</span>
+    {#if hasVertical || streaming.active}
+      {@render picker()}
+    {:else}
+      <Tooltip text={t('dest.format.off')}>{@render picker()}</Tooltip>
+    {/if}
+  </div>
 {/snippet}
 
 {#if streaming.active}<LiveWatch />{/if}
@@ -178,6 +233,7 @@
             </Button>
           {/if}
         </div>
+        {#if destination}{@render canvasPicker(destination)}{/if}
         {#if accounts.failed === platform}
           <span class="failed">{t('dest.connectFailed')}</span>
         {/if}
@@ -221,6 +277,7 @@
           <span class="name">{destination.name}</span>
           {@render toggle(destination)}
         </div>
+        {@render canvasPicker(destination)}
         {#if linkOf(destination.id)}
           <div class="meta-row">{@render live(destination)}</div>
         {/if}
@@ -245,7 +302,10 @@
 <style>
   .panel {
     display: flex;
+    flex: 1;
     flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
     gap: var(--space-md);
     padding: var(--space-lg);
   }
@@ -311,6 +371,24 @@
     color: var(--color-text-tertiary);
     font: var(--text-caption);
     text-transform: uppercase;
+  }
+
+  .canvas {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+    padding-left: 28px;
+  }
+
+  .format {
+    color: var(--color-text-tertiary);
+    font: var(--text-caption);
+    text-transform: uppercase;
+  }
+
+  .canvas :global(.seg) {
+    width: 180px;
   }
 
   .meta-row {

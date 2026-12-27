@@ -31,22 +31,18 @@ fn only_a_real_key_turns_updates_on() {
 }
 
 #[test]
-fn release_notes_become_one_change_per_line() {
-    let info = UpdateInfo::new(
-        "1.5.0",
-        "1.4.2",
-        Some("- Transiciones\n\n* Proyectores\n• Audio\n"),
-    );
-    assert_eq!(info.notes, ["Transiciones", "Proyectores", "Audio"]);
-    assert_eq!(
-        UpdateInfo::new("1.5.0", "1.4.2", None).notes,
-        Vec::<String>::new()
-    );
+fn an_available_update_carries_its_notes_and_date() {
+    let info = UpdateInfo {
+        version: "1.5.0".into(),
+        current_version: "1.4.2".into(),
+        notes: "- Transiciones\n- **Audio**".into(),
+        published_at: Some(1_798_332_394_000),
+    };
     let status = serde_json::to_value(UpdateStatus::Available(info)).unwrap();
     assert_eq!(
         status,
         json!({"state": "available", "version": "1.5.0", "currentVersion": "1.4.2",
-               "notes": ["Transiciones", "Proyectores", "Audio"]})
+               "notes": "- Transiciones\n- **Audio**", "publishedAt": 1_798_332_394_000_i64})
     );
     for (status, state) in [
         (UpdateStatus::Disabled, "disabled"),
@@ -72,11 +68,11 @@ fn release_notes_become_one_change_per_line() {
 fn a_downloaded_package_waits_until_installed() {
     let pending = PendingUpdate::default();
     assert!(pending.get().is_none());
-    assert!(!pending.is_ready());
+    assert!(pending.package_size().is_none());
     pending.store(vec![1, 2, 3]);
     pending.set(None);
-    assert!(pending.is_ready());
+    assert!(pending.package_size().is_some());
     assert_eq!(pending.take_package(), Some(vec![1, 2, 3]));
-    assert!(!pending.is_ready());
+    assert!(pending.package_size().is_none());
     assert!(format!("{pending:?}").starts_with("PendingUpdate"));
 }

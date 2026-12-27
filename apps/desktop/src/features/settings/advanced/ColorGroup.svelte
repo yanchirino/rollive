@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Binary, Blend, Palette, Sun, SunMedium, SwatchBook } from '@lucide/svelte';
   import NumberField from '$src/shared/ui/NumberField.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
   import Select from '$src/shared/ui/Select.svelte';
@@ -20,22 +21,22 @@
   const spaces = Object.keys(COLOR_SPACE_NAMES) as ColorSpace[];
 </script>
 
-<SettingGroup title={t('color.title')}>
-  <FormRow layout={FormRowLayout.Setting} label={t('color.format')}>
+<SettingGroup icon={SwatchBook} title={t('color.title')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Binary} label={t('color.format')}>
     <Select
       bind:value={color.format}
       label={t('color.format')}
       options={formats.map((f) => ({ value: f, label: COLOR_FORMAT_NAMES[f] }))}
     />
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={t('color.space')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Palette} label={t('color.space')}>
     <Select
       bind:value={color.space}
       label={t('color.space')}
       options={spaces.map((s) => ({ value: s, label: COLOR_SPACE_NAMES[s] }))}
     />
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={t('color.range')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Blend} label={t('color.range')}>
     <Segmented
       bind:value={color.range}
       label={t('color.range')}
@@ -45,7 +46,7 @@
       ]}
     />
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={t('color.sdrWhite')}>
+  <FormRow layout={FormRowLayout.Setting} icon={Sun} label={t('color.sdrWhite')}>
     <NumberField
       bind:value={color.sdrWhiteNits}
       label={t('color.sdrWhite')}
@@ -54,7 +55,7 @@
       suffix={t('color.nits')}
     />
   </FormRow>
-  <FormRow layout={FormRowLayout.Setting} label={t('color.hdrPeak')}>
+  <FormRow layout={FormRowLayout.Setting} icon={SunMedium} label={t('color.hdrPeak')}>
     <NumberField
       bind:value={color.hdrPeakNits}
       label={t('color.hdrPeak')}

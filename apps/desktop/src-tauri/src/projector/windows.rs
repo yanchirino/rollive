@@ -3,6 +3,7 @@ use tauri::{
     AppHandle, Manager, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
+use super::default_geometry::DEFAULT_GEOMETRY;
 use super::error::Result;
 use super::monitor_choice::monitor_choice;
 use super::projector_hub::ProjectorHub;
@@ -11,14 +12,6 @@ use crate::setups::support::SetupState;
 use crate::shared::lock;
 
 const APP_PAGE: &str = "index.html";
-/// Where a projector opens in a window when nothing says otherwise.
-pub const DEFAULT_GEOMETRY: WindowGeometry = WindowGeometry {
-    x: 80,
-    y: 80,
-    width: 960,
-    height: 540,
-};
-
 fn monitor_id(monitor: &Monitor) -> MonitorId {
     MonitorId {
         name: monitor.name().cloned().unwrap_or_default(),

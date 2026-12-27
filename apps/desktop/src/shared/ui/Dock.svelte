@@ -7,20 +7,40 @@
 
   interface Props {
     title: string;
+    /** Shown after the title and never cut short. */
+    detail?: string;
     icon: LucideIcon;
     actionIcon?: LucideIcon;
     actionLabel?: string;
     onaction?: () => void;
+    /** Stands in for the content while there is none. */
+    placeholder?: string;
+    /** Controls before the action. */
+    controls?: Snippet;
     children: Snippet;
   }
 
-  let { title, icon, actionIcon = Plus, actionLabel, onaction, children }: Props = $props();
+  let {
+    title,
+    detail,
+    icon,
+    actionIcon = Plus,
+    actionLabel,
+    onaction,
+    placeholder,
+    controls,
+    children,
+  }: Props = $props();
 </script>
 
 <section class="dock" aria-label={title}>
   <header>
     <Icon {icon} size={14} />
-    <h2>{title}</h2>
+    <h2>
+      <span class="title">{title}</span>
+      {#if detail}<span class="detail">· {detail}</span>{/if}
+    </h2>
+    {@render controls?.()}
     {#if onaction}
       <Tooltip text={actionLabel ?? title}>
         <button class="add" aria-label={actionLabel} onclick={onaction}>
@@ -29,7 +49,13 @@
       </Tooltip>
     {/if}
   </header>
-  <div class="body">{@render children()}</div>
+  <div class="body">
+    {#if placeholder}
+      <p><Icon {icon} size={18} />{placeholder}</p>
+    {:else}
+      {@render children()}
+    {/if}
+  </div>
 </section>
 
 <style>
@@ -52,9 +78,18 @@
   }
 
   h2 {
+    display: flex;
     flex: 1;
+    gap: 4px;
+    min-width: 0;
     margin: 0;
     font: var(--text-caption);
+    white-space: nowrap;
+  }
+
+  .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-transform: uppercase;
   }
 
@@ -72,6 +107,18 @@
 
   .add:hover {
     background: var(--color-bg-hover);
+  }
+
+  p {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    height: 100%;
+    margin: 0;
+    color: var(--color-text-tertiary);
+    font: var(--text-label);
   }
 
   .body {

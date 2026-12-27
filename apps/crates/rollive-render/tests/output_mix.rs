@@ -1,4 +1,3 @@
-use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use rollive_media::{Frame, VideoPlanes};
@@ -9,15 +8,12 @@ use rollive_render::{
 use rollive_scene::{FilterKind, FilterType, SdrGamma, SourceId, ToneTransform};
 use rollive_setup::{ColorFormat, ColorRange, ColorSettings, ColorSpace, DownscaleFilter};
 
+#[path = "support/device.rs"]
+mod device;
+use device::exclusive;
+
 const BASE: (u32, u32) = (8, 8);
 const SOURCE: SourceId = SourceId(uuid::Uuid::nil());
-/// The tests share one device, and a poll on another test's thread can claim this test's
-/// mapping and run its callback only after this thread's own wait has returned.
-static DEVICE: Mutex<()> = Mutex::new(());
-
-fn exclusive() -> MutexGuard<'static, ()> {
-    DEVICE.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 fn solid(rgba: [u8; 4], size: (u32, u32)) -> Frame {
     Frame {
@@ -536,6 +532,6 @@ fn each_output_size_gets_its_own_mix_in_the_same_tick() {
     for _ in 0..3 {
         assert_eq!(tick(&mut compositor), [Some((4, 4)), Some((6, 6))]);
     }
-    compositor.retain_output_mixes(&[large]);
+    compositor.retain_output_mixes(&[(Canvas::Program, large)]);
     assert_eq!(tick(&mut compositor), [None, Some((6, 6))]);
 }

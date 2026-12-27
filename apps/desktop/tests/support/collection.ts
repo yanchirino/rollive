@@ -42,3 +42,22 @@ export function richSetup(): Setup {
     },
   };
 }
+
+/** The same setup with a linked vertical canvas and a counterpart for two of its scenes. */
+export function verticalSetup(linked = true): Setup {
+  const base = richSetup();
+  const scenes = ['Conversación', 'Pantalla'].map((name, i) => ({
+    id: `v${i + 1}`,
+    name,
+    kind: 'vertical' as const,
+    items: i === 0 ? [sceneItem('cam', FULL_FRAME)] : [],
+  }));
+  return {
+    ...base,
+    scenes: {
+      ...base.scenes,
+      scenes: [...base.scenes.scenes, ...scenes],
+      vertical: { width: 1080, height: 1920, program: 'v1', preview: 'v2', linked },
+    },
+  };
+}

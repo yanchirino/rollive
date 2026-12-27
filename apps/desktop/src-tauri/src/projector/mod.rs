@@ -1,4 +1,5 @@
 pub mod commands;
+mod default_geometry;
 mod error;
 mod label_layers;
 mod label_spot;
@@ -18,6 +19,7 @@ mod safe_area_layers;
 mod tile_labels;
 mod windows;
 
+pub use default_geometry::default_geometry;
 pub use error::ProjectorError;
 pub use label_layers::label_layers;
 pub use label_spot::LabelSpot;

@@ -3,6 +3,10 @@ import type { LinkState } from './LinkState';
 
 export type DestinationLink = {
   id: string;
+  /**
+   * Whether it streams the vertical canvas, fixed until the stream stops.
+   */
+  vertical: boolean;
   state: LinkState;
   bytesSent: number;
   sentPackets: number;

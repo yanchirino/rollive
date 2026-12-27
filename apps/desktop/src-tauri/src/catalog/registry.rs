@@ -5,11 +5,12 @@ use super::{Entry, OperationError};
 use crate::mcp::RegenerateMcpToken;
 use crate::setups::operations::{
     ActivateSetup, ActiveSetup, CreateSetup, DeleteSetup, DuplicateSetup, ExportSetup, ImportSetup,
-    ListSetups, RenameSetup, SetBroadcast, SetSetupKind,
+    ListSetups, OrderSetups, RenameSetup, SetBroadcast, SetSetupKind,
 };
 
 pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<ListSetups>(),
+    Entry::of::<OrderSetups>(),
     Entry::of::<ActiveSetup>(),
     Entry::of::<CreateSetup>(),
     Entry::of::<DuplicateSetup>(),
@@ -91,6 +92,7 @@ pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<crate::preview::operations::SourceSizes>(),
     Entry::of::<crate::preview::operations::RestartCapture>(),
     Entry::of::<crate::preview::operations::StoppedCaptures>(),
+    Entry::of::<crate::preview::operations::ScreenDenied>(),
     Entry::of::<crate::preview::operations::CaptureAudioSources>(),
     Entry::of::<crate::preview::operations::AvailableFilters>(),
     Entry::of::<crate::projector::operations::OpenProjector>(),
@@ -136,6 +138,7 @@ pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<crate::stats::operations::GetSystemStats>(),
     Entry::of::<crate::streaming::operations::StartStreaming>(),
     Entry::of::<crate::streaming::operations::SetStreamedDestinations>(),
+    Entry::of::<crate::streaming::operations::SetVerticalDestinations>(),
     Entry::of::<crate::streaming::operations::StopStreaming>(),
     Entry::of::<crate::streaming::operations::GetStreamingStatus>(),
     Entry::of::<crate::streaming::operations::SetStreamKey>(),

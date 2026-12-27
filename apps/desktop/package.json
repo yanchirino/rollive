@@ -9,7 +9,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "browser:macos": "cargo build -p rollive-desktop --features browser && scripts/cef-macos.sh ../../target/debug/Rollive.app/Contents/Frameworks ../../target/debug/rollive-browser-helper com.rollive.app 0.0.0",
+    "browser:macos": "cargo build -p rollive-desktop --features browser && scripts/cef-macos.sh ../../target/debug/Rollive.app/Contents/Frameworks ../../target/debug/rollive-browser-helper com.rollive.app.dev 0.0.0",
     "bundle:macos": "tauri build --bundles app --features browser && cargo build --release -p rollive-desktop --features browser --bin rollive-browser-helper && scripts/bundle-macos.sh ../../target/release/bundle/macos/Rollive.app ../../target/release/bundle/Rollive.dmg ../../target/release/rollive-browser-helper"
   },
   "dependencies": {
@@ -20,7 +20,8 @@
     "@tauri-apps/plugin-dialog": "2.9.0",
     "@tauri-apps/plugin-global-shortcut": "2.4.1",
     "@tauri-apps/plugin-opener": "2.7.3",
-    "emojibase-data": "18.0.0"
+    "emojibase-data": "18.0.0",
+    "sortablejs": "1.15.7"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.2",
@@ -30,6 +31,7 @@
     "@testing-library/user-event": "14.6.13",
     "@tsconfig/svelte": "5.0.9",
     "@types/node": "26.6.11",
+    "@types/sortablejs": "1.15.9",
     "@vitest/coverage-v8": "5.1.2",
     "emojibase": "18.0.0",
     "jsdom": "31.0.1",

@@ -5,12 +5,14 @@ use ffmpeg_next::{Dictionary, format};
 use free_port::free_port;
 use rollive_desktop::encoding::{recording_request, stream_request};
 use rollive_desktop::streaming::link_options;
-use rollive_desktop::streaming::{StreamingHandle, Target, stream_targets};
+use rollive_desktop::streaming::{
+    StreamOutput, StreamingHandle, Target, stream_outputs, stream_targets,
+};
 use rollive_media::VideoPlanes;
 use rollive_output::{AudioCodec, EncoderPool, KeyedPicture, LinkEndpoint, LinkState, PictureKey};
 use rollive_setup::{
-    ColorFormat, Destination, Platform, Setup, SetupKind, SrtSettings, VideoEncoderSettings,
-    X264Preset, X264Settings,
+    ColorFormat, Destination, OutputCanvas, Platform, Setup, SetupKind, SrtSettings,
+    VideoEncoderSettings, X264Preset, X264Settings,
 };
 use uuid::Uuid;
 
@@ -122,11 +124,11 @@ fn handle_streams_to_a_server_until_stopped() {
         endpoint: LinkEndpoint::Rtmp(url),
         vod: false,
     };
+    let options = link_options(&setup.stream);
     let status = handle
         .start(
             &pool,
-            &stream_request(&setup, &[]),
-            vec![target.clone()],
+            vec![output(&setup, vec![target.clone()])],
             link_options(&setup.stream),
         )
         .unwrap();
@@ -134,6 +136,7 @@ fn handle_streams_to_a_server_until_stopped() {
     let start = Instant::now();
     let shapes = ColorFormat::Nv12.planes(SIZE.0, SIZE.1);
     let key = PictureKey {
+        canvas: OutputCanvas::Main,
         size: SIZE,
         color: setup.video.color,
     };
@@ -156,9 +159,11 @@ fn handle_streams_to_a_server_until_stopped() {
     let links = handle.status().links;
     assert_eq!((links[0].id, links[0].link.state), (id, LinkState::Live));
     assert!(handle.is_active());
-    handle.sync(Vec::new());
+    handle.sync(&pool, &[], options).unwrap();
     wait_until(|| handle.status().links.is_empty());
-    handle.sync(vec![target]);
+    handle
+        .sync(&pool, &[output(&setup, vec![target])], options)
+        .unwrap();
     wait_until(|| handle.status().links.len() == 1);
     let stopped = handle.stop();
     assert!(!stopped.active && stopped.links.is_empty());
@@ -185,10 +190,15 @@ fn a_bad_request_fails_to_start() {
     let mut request = stream_request(&setup, &[]);
     request.audio[0].channels = 0;
     request.video = None;
+    let output = StreamOutput {
+        canvas: OutputCanvas::Main,
+        request,
+        targets: Vec::new(),
+    };
     let pool = EncoderPool::default();
     assert!(
         handle
-            .start(&pool, &request, Vec::new(), link_options(&setup.stream))
+            .start(&pool, vec![output], link_options(&setup.stream))
             .is_err()
     );
     assert!(!handle.is_active());
@@ -200,4 +210,105 @@ fn wait_until(done: impl Fn() -> bool) {
         thread::sleep(Duration::from_millis(20));
     }
     assert!(done());
+}
+
+fn output(setup: &Setup, targets: Vec<Target>) -> StreamOutput {
+    StreamOutput {
+        canvas: OutputCanvas::Main,
+        request: stream_request(setup, &[]),
+        targets,
+    }
+}
+
+#[test]
+fn each_destination_streams_the_canvas_it_was_given() {
+    let mut setup = Setup::new("A", SetupKind::Stream, "Escena");
+    let main = Destination::new(Platform::Twitch, "Twitch", "");
+    let upright = Destination::new(Platform::Custom, "Reels", "rtmp://x/app");
+    setup.vertical_destinations = vec![upright.id];
+    let streamed = [main.clone(), upright.clone()];
+    let split = |setup: &Setup| -> Vec<_> {
+        stream_outputs(setup, &streamed, |_| "key".into())
+            .into_iter()
+            .map(|o| {
+                let video = o.request.video.unwrap();
+                let ids: Vec<Uuid> = o.targets.iter().map(|t| t.id).collect();
+                (o.canvas, (video.width, video.height), ids)
+            })
+            .collect()
+    };
+    let wide = (1920, 1080);
+    let both = vec![main.id, upright.id];
+    assert_eq!(split(&setup), [(OutputCanvas::Main, wide, both)]);
+    setup.scenes.create_vertical(wide, &[]).unwrap();
+    assert_eq!(
+        split(&setup),
+        [
+            (OutputCanvas::Main, wide, vec![main.id]),
+            (OutputCanvas::Vertical, (1080, 1920), vec![upright.id]),
+        ]
+    );
+}
+
+#[test]
+fn a_destination_keeps_its_canvas_until_the_stream_stops() {
+    let mut setup = Setup::new("A", SetupKind::Stream, "Escena");
+    setup.video.output_width = SIZE.0;
+    setup.video.output_height = SIZE.1;
+    setup.stream.encoder = VideoEncoderSettings::X264(X264Settings {
+        preset: X264Preset::Ultrafast,
+        ..X264Settings::default()
+    });
+    let nowhere = |name: &str| {
+        let url = format!("rtmp://127.0.0.1:{}/live", free_port());
+        Destination::new(Platform::Custom, name, &url)
+    };
+    let (kept, late) = (nowhere("Kept"), nowhere("Late"));
+    setup.vertical_destinations = vec![kept.id, late.id];
+    let outputs =
+        |setup: &Setup, streamed: &[Destination]| stream_outputs(setup, streamed, |_| "key".into());
+    let options = link_options(&setup.stream);
+    let pool = EncoderPool::default();
+    let handle = StreamingHandle::default();
+    let shows = |expected: &[(Uuid, bool)]| {
+        wait_until(|| {
+            pool.push_audio(&[vec![0.0; 3200]]);
+            let links = handle.status().links;
+            let formats: Vec<_> = links.iter().map(|l| (l.id, l.vertical)).collect();
+            formats == expected
+        });
+    };
+    let all = [kept.clone(), late.clone()];
+    handle
+        .start(&pool, outputs(&setup, &all[..1]), options)
+        .unwrap();
+    shows(&[(kept.id, false)]);
+
+    setup.scenes.create_vertical(SIZE, &[]).unwrap();
+    handle.sync(&pool, &outputs(&setup, &all), options).unwrap();
+    shows(&[(kept.id, false), (late.id, true)]);
+    handle
+        .sync(&pool, &outputs(&setup, &all[1..]), options)
+        .unwrap();
+    shows(&[(late.id, true)]);
+    setup.vertical_destinations.clear();
+    handle.sync(&pool, &outputs(&setup, &all), options).unwrap();
+    shows(&[(kept.id, false), (late.id, true)]);
+    assert!(handle.streams_vertical());
+
+    handle
+        .sync(&pool, &outputs(&setup, &all[..1]), options)
+        .unwrap();
+    assert!(!handle.streams_vertical());
+    assert!(handle.holds_vertical(&[late.id]) && !handle.holds_vertical(&[kept.id]));
+    assert_eq!(handle.status().vertical, [late.id]);
+
+    handle.stop();
+    assert_eq!(handle.status().vertical, Vec::<Uuid>::new());
+    setup.vertical_destinations = vec![kept.id];
+    handle
+        .start(&pool, outputs(&setup, &all[..1]), options)
+        .unwrap();
+    shows(&[(kept.id, true)]);
+    handle.stop();
 }

@@ -18,6 +18,7 @@ use super::status::RecordingStatus;
 #[derive(Debug, Default)]
 struct State {
     session: Option<Session>,
+    vertical: Option<Session>,
     iso: Option<Iso>,
     name: String,
     job: Option<RecordingJob>,
@@ -25,8 +26,13 @@ struct State {
 }
 
 impl State {
+    /// The main recording and the vertical one, which are controlled together.
+    fn sessions(&self) -> impl Iterator<Item = &Session> {
+        self.session.iter().chain(&self.vertical)
+    }
+
     fn status(&self) -> RecordingStatus {
-        let slow_disk = self.session.as_ref().is_some_and(Session::slow_disk)
+        let slow_disk = self.sessions().any(Session::slow_disk)
             || self.iso.as_ref().is_some_and(Iso::slow_disk);
         RecordingStatus {
             slow_disk,
@@ -35,6 +41,8 @@ impl State {
     }
 }
 
+/// Name of the vertical file inside an ISO session folder.
+const VERTICAL_STEM: &str = "Vertical";
 const FCPXML_EXTENSION: &str = "fcpxml";
 
 /// Shared between commands, the render thread (ISO video) and the audio engine (ISO audio); the
@@ -51,15 +59,21 @@ impl RecordingHandle {
         lock(&self.0).session.is_some()
     }
 
-    /// Bytes and media time of the running recording.
+    /// Bytes on every canvas and media time of the running recording.
     pub fn stats(&self) -> Option<SessionStats> {
-        lock(&self.0).session.as_ref().map(Session::stats)
+        let state = lock(&self.0);
+        let main = state.session.as_ref()?.stats();
+        let vertical = state.vertical.as_ref().map_or(0, |s| s.stats().bytes);
+        Some(SessionStats {
+            bytes: main.bytes + vertical,
+            ..main
+        })
     }
 
     /// The fullest queue among the program and ISO recordings.
     pub fn queued_ms(&self) -> u64 {
         let state = lock(&self.0);
-        let program = state.session.as_ref().map_or(0, Session::queued_ms);
+        let program = state.sessions().map(Session::queued_ms).max().unwrap_or(0);
         program.max(state.iso.as_ref().map_or(0, Iso::queued_ms))
     }
 
@@ -82,13 +96,28 @@ impl RecordingHandle {
                 job.naming.namer()
             };
             let session = Session::start(pool, &job.request, plan.clone(), namer)?;
+            if let Some((request, naming)) = &job.vertical {
+                let namer = if job.iso {
+                    Box::new(|| VERTICAL_STEM.to_string())
+                } else {
+                    naming.namer()
+                };
+                match Session::start(pool, request, plan.clone(), namer) {
+                    Ok(vertical) => state.vertical = Some(vertical),
+                    Err(error) => {
+                        session.finish()?;
+                        return Err(error);
+                    }
+                }
+            }
             state.iso = job.iso.then(|| Iso::new(plan.dir.clone(), job.clone()));
             state.status = RecordingStatus {
                 active: true,
                 paused: false,
                 started_at: Some(now.timestamp_millis()),
                 files: Vec::new(),
-                fallback: session.fallback(),
+                fallback: session.fallback()
+                    || state.vertical.as_ref().is_some_and(Session::fallback),
                 slow_disk: false,
             };
             state.session = Some(session);
@@ -100,8 +129,10 @@ impl RecordingHandle {
 
     pub fn set_paused(&self, paused: bool) -> RecordingStatus {
         let mut state = lock(&self.0);
-        if let Some(session) = &state.session {
+        for session in state.sessions() {
             session.set_paused(paused);
+        }
+        if state.session.is_some() {
             state.status.paused = paused;
         }
         if let Some(iso) = &state.iso {
@@ -110,9 +141,9 @@ impl RecordingHandle {
         state.status()
     }
 
-    pub fn mark(&self, title: String) {
-        if let Some(session) = &lock(&self.0).session {
-            session.mark(title);
+    pub fn mark(&self, title: &str) {
+        for session in lock(&self.0).sessions() {
+            session.mark(title.to_owned());
         }
     }
 
@@ -124,7 +155,7 @@ impl RecordingHandle {
 
     /// Continues in a new file from the next keyframe.
     pub fn split(&self) {
-        if let Some(session) = &lock(&self.0).session {
+        for session in lock(&self.0).sessions() {
             session.split();
         }
     }
@@ -158,20 +189,28 @@ impl RecordingHandle {
     }
 
     pub fn stop(&self) -> Result<(RecordingStatus, Finished), OutputError> {
-        let (session, iso, name, job) = {
+        let (session, vertical, iso, name, job) = {
             let mut state = lock(&self.0);
             let name = std::mem::take(&mut state.name);
             (
                 state.session.take(),
+                state.vertical.take(),
                 state.iso.take(),
                 name,
                 state.job.take(),
             )
         };
+        let vertical = vertical.map(Session::finish);
         let mut finished = session
             .map(Session::finish)
             .transpose()?
             .unwrap_or_default();
+        if let Some(vertical) = vertical {
+            match vertical {
+                Ok(vertical) => finished.files.extend(vertical.files),
+                Err(error) => tracing::error!(%error, "vertical recording failed to finish"),
+            }
+        }
         if let (Some(iso), Some(job)) = (iso, job) {
             let dir = iso.dir().clone();
             let isos = iso.finish()?;

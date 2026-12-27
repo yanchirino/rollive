@@ -4,8 +4,8 @@ use rollive_output::{
 };
 use rollive_render::MixSettings;
 use rollive_setup::{
-    ColorSettings, Destination, FrameRate, Platform, RecordingQuality, Setup, StreamProtocol,
-    VideoEncoderSettings,
+    ColorSettings, Destination, FrameRate, OutputCanvas, Platform, RecordingQuality, Setup,
+    StreamProtocol, VideoEncoderSettings,
 };
 
 #[allow(clippy::cast_possible_truncation, reason = "stereo is two channels")]
@@ -37,6 +37,7 @@ pub fn video_settings_for(
     encoder: &VideoEncoderSettings,
 ) -> EncoderSettings {
     EncoderSettings {
+        canvas: OutputCanvas::Main,
         width,
         height,
         rate,
@@ -95,6 +96,16 @@ pub fn stream_request(setup: &Setup, streamed: &[Destination]) -> OutputRequest 
         }),
         audio,
     }
+}
+
+/// `request` with its video taken from the vertical canvas; the audio stays the same mix.
+#[must_use]
+pub fn vertical_request(setup: &Setup, mut request: OutputRequest) -> OutputRequest {
+    if let Some(video) = &mut request.video {
+        video.canvas = OutputCanvas::Vertical;
+        (video.width, video.height) = setup.output_size(OutputCanvas::Vertical);
+    }
+    request
 }
 
 /// The streaming encoder unless the recording has its own quality.

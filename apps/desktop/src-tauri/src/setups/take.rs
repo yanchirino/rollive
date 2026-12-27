@@ -1,4 +1,4 @@
-use rollive_scene::{SceneCollection, SceneCommand, SceneId, TransitionKind};
+use rollive_scene::{Programs, SceneCollection, SceneCommand, SceneId, TransitionKind};
 use rollive_setup::{QuickTransitionId, Setup, StudioPrefs};
 
 use super::error::{Result, ServiceError};
@@ -6,7 +6,16 @@ use super::service::SetupService;
 use crate::preview::TransitionHandle;
 use crate::transition::{ChosenTransition, TbarRelease, TransitionRequest, tbar_release, tbar_t};
 
-/// Freezes the scene on air into the program snapshot when studio duplication is on.
+/// The scene whose transition a take from `old` to `new` runs: the main one's when it changes.
+fn leading(old: Programs, new: Programs) -> SceneId {
+    if old.main == new.main {
+        new.vertical.unwrap_or(new.main)
+    } else {
+        new.main
+    }
+}
+
+/// Freezes the scenes on air into their snapshots when studio duplication is on.
 fn retake(scenes: &mut SceneCollection, studio: StudioPrefs) -> Result<()> {
     if studio.scene_duplication {
         scenes.snapshot_program(studio.edit_properties)?;
@@ -52,8 +61,8 @@ impl SetupService {
         }
     }
 
-    /// Studio-mode take: the program may get a private copy of the scene, and the scene that
-    /// left program is cued in the preview once the transition ends (at once for a cut).
+    /// Studio-mode take: the programs may get private copies of their scenes, and the scenes that
+    /// left them are cued in the previews once the transition ends (at once for a cut).
     fn take(&mut self, scene: SceneId, chosen: Option<&ChosenTransition>) -> Result<Setup> {
         self.take_unsaved(scene, chosen)?;
         self.persist()
@@ -63,20 +72,20 @@ impl SetupService {
         let studio = self.prefs.studio;
         let session = self.session.as_mut().ok_or(ServiceError::NoActiveSetup)?;
         let scenes = &mut session.setup.scenes;
-        let old = scenes.program;
-        if old == scene && !studio.scene_duplication {
+        let old = scenes.programs();
+        let new = scenes.programs_taking(scene)?;
+        if old == new && !studio.scene_duplication {
             return Ok(());
         }
-        scenes.apply(SceneCommand::Take { scene })?;
+        scenes.put_on_air(new)?;
         retake(scenes, studio)?;
-        if studio.swap_scenes && old != scene {
+        if studio.swap_scenes && old != new {
             let cut = chosen.map_or_else(
-                || ChosenTransition::choose(&session.setup, Some(scene), None).kind,
+                || ChosenTransition::choose(&session.setup, Some(leading(old, new)), None).kind,
                 |c| c.kind.clone(),
             ) == TransitionKind::Cut;
-            let scenes = &mut session.setup.scenes;
             if cut {
-                scenes.set_preview(Some(old))?;
+                session.setup.scenes.cue(old);
             } else {
                 session.pending_swap = Some(old);
             }
@@ -120,7 +129,7 @@ impl SetupService {
             session.setup.scenes.black = black;
             return self.persist();
         }
-        if target == scenes.program && !scenes.black {
+        if scenes.programs_taking(target)? == scenes.programs() && !scenes.black {
             return self.persist();
         }
         let chosen = ChosenTransition::choose(setup, Some(target), Some(&quick));
@@ -145,11 +154,13 @@ impl SetupService {
             return self.require_active();
         }
         let scenes = &session.setup.scenes;
-        let Some(target) = scenes.preview.filter(|p| *p != scenes.program) else {
+        let target = scenes.preview.unwrap_or(scenes.program);
+        let (old, new) = (scenes.programs(), scenes.programs_taking(target)?);
+        if old == new {
             return self.require_active();
-        };
-        session.tbar_from = Some(scenes.program);
-        let chosen = ChosenTransition::manual(&session.setup, target);
+        }
+        session.tbar_from = Some(old);
+        let chosen = ChosenTransition::manual(&session.setup, leading(old, new));
         transition.set_manual(Some(tbar_t(position)));
         transition.request_transition(TransitionRequest::Manual(chosen.clone()));
         self.take_unsaved(target, Some(&chosen))?;
@@ -176,7 +187,7 @@ impl SetupService {
                 session.pending_swap = None;
                 let studio = self.prefs.studio;
                 let scenes = &mut session.setup.scenes;
-                scenes.set_program(from)?;
+                scenes.put_on_air(from)?;
                 retake(scenes, studio)?;
             }
         }
@@ -193,10 +204,10 @@ impl SetupService {
             return Ok(None);
         };
         let scenes = &mut session.setup.scenes;
-        if old == scenes.program || scenes.scene(old).is_err() {
+        if old == scenes.programs() || scenes.scene(old.main).is_err() {
             return Ok(None);
         }
-        scenes.set_preview(Some(old))?;
+        scenes.cue(old);
         self.persist().map(Some)
     }
 }

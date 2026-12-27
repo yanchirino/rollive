@@ -11,4 +11,5 @@ export type SetupSummary = {
   scenes: number;
   sources: number;
   video: VideoSettings;
+  vertical: boolean;
 };

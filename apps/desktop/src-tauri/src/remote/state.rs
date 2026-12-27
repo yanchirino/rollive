@@ -1,5 +1,5 @@
 use rollive_remote::{RemoteScene, RemoteSource, RemoteState};
-use rollive_scene::SourceKind;
+use rollive_scene::{SceneKind, SourceKind};
 use rollive_setup::Setup;
 
 /// What remote panels see of the active setup and the outputs.
@@ -16,6 +16,7 @@ pub fn remote_state(setup: Option<&Setup>, recording: bool, streaming: bool) -> 
         scenes: scenes
             .scenes
             .iter()
+            .filter(|s| s.kind != SceneKind::Vertical)
             .map(|s| RemoteScene {
                 id: s.id,
                 name: s.name.clone(),

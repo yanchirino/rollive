@@ -13,7 +13,7 @@ use rollive_output::{EncodedPacket, EncoderPool, VideoEncoder};
 use rollive_render::{Canvas, Compositor, Draw, Gpu, MixSettings, PlaneTarget, Readout, Rect};
 use rollive_scene::SourceId;
 use rollive_setup::{
-    ColorFormat, ColorSettings, DownscaleFilter, HardwareCodec, ProResSettings,
+    ColorFormat, ColorSettings, DownscaleFilter, HardwareCodec, OutputCanvas, ProResSettings,
     VideoEncoderSettings, VideoToolboxSettings,
 };
 use support::{key, request, subscribe, video, x264};
@@ -45,7 +45,7 @@ fn converted_as(color: ColorSettings, target: PlaneTarget, count: usize) -> Vec<
         filter: DownscaleFilter::default(),
         color,
     };
-    compositor.set_plane_target(&settings, target);
+    compositor.set_plane_target(Canvas::Program, &settings, target);
     #[allow(clippy::cast_precision_loss, reason = "a small test canvas")]
     let whole = Rect {
         x: 0.0,
@@ -195,6 +195,7 @@ fn every_videotoolbox_encoder_reads_ten_bit_surfaces() {
     for settings in encoders {
         // Virtual machines have no media engine for the hardware encoders.
         let Ok(mut encoder) = VideoEncoder::open(&rollive_output::EncoderSettings {
+            canvas: OutputCanvas::Main,
             color,
             ..video(SIZE.0, SIZE.1, settings)
         }) else {

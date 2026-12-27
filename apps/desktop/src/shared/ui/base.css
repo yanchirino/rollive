@@ -16,7 +16,62 @@ body {
   color: var(--color-text-primary);
   font: var(--text-body);
   -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--color-border-strong) transparent;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- WebKit only knows the prefixed one */
+  -webkit-user-select: none;
   user-select: none;
+}
+
+/* A popover starts from nothing: each one brings its own look. */
+.floating {
+  position: fixed;
+  inset: auto;
+  z-index: 200;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: visible;
+  background: none;
+  color: inherit;
+}
+
+/* The dragged row, following the pointer. */
+.drag-card {
+  border-radius: var(--radius-md);
+  background: var(--color-bg-overlay) !important;
+  box-shadow:
+    0 0 0 1px var(--color-border-strong),
+    var(--shadow-popover);
+  color: var(--color-text-primary);
+  list-style: none;
+  opacity: 1 !important;
+  cursor: grabbing;
+}
+
+/* The room the other rows leave for it, with a line where it will land. */
+.drop-slot {
+  position: relative;
+  border-color: transparent !important;
+  background: none !important;
+}
+
+.drop-slot > * {
+  visibility: hidden;
+}
+
+.drop-slot::after {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-accent-default);
+  content: '';
+}
+
+.drop-slot:first-child::after {
+  top: 0;
 }
 
 /* A modal showing a native layer through a hole hides the studio, which would show through it. */

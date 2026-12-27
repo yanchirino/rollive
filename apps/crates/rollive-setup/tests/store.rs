@@ -5,7 +5,7 @@ use std::fs;
 use rollive_scene::SourceKind;
 use rollive_setup::{
     AppPrefs, FrameRate, Locale, PrefsStore, Setup, SetupError, SetupKind, SetupStore,
-    VideoSettings,
+    SetupSummary, VideoSettings,
 };
 use support::import_old;
 use tempfile::TempDir;
@@ -166,6 +166,25 @@ fn io_errors_surface() {
         SetupStore::open(blocker.join("sub")),
         Err(SetupError::Io(_))
     ));
+}
+
+#[test]
+fn setups_keep_the_order_the_user_gives_them() {
+    let (dir, store) = store();
+    for name in ["A", "B", "C"] {
+        store.create(name, SetupKind::Stream, SCENE).unwrap();
+    }
+    assert_eq!(store.list().unwrap(), ["A", "B", "C"]);
+    store.reorder(&["C", "A", "B"].map(String::from)).unwrap();
+    store.rename("A", "Z").unwrap();
+    store.create("D", SetupKind::Stream, SCENE).unwrap();
+    let reopened = SetupStore::open(dir.path().join("setups")).unwrap();
+    assert_eq!(reopened.list().unwrap(), ["C", "Z", "B", "D"]);
+    store.delete("C").unwrap();
+    store.create("C", SetupKind::Stream, SCENE).unwrap();
+    assert_eq!(store.list().unwrap(), ["Z", "B", "C", "D"]);
+    fs::write(dir.path().join("setups").join("order.json"), "{").unwrap();
+    assert_eq!(store.list().unwrap(), ["B", "C", "D", "Z"]);
 }
 
 #[test]
@@ -527,7 +546,7 @@ fn version_four_layouts_look_the_same_after_migrating_and_resolving() {
     let source = setup.scenes.sources[0].id;
     let scene = setup.scenes.program;
     let items = setup.scenes.scene(scene).unwrap().items.clone();
-    assert!(items[0].transform.crop_to_bounds);
+    assert!(!items[0].transform.crop_to_bounds);
     assert!(items[1].transform.pending.is_some());
     assert!(items[3].transform.pending.is_some());
     let color = items[4].transform;
@@ -553,7 +572,12 @@ fn version_four_layouts_look_the_same_after_migrating_and_resolving() {
     let at = |i: usize, size| shown(&items[i].transform, size);
     assert_eq!(
         at(0, (640, 480)),
-        [(0.0, 0.0), (1920.0, 0.0), (0.0, 1080.0), (1920.0, 1080.0)]
+        [
+            (0.0, -180.0),
+            (1920.0, -180.0),
+            (0.0, 1260.0),
+            (1920.0, 1260.0)
+        ]
     );
     assert_eq!(
         at(1, (640, 480)),
@@ -979,7 +1003,7 @@ fn version_twelve_setups_load_unchanged() {
 
 #[test]
 fn version_thirteen_streams_keep_a_fixed_bitrate() {
-    assert_eq!(Setup::new("Nuevo", SetupKind::Stream, SCENE).version, 14);
+    assert_eq!(Setup::new("Nuevo", SetupKind::Stream, SCENE).version, 15);
     let setup = import_old(13, |json| {
         json["stream"]
             .as_object_mut()
@@ -987,4 +1011,56 @@ fn version_thirteen_streams_keep_a_fixed_bitrate() {
             .remove("dynamicBitrate");
     });
     assert!(!setup.stream.dynamic_bitrate);
+}
+
+#[test]
+fn a_summary_counts_the_scenes_of_the_main_canvas() {
+    let mut setup = Setup::new("Podcast", SetupKind::Stream, SCENE);
+    assert!(!SetupSummary::from(&setup).vertical);
+    setup.scenes.create_vertical((1920, 1080), &[]).unwrap();
+    let summary = SetupSummary::from(&setup);
+    assert_eq!((summary.scenes, summary.vertical), (1, true));
+}
+
+#[test]
+fn canvas_sized_boxes_stop_cutting_their_source_and_smaller_ones_keep_their_cut() {
+    use serde_json::json;
+
+    let item = |width: u16, height: u16| {
+        let mut transform = rollive_scene::Transform::fill(width.into(), height.into());
+        transform.bounds = rollive_scene::Bounds::Fill;
+        transform.crop_to_bounds = true;
+        transform.crop.left = 7.0;
+        json!({"source": V4_IMAGE, "visible": true, "locked": false, "transform": transform})
+    };
+    let setup = import_old(14, |json| {
+        json["scenes"]["sources"] = json!([
+            {"id": V4_IMAGE, "name": "Foto", "kind": {"type": "image", "path": "a.png"}},
+        ]);
+        json["scenes"]["scenes"][0]["items"] = json!([item(1920, 1080), item(640, 360)]);
+        json["scenes"]["scenes"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({
+            "id": "00000000-0000-0000-0000-0000000000fe", "name": "9:16", "kind": "vertical",
+            "items": [item(1080, 1920), item(1080, 960)]}));
+        json["scenes"]["vertical"] = json!({"width": 1080, "height": 1920,
+            "program": "00000000-0000-0000-0000-0000000000fe",
+            "preview": "00000000-0000-0000-0000-0000000000fe", "linked": true});
+    });
+    for scene in &setup.scenes.scenes {
+        let cuts: Vec<bool> = scene
+            .items
+            .iter()
+            .map(|i| i.transform.crop_to_bounds)
+            .collect();
+        assert_eq!(cuts, [false, true], "{}", scene.name);
+        assert!(
+            scene
+                .items
+                .iter()
+                .all(|i| (i.transform.crop.left - 7.0).abs() < f32::EPSILON),
+            "a crop the user set stays"
+        );
+    }
 }

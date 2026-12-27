@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import MixerPanel from '$src/features/mixer/MixerPanel.svelte';
+import { contextMenu } from '$src/shared/ui/contextMenuStore.svelte';
 import { applyLevels } from '$src/features/mixer/levels.svelte';
 import { DEFAULT_SOURCE_AUDIO } from '$src/features/mixer/DEFAULT_SOURCE_AUDIO';
 import { View } from '$src/features/studio/View';
@@ -42,25 +43,32 @@ test('mute, monitor and fader send source audio', async () => {
   ]);
 });
 
-test('mixer action opens advanced audio', async () => {
+test('mixer action opens the full mixer', async () => {
   setup();
-  await userEvent.click(screen.getByRole('button', { name: 'Propiedades avanzadas de audio' }));
-  expect(studio.view).toBe(View.AdvancedAudio);
+  await userEvent.click(screen.getByRole('button', { name: 'Mezclador de audio' }));
+  expect(studio.view).toBe(View.Mixer);
 });
 
-test('channel menu opens properties and removes the source from the program scene', async () => {
+test('right-clicking a channel offers its source menu', async () => {
   const { scene } = setup();
-  const open = () => userEvent.click(screen.getByRole('button', { name: 'Opciones de la fuente' }));
-  await open();
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Propiedades y filtros' }));
+  const choose = async (label: string) => {
+    await fireEvent.contextMenu(screen.getByRole('group', { name: 'Micrófono' }));
+    contextMenu.open?.items.find((item) => item.label === label)?.onselect?.();
+  };
+  await choose('Propiedades y filtros');
   expect([studio.view, studio.propertiesScene, studio.propertiesItem]).toEqual([
     View.SourceProperties,
     's1',
     'mic-item',
   ]);
-  await open();
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Eliminar' }));
+  await choose('Eliminar');
   expect(scene()).toEqual([{ op: 'removeItem', scene: 's1', item: 'mic-item' }]);
+});
+
+test('a channel without signal reads minus infinity', async () => {
+  setup();
+  applyLevels([{ source: 'mic', peakDb: [-90, -90], inputPeakDb: [-90, -90] }], 1e9);
+  expect(await screen.findByText('-∞ dB')).toBeInTheDocument();
 });
 
 test('muted channel shows silence', () => {
@@ -68,4 +76,10 @@ test('muted channel shows silence', () => {
   current.audio.sources = { mic: { ...DEFAULT_SOURCE_AUDIO, muted: true } };
   render(MixerPanel, { setup: current });
   expect(screen.getByText('SILENCIO')).toBeInTheDocument();
+});
+
+test('a program without sound shows a placeholder', () => {
+  const current = richSetup();
+  render(MixerPanel, { setup: { ...current, scenes: { ...current.scenes, program: 's3' } } });
+  expect(screen.getByText('Sin fuentes de audio')).toBeInTheDocument();
 });

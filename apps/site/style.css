@@ -179,6 +179,10 @@ figure {
   gap: 20px;
 }
 
+.grid.captions {
+  margin-top: 32px;
+}
+
 .card {
   padding: 24px;
   border-radius: var(--radius-lg);

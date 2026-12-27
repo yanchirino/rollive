@@ -71,12 +71,28 @@ guests who join from a browser link, and isolated per-source recordings for edit
 | Video filters    | Colour correction, chroma/colour/luma key, LUT, image mask, crop/pad, sharpen, scroll, render delay                                                             |
 | Audio            | Per-source mixer with meters, monitoring, sync offset, six tracks; gain, noise gate, noise suppression (RNNoise), compressor, limiter, expander, 3-band EQ      |
 | Recording        | Hardware encoders, crash-resistant files with automatic recovery, pause, split, chapters, replay buffer, isolated per-source (ISO) recordings and FCPXML export |
-| Streaming        | RTMP/RTMPS, SRT and WHIP; multistream to Twitch, YouTube, Kick and custom servers with one encode and independent reconnection                                  |
+| Streaming        | RTMP/RTMPS, SRT and WHIP; multistream to Twitch, YouTube, Kick and custom servers with one encode per format and independent reconnection                       |
 | Live production  | Studio mode (preview/program), transitions including stingers, multiview, global hotkeys                                                                        |
+| Vertical format  | A second 9:16 canvas per setup with its own scenes, recorded and streamed beside the main one with the same audio                                               |
 | Unified chat     | Twitch, YouTube and Kick chat in one panel with replies and basic moderation; on-screen chat and featured-message sources                                       |
 | Remote guests    | Guests join from a browser link over WebRTC — no install, no open ports (Cloudflare Tunnel) — with mix-minus and return feed                                    |
 | Setups           | One saved setup per use case (scenes, audio, output, hotkeys) instead of separate profiles and collections                                                      |
 | Integrations     | WebSocket remote-control API, WASM extensions, English and Spanish UI                                                                                           |
+
+### Vertical format
+
+Turn on **Vertical format** in a setup's options to add a 9:16 program beside the main one.
+
+- **Own scenes:** the vertical canvas has its own scene list, and its sources are placed separately
+  from the main ones.
+- **Linked switching:** changing a scene on one canvas changes the matching one on the other, with
+  the same transition on both. Turn the link off to switch them separately.
+- **Broadcast format:** each destination streams 16:9 or 9:16. It starts at 16:9 and is locked while
+  live.
+- **Recording:** the vertical program is saved as a second file, with the same audio.
+- **Projector:** any vertical scene opens fullscreen or in its own upright window.
+
+![Studio mode with the 16:9 and 9:16 programs side by side, each with its own scenes](.github/assets/studio-vertical.png)
 
 ### Chat on screen
 
@@ -88,8 +104,8 @@ guests who join from a browser link, and isolated per-source recordings for edit
 
 Rollive is **in active development** and has no stable release yet. macOS is the primary platform
 today; Windows and Linux build and run in CI, with capture and encoder support still being
-completed. Planned next: virtual camera, projectors, browser and slideshow sources, more transition
-types, groups and blend modes. See the [open issues](https://github.com/yanchirino/rollive/issues).
+completed. Planned next: virtual camera, browser and slideshow sources, more transition types,
+groups and blend modes. See the [open issues](https://github.com/yanchirino/rollive/issues).
 
 ## Build from source
 

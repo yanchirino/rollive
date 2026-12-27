@@ -1,6 +1,7 @@
 <script lang="ts">
   import { PERCENT } from '$src/shared/units/units';
-  import { ANCHOR_SHARE } from './ANCHOR_SHARE';
+  import { onDestroy } from 'svelte';
+  import { pinch, type Pinch } from '$src/shared/dom/pinch';
   import type { Scene } from '$src/shared/bindings/Scene';
   import type { SceneCollection } from '$src/shared/bindings/SceneCollection';
   import type { SceneItem } from '$src/shared/bindings/SceneItem';
@@ -22,6 +23,8 @@
   import { clickSelection } from './clickSelection';
   import { commitTransforms } from './commitTransforms';
   import { pagedKind, pageResize } from './pageResize';
+  import { previewZoom } from '../canvas/zoom/previewZoom.svelte';
+  import { StudioCanvas } from '../studio/StudioCanvas';
   import { applySceneCommand } from '../setups/setupStore.svelte';
   import { editableItems } from './editableItems';
   import { boundsOf } from './boundsOf';
@@ -35,11 +38,15 @@
   import { spacingGuides } from './spacingGuides';
   import { touchesArea } from './touchesArea';
   import { transformSelected } from './transformSelected';
+  import { wheelFactor } from './wheelFactor';
+  import { zoomAt } from './zoomAt';
 
   interface Props {
     scene: Scene;
     collection: SceneCollection;
     canvas: Size;
+    /** The studio view this overlay edits. */
+    view?: StudioCanvas;
   }
 
   type Drag =
@@ -63,10 +70,14 @@
   /** A shorter move is the hand shaking during a click. */
   const CLICK_TOLERANCE_PX = 3;
 
-  let { scene, collection, canvas }: Props = $props();
+  /** A pause this long ends a scroll or pinch and saves it as one undo step. */
+  const ZOOM_SETTLE_MS = 250;
+
+  let { scene, collection, canvas, view = StudioCanvas.Main }: Props = $props();
   let frame = $state<HTMLDivElement>();
   let drag = $state<Drag>();
   let drafts = $state<Record<SceneItemId, Transform>>({});
+  let settling: ReturnType<typeof setTimeout> | undefined;
 
   const sources = $derived(collection.sources);
   const selected = $derived(selectedIn(scene.id));
@@ -104,11 +115,50 @@
     return width ? canvas.width / width : 1;
   }
 
-  function toCanvas(event: PointerEvent): Point {
+  function toCanvas(event: Pick<MouseEvent, 'clientX' | 'clientY'>): Point {
     const r = frame?.getBoundingClientRect();
     const k = pixelSize();
     return [(event.clientX - (r?.left ?? 0)) * k, (event.clientY - (r?.top ?? 0)) * k];
   }
+
+  /** The scene with what a gesture has not saved yet. */
+  const drafted = () => ({
+    ...scene,
+    items: scene.items.map((i) => ({ ...i, transform: shown(i) })),
+  });
+
+  async function saveZoom() {
+    if (settling === undefined) return;
+    clearTimeout(settling);
+    settling = undefined;
+    const zoomed = Object.entries(drafts).map(([item, transform]) => ({ item, transform }));
+    await commitTransforms(scene.id, zoomed);
+    if (!drag && settling === undefined) drafts = {};
+  }
+
+  /** Zooms the selection around the pointer; false when the pointer is not over any of it. */
+  function zoomSelection(factor: number, at: Point): boolean {
+    if (drag || previewZoom[view].panning) return false;
+    const items = editableItems(drafted(), selected, sources);
+    const under: Area = { x: at[0], y: at[1], width: 0, height: 0 };
+    if (!items.some((i) => touchesArea(frameCorners(i.transform, i.source), under))) return false;
+    drafts = Object.fromEntries(
+      items.map((i) => [i.id, zoomAt(i.transform, i.source, factor, at)]),
+    );
+    clearTimeout(settling);
+    settling = setTimeout(() => void saveZoom(), ZOOM_SETTLE_MS);
+    return true;
+  }
+
+  function onwheel(event: WheelEvent) {
+    if (event.deltaY !== 0 && zoomSelection(wheelFactor(event), toCanvas(event))) {
+      event.preventDefault();
+    }
+  }
+
+  const onpinch = (step: Pinch) => zoomSelection(step.factor, toCanvas(step));
+
+  onDestroy(() => void saveZoom());
 
   function beginMove(event: PointerEvent, item: SceneItem) {
     event.stopPropagation();
@@ -120,13 +170,15 @@
     const opensMenu = event.button !== 0 || event.ctrlKey;
     const clicked = opensMenu ? [item.id] : clickSelection(selected, item.id);
     if (!selected.includes(item.id)) select(scene.id, [item.id]);
-    const items = editableItems(scene, selectedIn(scene.id), sources);
+    const items = editableItems(drafted(), selectedIn(scene.id), sources);
+    void saveZoom();
     drag = { type: 'move', items, clicked, origin: toCanvas(event), moved: false };
   }
 
   function beginHandle(event: PointerEvent, item: SceneItem, mode: HandleMode) {
     event.stopPropagation();
-    drag = { type: 'handle', item: item.id, mode, start: item.transform, origin: toCanvas(event) };
+    drag = { type: 'handle', item: item.id, mode, start: shown(item), origin: toCanvas(event) };
+    void saveZoom();
   }
 
   function beginBox(event: PointerEvent) {
@@ -232,9 +284,9 @@
 
   /** The frame turns around the item's anchor, as the picture does. */
   function box(a: Area, transform: Transform) {
-    const x = ANCHOR_SHARE[transform.posAlign.x] * PERCENT;
-    const y = ANCHOR_SHARE[transform.posAlign.y] * PERCENT;
-    return `${area(a)};rotate:${transform.rotation}deg;transform-origin:${x}% ${y}%`;
+    const x = a.width > 0 ? percentOf(transform.x - a.x, a.width) : '0%';
+    const y = a.height > 0 ? percentOf(transform.y - a.y, a.height) : '0%';
+    return `${area(a)};rotate:${transform.rotation}deg;transform-origin:${x} ${y}`;
   }
 
   function point(x: number, y: number) {
@@ -252,18 +304,26 @@
   tabindex="0"
   onpointerdown={beginBox}
   {onkeydown}
+  {onwheel}
+  use:pinch={onpinch}
 >
   {#each scene.items as item, index (item.id)}
     {#if framed(item)}
       {@const transform = shown(item)}
       {@const itemBox = itemArea(transform, sizeOfItem(item))}
-      {#each outsideParts(transform, itemBox, canvas) as part, n (n)}
-        <span class="outside" style={area(part)}></span>
-      {/each}
+      {#if selected.includes(item.id)}
+        {#each outsideParts(transform, itemBox, canvas) as part, n (n)}
+          <span class="outside" style={area(part)}></span>
+        {/each}
+      {/if}
       <div
         class="item"
         class:selected={selected.includes(item.id)}
         class:locked={item.locked}
+        class:crop-left={transform.crop.left > 0}
+        class:crop-top={transform.crop.top > 0}
+        class:crop-right={transform.crop.right > 0}
+        class:crop-bottom={transform.crop.bottom > 0}
         style={box(itemBox, transform)}
         role="button"
         tabindex="-1"
@@ -404,6 +464,31 @@
 
   .item.selected {
     outline: 1px solid var(--color-accent-default);
+  }
+
+  /* A cropped side of the selection is marked, so a cut is never mistaken for the picture's edge. */
+  .item.selected::after {
+    position: absolute;
+    inset: -1px;
+    border: 0 dashed var(--color-warning-default);
+    pointer-events: none;
+    content: '';
+  }
+
+  .item.crop-left::after {
+    border-left-width: 2px;
+  }
+
+  .item.crop-top::after {
+    border-top-width: 2px;
+  }
+
+  .item.crop-right::after {
+    border-right-width: 2px;
+  }
+
+  .item.crop-bottom::after {
+    border-bottom-width: 2px;
   }
 
   .item.locked {

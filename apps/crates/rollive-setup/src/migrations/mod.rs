@@ -11,6 +11,7 @@ mod output_pipeline;
 mod steps;
 mod stream_protocols;
 mod studio_workflow;
+mod uncropped_canvas_boxes;
 mod video_filters;
 mod video_frame_rate;
 mod walkers;

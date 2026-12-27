@@ -22,7 +22,7 @@ const BACKGROUND_SHARE: f32 = 0.5;
 
 impl SceneCollection {
     /// Adds the vertical canvas with one scene per main scene showing the same sources:
-    /// backgrounds fill it cropped around their centre, overlays keep their size and their place
+    /// backgrounds cover it from the centre with their picture whole, overlays keep their size and their place
     /// relative to the edges. Groups are copied, since their items belong to one canvas. `main` is
     /// the main canvas's size.
     pub fn create_vertical(&mut self, main: (u32, u32), sizes: &[SourceSize]) -> Result<()> {
@@ -153,7 +153,6 @@ impl SceneCollection {
                 flip_x: old.flip_x,
                 flip_y: old.flip_y,
                 bounds: Bounds::Fill,
-                crop_to_bounds: true,
                 ..Transform::fill(canvas.0, canvas.1)
             };
         }

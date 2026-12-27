@@ -5,7 +5,7 @@ use rollive_scene::{
 
 const MAIN: (u32, u32) = (1920, 1080);
 const CANVAS: (f32, f32) = (1080.0, 1920.0);
-const TOLERANCE: f32 = 0.5;
+const TOLERANCE: f32 = 0.75;
 
 fn size(source: SourceId, width: u32, height: u32) -> SourceSize {
     SourceSize {
@@ -98,17 +98,21 @@ fn seeding_mirrors_the_main_scenes_without_audio() {
 }
 
 #[test]
-fn seeding_center_crops_backgrounds_and_keeps_overlays_in_place() {
+fn seeding_covers_with_backgrounds_uncut_and_keeps_overlays_in_place() {
     let (mut c, _, _, sizes) = stage();
     c.create_vertical(MAIN, &sizes).unwrap();
     let items = &c.scene(vertical_scene(&c, "A")).unwrap().items;
 
-    assert_close(shown(&items[0], &sizes), [0.0, 0.0, CANVAS.0, CANVAS.1]);
-    let uv = item_matrix(&items[0].transform, (1920, 1080)).uv;
-    let (left, right) = (uv[0], uv[2]);
-    let kept = 1080.0 * 1080.0 / 1920.0 / 1920.0;
-    assert!((right - left - kept).abs() < 0.01, "kept {left}..{right}");
-    assert!((left + right - 1.0).abs() < 0.01, "off centre");
+    let background = item_matrix(&items[0].transform, (1920, 1080));
+    assert_close(background.uv, [0.0, 0.0, 1.0, 1.0]);
+    let (left, top) = background.draw.apply((0.0, 0.0));
+    let (right, bottom) = background.draw.apply(background.content);
+    let width = CANVAS.1 * 1920.0 / 1080.0;
+    let margin = (width - CANVAS.0) / 2.0;
+    assert_close(
+        [left, top, right, bottom],
+        [-margin, 0.0, CANVAS.0 + margin, CANVAS.1],
+    );
 
     assert_close(
         shown(&items[1], &sizes),

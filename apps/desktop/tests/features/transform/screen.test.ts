@@ -9,7 +9,7 @@ const camera = { width: 1280, height: 960 };
 const boxed = boxTransform(10, 20, 400, 300);
 const free: Transform = { ...boxed, bounds: 'none', scaleX: 0.5, scaleY: 0.5 };
 
-test('fit and stretch give a canvas box from the origin, unturned and unscaled', () => {
+test('fit, fill and stretch give a canvas box from the origin, unturned and unscaled', () => {
   const turned: Transform = {
     ...free,
     x: 300,
@@ -29,12 +29,12 @@ test('fit and stretch give a canvas box from the origin, unturned and unscaled',
     scaleY: 1,
     posAlign: { x: 'start', y: 'start' },
     boundsAlign: { x: 'center', y: 'center' },
-    cropToBounds: true,
+    cropToBounds: false,
     crop: turned.crop,
   };
+  expect(toScreen(turned, canvas, 'fill')).toMatchObject({ ...screenBox, bounds: 'fill' });
   expect(toScreen(turned, canvas, 'fit')).toMatchObject({ ...screenBox, bounds: 'fit' });
   expect(toScreen(turned, canvas, 'stretch')).toMatchObject({ ...screenBox, bounds: 'stretch' });
-  expect(toScreen(boxed, canvas, 'fit').cropToBounds).toBe(false);
 });
 
 test('reset leaves the item at its native size at the origin', () => {

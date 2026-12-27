@@ -251,3 +251,51 @@ test('a click on the only selected item deselects it; a move, a menu or a shaky 
   await press({}, { clientX: 1, clientY: 1 });
   expect(selection.items).toEqual([]);
 });
+
+test('scrolling over the selected source zooms it around the pointer as one undo step', async () => {
+  vi.useFakeTimers();
+  const { commands } = mount(richSetup());
+  sourceSizes.set('cam', { width: 1920, height: 1080 });
+  await fireEvent.wheel(overlay(), { deltaY: -100, clientX: 400, clientY: 300 });
+  await vi.runAllTimersAsync();
+  expect(commands()).toEqual([]);
+  select('s1', ['cam-item']);
+  await fireEvent.wheel(overlay(), { deltaY: -100, clientX: 400, clientY: 300 });
+  await fireEvent.wheel(overlay(), { deltaY: -100, clientX: 400, clientY: 300 });
+  await vi.runAllTimersAsync();
+  vi.useRealTimers();
+  sourceSizes.clear();
+  expect(commands()).toHaveLength(1);
+  const zoomed = lastTransform(commands) as { scaleX: number; x: number; y: number };
+  expect(zoomed.scaleX).toBeCloseTo(Math.exp(0.3));
+  expect(zoomed.x).toBeCloseTo(400 * (1 - Math.exp(0.3)));
+  expect(zoomed.y).toBeCloseTo(300 * (1 - Math.exp(0.3)));
+});
+
+test('a trackpad pinch zooms the selected source', async () => {
+  const { commands } = mount(richSetup());
+  select('s1', ['cam-item']);
+  const step = (type: string, scale: number) =>
+    fireEvent(
+      overlay(),
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+        scale,
+        clientX: 0,
+        clientY: 0,
+      }),
+    );
+  await step('gesturestart', 1);
+  await step('gesturechange', 1.5);
+  await step('gesturechange', 2);
+  await vi.waitFor(() => expect(commands()).toHaveLength(1));
+  expect(lastTransform(commands)).toMatchObject({ width: 3840, height: 2160 });
+});
+
+test('a cropped side of the selection is marked', async () => {
+  const current = richSetup();
+  const cam = at(at(current.scenes.scenes, 0).items, 0);
+  cam.transform = { ...cam.transform, crop: { left: 40, top: 0, right: 0, bottom: 0 } };
+  mount(current);
+  expect(item(0)).toHaveClass('crop-left');
+  expect(item(0)).not.toHaveClass('crop-right');
+});

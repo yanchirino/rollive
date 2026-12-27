@@ -23,7 +23,9 @@
   import SourcesPanel from '../sources/SourcesPanel.svelte';
   import MixerPanel from '../mixer/MixerPanel.svelte';
   import TransformOverlay from '../transform/TransformOverlay.svelte';
+  import ZoomButtons from '../canvas/zoom/ZoomButtons.svelte';
   import ZoomSelect from '../canvas/zoom/ZoomSelect.svelte';
+  import { zoomShortcut } from '../canvas/zoom/zoomShortcut';
   import { hasSidePanel, isStreaming } from '../setups/setupKinds';
   import GuestChatPanel from '../guests/GuestChatPanel.svelte';
   import GuestsPanel from '../guests/GuestsPanel.svelte';
@@ -85,6 +87,7 @@
   const activeTab = $derived(tabs.some((tab) => tab.id === sideTab) ? sideTab : tabs[0]?.id);
   const canvas = $derived({ width: setup.video.baseWidth, height: setup.video.baseHeight });
   const zoom = $derived({
+    view: StudioCanvas.Main,
     canvas,
     output: { width: setup.video.outputWidth, height: setup.video.outputHeight },
   });
@@ -108,7 +111,10 @@
   }
 </script>
 
-<svelte:window onresize={syncLayers} />
+<svelte:window
+  onresize={syncLayers}
+  onkeydown={(e) => zoomShortcut(e, vertical ? studio.canvas : StudioCanvas.Main)}
+/>
 
 {#snippet sidePanel()}
   <aside class="side" class:card={studio.studioMode}>
@@ -214,9 +220,13 @@
             children={studio.studioMode ? undefined : overlay}
           />
         </div>
+        {#if previewDisplay.enabled}
+          <div class="zoom"><ZoomButtons canvas={StudioCanvas.Main} /></div>
+        {/if}
       </section>
       {#if vertical}
         {@const ratio = vertical.width / vertical.height}
+        {@const verticalZoom = { view: StudioCanvas.Vertical, canvas: vertical, output: vertical }}
         <section class="stage" aria-label={t('studio.vertical')} use:previewLayer={stageFill}>
           <div
             class="canvases"
@@ -225,7 +235,12 @@
           >
             {#snippet verticalOverlay()}
               {@const scene = sceneOn(StudioCanvas.Vertical)}
-              {#if scene}<TransformOverlay {scene} {collection} canvas={vertical} />{/if}
+              {#if scene}<TransformOverlay
+                  {scene}
+                  {collection}
+                  canvas={vertical}
+                  view={StudioCanvas.Vertical}
+                />{/if}
             {/snippet}
             {#if studio.studioMode}
               <CanvasView
@@ -234,6 +249,7 @@
                 label={t('studio.preview')}
                 format={StudioCanvas.Vertical}
                 {ratio}
+                zoom={verticalZoom}
                 menu={() => previewMenu()}
                 disabled={!previewDisplay.enabled}
                 children={verticalOverlay}
@@ -246,12 +262,16 @@
               label={t('studio.program')}
               format={StudioCanvas.Vertical}
               {ratio}
+              zoom={studio.studioMode ? undefined : verticalZoom}
               menu={studio.studioMode ? undefined : () => previewMenu()}
               dimmed={!editsVertical && !studio.studioMode}
               disabled={!studio.studioMode && !previewDisplay.enabled}
               children={studio.studioMode ? undefined : verticalOverlay}
             />
           </div>
+          {#if previewDisplay.enabled}
+            <div class="zoom"><ZoomButtons canvas={StudioCanvas.Vertical} /></div>
+          {/if}
         </section>
       {/if}
     </div>
@@ -377,6 +397,32 @@
 
   .toolbar :global(button.icon) {
     width: 28px;
+  }
+
+  .zoom {
+    position: absolute;
+    right: 0;
+    bottom: var(--space-xl);
+    left: 0;
+    display: flex;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 120ms;
+    pointer-events: none;
+  }
+
+  .zoom > :global(*) {
+    pointer-events: auto;
+  }
+
+  /* In studio mode only the preview, the left half, is magnified. */
+  .studio .zoom {
+    right: 50%;
+  }
+
+  .zoom:focus-within,
+  .stage:hover .zoom {
+    opacity: 1;
   }
 
   .canvases {

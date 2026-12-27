@@ -6,7 +6,7 @@ import { snapLines, snapOffset } from '$src/features/transform/snap';
 import { spacingGuides } from '$src/features/transform/spacingGuides';
 
 const canvas = { width: 1920, height: 1080 };
-const boxed: Transform = boxTransform(100, 100, 400, 200);
+const boxed: Transform = { ...boxTransform(100, 100, 400, 200), bounds: 'stretch' };
 const camera = { width: 1920, height: 1080 };
 const native: Transform = {
   ...boxTransform(100, 100, 0, 0),

@@ -12,7 +12,11 @@ import { frameCorners } from '$src/features/transform/frameCorners';
 
 const canvas = { width: 1920, height: 1080 };
 const camera = { width: 1920, height: 1080 };
-const boxed = boxTransform(100, 100, 400, 200);
+const stretched = (...area: Parameters<typeof boxTransform>) => ({
+  ...boxTransform(...area),
+  bounds: 'stretch' as const,
+});
+const boxed = stretched(100, 100, 400, 200);
 const moved = (id: string, transform = boxed) => ({ id, transform, source: camera });
 
 test('moving snaps the bounds of all moved items unless control is held', () => {
@@ -21,7 +25,7 @@ test('moving snaps the bounds of all moved items unless control is held', () => 
   expect(moveItems(one, -95, 0, true, canvas, [])[0]?.transform.x).toBe(5);
   const neighbour = { x: 700, y: 600, width: 200, height: 100 };
   expect(moveItems(one, 197, 0, false, canvas, [neighbour])[0]?.transform.x).toBe(300);
-  const pair = [moved('a'), moved('b', boxTransform(1000, 100, 400, 200))];
+  const pair = [moved('a'), moved('b', stretched(1000, 100, 400, 200))];
   const both = moveItems(pair, 0, 0, false, canvas, []);
   expect(both.map((m) => m.transform.x)).toEqual([100, 1000]);
   const right = moveItems(pair, 515, 0, false, canvas, []);
@@ -50,7 +54,7 @@ test('flipping mirrors the picture in place', () => {
 });
 
 test('centring moves the items together onto the canvas centre', () => {
-  const pair = [moved('a'), moved('b', boxTransform(600, 300, 100, 100))];
+  const pair = [moved('a'), moved('b', stretched(600, 300, 100, 100))];
   const both = centerItems(pair, canvas, CenterAxis.Both);
   expect(both.map((m) => [m.transform.x, m.transform.y])).toEqual([
     [660, 390],
@@ -69,7 +73,7 @@ test('centring moves the items together onto the canvas centre', () => {
 
 test('a turned frame touches a rectangle only where it really overlaps', () => {
   const diamond = frameCorners(
-    { ...boxTransform(500, 500, 100, 100), posAlign: { x: 'center', y: 'center' }, rotation: 45 },
+    { ...stretched(500, 500, 100, 100), posAlign: { x: 'center', y: 'center' }, rotation: 45 },
     camera,
   );
   expect(touchesArea(diamond, { x: 440, y: 440, width: 15, height: 15 })).toBe(false);

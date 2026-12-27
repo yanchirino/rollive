@@ -46,6 +46,10 @@ export function transformMenu({ collection, scene, item, canvas }: ItemMenuConte
       onselect: each((i) => toScreen(i.transform, canvas, 'fit')),
     },
     {
+      label: t('menu.fillScreen'),
+      onselect: each((i) => toScreen(i.transform, canvas, 'fill')),
+    },
+    {
       label: t('menu.stretchScreen'),
       onselect: each((i) => toScreen(i.transform, canvas, 'stretch')),
     },

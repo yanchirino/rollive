@@ -11,6 +11,7 @@ use super::move_and_monitor::move_and_monitor;
 use super::output_pipeline::output_pipeline;
 use super::stream_protocols::stream_protocols;
 use super::studio_workflow::studio_workflow;
+use super::uncropped_canvas_boxes::uncropped_canvas_boxes;
 use super::video_filters::video_filters;
 use super::video_frame_rate::video_frame_rate;
 
@@ -30,6 +31,7 @@ const STEPS: &[fn(&mut Value)] = &[
     video_frame_rate,
     move_and_monitor,
     dynamic_bitrate,
+    uncropped_canvas_boxes,
 ];
 
 /// The format version the steps lead to.

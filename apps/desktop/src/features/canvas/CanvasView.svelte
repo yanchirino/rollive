@@ -13,7 +13,10 @@
   import type { Size } from '../transform/Size';
   import { LAYER_CLIP } from '$src/shared/ui/layerMarks';
   import { previewLayer, syncLayers } from './previewLayers';
-  import { previewZoom } from './zoom/previewZoom.svelte';
+  import { previewZoom, zoomView } from './zoom/previewZoom.svelte';
+  import { pinch, type Pinch } from '$src/shared/dom/pinch';
+  import { PERCENT } from '$src/shared/units/units';
+  import { wheelFactor } from '../transform/wheelFactor';
   import { stepZoom } from './zoom/stepZoom';
   import { zoomScale } from './zoom/zoomScale';
 
@@ -24,7 +27,7 @@
     tone: TallyTone;
     onAir?: boolean;
     /** Sizes that let the user zoom and pan this view. */
-    zoom?: { canvas: Size; output: Size };
+    zoom?: { view: StudioCanvas; canvas: Size; output: Size };
     /** Width over height of the picture. */
     ratio?: number;
     /** Another canvas is the one being edited. */
@@ -41,6 +44,7 @@
   }
 
   const SPACE = ' ';
+  const MIDDLE_BUTTON = 1;
   const LANDSCAPE = 16 / 9;
 
   let {
@@ -59,19 +63,22 @@
   }: Props = $props();
   let width = $state(0);
   let height = $state(0);
+  let viewport = $state<HTMLDivElement>();
+  let frameWidth = $state(0);
   let panFrom = $state<{ x: number; y: number } | null>(null);
   let hovered = $state(false);
 
-  const scale = $derived(zoom ? zoomScale(previewZoom.choice, zoom.canvas, zoom.output) : null);
+  const view = $derived(zoom && previewZoom[zoom.view]);
+  const scale = $derived(zoom && view ? zoomScale(view.choice, zoom.canvas, zoom.output) : null);
   const placed = $derived.by(() => {
-    if (!zoom || scale === null) return null;
+    if (!zoom || !view || scale === null) return null;
     const w = (zoom.canvas.width * scale) / window.devicePixelRatio;
     const h = (zoom.canvas.height * scale) / window.devicePixelRatio;
     return {
       width: w,
       height: h,
-      left: (width - w) / 2 + previewZoom.pan.x,
-      top: (height - h) / 2 + previewZoom.pan.y,
+      left: (width - w) / 2 + view.pan.x,
+      top: (height - h) / 2 + view.pan.y,
     };
   });
 
@@ -82,33 +89,64 @@
     syncLayers();
   });
 
+  $effect(() => {
+    if (!zoom || !view) return;
+    const fitted = (frameWidth * window.devicePixelRatio) / zoom.canvas.width;
+    view.scale = scale ?? (fitted || 1);
+  });
+
   function onkeydown(event: KeyboardEvent) {
-    if (!placed || !hovered || event.key !== SPACE || isTypingTarget(event.target)) return;
+    if (!view || !placed || !hovered || event.key !== SPACE || isTypingTarget(event.target)) return;
     event.preventDefault();
-    previewZoom.panning = true;
+    view.panning = true;
   }
 
   function onkeyup(event: KeyboardEvent) {
-    if (event.key === SPACE) previewZoom.panning = false;
+    if (view && event.key === SPACE) view.panning = false;
   }
 
+  /** Offset of a pointer from the centre of the viewport. */
+  function fromCentre(at: Pick<MouseEvent, 'clientX' | 'clientY'>) {
+    const r = viewport?.getBoundingClientRect();
+    return {
+      x: at.clientX - ((r?.left ?? 0) + (r?.width ?? 0) / 2),
+      y: at.clientY - ((r?.top ?? 0) + (r?.height ?? 0) / 2),
+    };
+  }
+
+  /** Over a selected source the overlay takes the wheel first, to zoom the source itself. */
   function onwheel(event: WheelEvent) {
-    if (!previewZoom.panning || scale === null || event.deltaY === 0) return;
-    event.preventDefault();
-    previewZoom.choice = stepZoom(scale, event.deltaY < 0);
+    if (!zoom || !view || event.defaultPrevented) return;
+    if (view.panning && event.deltaY !== 0) {
+      event.preventDefault();
+      zoomView(zoom.view, stepZoom(view.scale, event.deltaY < 0), fromCentre(event));
+    } else if (event.ctrlKey) {
+      event.preventDefault();
+      zoomView(zoom.view, view.scale * PERCENT * wheelFactor(event), fromCentre(event));
+    } else if (placed) {
+      event.preventDefault();
+      view.pan = { x: view.pan.x - event.deltaX, y: view.pan.y - event.deltaY };
+    }
+  }
+
+  function onpinch(step: Pinch): boolean {
+    if (!zoom || !view) return false;
+    zoomView(zoom.view, view.scale * PERCENT * step.factor, fromCentre(step));
+    return true;
   }
 
   function startPan(event: PointerEvent) {
-    if (!previewZoom.panning || !placed) return;
+    if (!placed || !(view?.panning || event.button === MIDDLE_BUTTON)) return;
+    event.preventDefault();
     event.stopPropagation();
     panFrom = { x: event.clientX, y: event.clientY };
   }
 
   function onpointermove(event: PointerEvent) {
-    if (!panFrom) return;
-    previewZoom.pan = {
-      x: previewZoom.pan.x + event.clientX - panFrom.x,
-      y: previewZoom.pan.y + event.clientY - panFrom.y,
+    if (!panFrom || !view) return;
+    view.pan = {
+      x: view.pan.x + event.clientX - panFrom.x,
+      y: view.pan.y + event.clientY - panFrom.y,
     };
     panFrom = { x: event.clientX, y: event.clientY };
   }
@@ -133,7 +171,8 @@
   <div
     class="viewport"
     class:zoomed={placed}
-    class:panning={previewZoom.panning && placed}
+    class:panning={view?.panning && placed}
+    bind:this={viewport}
     bind:clientWidth={width}
     bind:clientHeight={height}
     role="presentation"
@@ -143,6 +182,7 @@
     onpointerleave={() => (hovered = false)}
     oncontextmenu={(e) => menu && openContextMenu(e, menu())}
     {onwheel}
+    use:pinch={onpinch}
   >
     {#if disabled}
       <div class="frame off {tone}">
@@ -154,6 +194,7 @@
       <div
         class="frame {tone}"
         class:dimmed
+        bind:offsetWidth={frameWidth}
         style:width={placed && `${placed.width}px`}
         style:height={placed && `${placed.height}px`}
         style:left={placed && `${placed.left}px`}
@@ -212,10 +253,14 @@
     flex-direction: column;
     align-items: center;
     min-height: 0;
+
+    /* A source larger than its canvas keeps its handles reachable without covering what is around. */
+    clip-path: inset(-24px -8px -8px);
   }
 
   .viewport.zoomed {
     flex: 1;
+    clip-path: none;
     overflow: hidden;
   }
 

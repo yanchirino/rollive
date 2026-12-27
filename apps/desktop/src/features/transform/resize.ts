@@ -50,8 +50,7 @@ function snapEdges(tl: Point, br: Point, handle: Handle, space: ItemSpace, canva
 }
 
 /** Drags the edges `handle` names along the item's own axes, keeping the opposite side fixed. An
- * item without a box scales keeping its proportions (Shift stretches); one with a box resizes
- * freely (Shift keeps its source's proportions). */
+ * item keeps its proportions unless Shift is held. */
 export function resize(
   start: Transform,
   handle: Handle,
@@ -72,9 +71,9 @@ export function resize(
   else if (hasSide(handle, 's')) br[1] += iy;
   if (!keys.control) snapEdges(tl, br, handle, space, canvas);
   const content = source && croppedSize(start, source);
-  const base = (unbounded ? content : source) ?? space.size;
+  const base = (unbounded ? content : undefined) ?? space.size;
   let size: Size = { width: br[0] - tl[0], height: br[1] - tl[1] };
-  if (unbounded !== keys.shift && base.width > 0 && base.height > 0) {
+  if (!keys.shift && base.width > 0 && base.height > 0) {
     size = clampAspect(tl, br, handle, base);
   }
   if (tl[0] > br[0]) [tl[0], br[0]] = [br[0], tl[0]];

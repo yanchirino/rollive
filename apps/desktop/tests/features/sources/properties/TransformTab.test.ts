@@ -158,3 +158,20 @@ test('Edit transform opens the properties on the transform tab', () => {
     'true',
   );
 });
+
+test('zoom scales both sides around the centre; quick actions frame the source', async () => {
+  sourceSizes.set('cam', { width: 1920, height: 1080 });
+  const half = { ...boxTransform(0, 0, 0, 0), bounds: 'none' as const, scaleX: 0.5, scaleY: 0.5 };
+  const commands = mount(half);
+  await type('Zoom', '100');
+  expect(last(commands)).toMatchObject({ scaleX: 1, scaleY: 1, x: -480, y: -270 });
+  const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+  await press('Llenar la pantalla');
+  expect(last(commands)).toMatchObject({ bounds: 'fill', cropToBounds: false, width: 1920 });
+  await press('Ajustar a la pantalla');
+  expect(last(commands)).toMatchObject({ bounds: 'fit', width: 1920, height: 1080 });
+  await press('Estirar a la pantalla');
+  expect(last(commands)).toMatchObject({ bounds: 'stretch' });
+  await press('Centrar');
+  expect(last(commands)).toMatchObject({ x: 480, y: 270, scaleX: 0.5 });
+});

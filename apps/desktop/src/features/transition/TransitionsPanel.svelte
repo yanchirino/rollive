@@ -2,8 +2,8 @@
   import DurationField from './DurationField.svelte';
   import { ArrowLeftRight, Settings2 } from '@lucide/svelte';
   import Button from '$src/shared/ui/Button.svelte';
-  import Dock from '$src/shared/ui/Dock.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
+  import IconButton from '$src/shared/ui/IconButton.svelte';
   import Select from '$src/shared/ui/Select.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { SceneCollection } from '$src/shared/bindings/SceneCollection';
@@ -37,15 +37,10 @@
   const options = $derived(transitionOptions(transitions.list));
 </script>
 
-<Dock
-  title={t('transition.windowTitle')}
-  icon={ArrowLeftRight}
-  actionIcon={Settings2}
-  actionLabel={t('transition.settings')}
-  onaction={() => openView(View.Transitions)}
->
-  <div class="controls">
-    <div class="row">
+<section class="transitions" aria-label={t('transition.windowTitle')}>
+  {#if studioMode}<QuickTransitionBar {transitions} />{/if}
+  <div class="row">
+    <div class="group kind">
       <Select
         icon={ArrowLeftRight}
         value={transitions.current}
@@ -61,69 +56,75 @@
           onchange={setTransitionDuration}
         />
       {/if}
+      <IconButton
+        icon={Settings2}
+        label={t('transition.settings')}
+        onclick={() => openView(View.Transitions)}
+      />
     </div>
     {#if studioMode}
-      <QuickTransitionBar {transitions} />
-      <div class="row go">
+      <div class="group go">
         {#if toBlack}
           <Button onclick={() => runQuickTransition(toBlack.id)}>
             {t('transition.fadeToBlack')}
           </Button>
         {/if}
-        <span class="take">
-          <Button
-            variant="accent-subtle"
-            disabled={!isCued(collection) || transitionState.running}
-            onclick={() => takeCued(collection)}
-          >
-            <Icon icon={ArrowLeftRight} />{t('transition.take')}
-          </Button>
-          <TakeOptions />
-        </span>
+        <Button
+          variant="accent-subtle"
+          disabled={!isCued(collection) || transitionState.running}
+          onclick={() => takeCued(collection)}
+        >
+          <Icon icon={ArrowLeftRight} />{t('transition.take')}
+        </Button>
+        <TakeOptions />
       </div>
     {/if}
   </div>
-</Dock>
+</section>
 
 <style>
-  .controls {
+  .transitions {
     display: flex;
+    flex: none;
     flex-direction: column;
-    gap: var(--space-md);
-    min-height: 100%;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
   }
 
   .row {
     display: flex;
     flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  .group {
+    display: flex;
     align-items: center;
     gap: var(--space-sm);
   }
 
-  .row > :global(.field) {
-    flex: 1 1 112px;
+  .kind {
+    flex: 1 1 236px;
   }
 
-  .row > :global(.number) {
-    flex: 1 1 80px;
+  .kind > :global(.field) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .kind > :global(.number) {
+    width: 84px;
   }
 
   .go {
-    margin-top: auto;
+    flex: 1 1 auto;
   }
 
   .go > :global(.btn) {
     flex: 1 1 auto;
-  }
-
-  .take {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-
-  .take > :global(.btn) {
-    flex: 1;
+    padding: 0 var(--space-md);
   }
 </style>

@@ -103,7 +103,7 @@ test('studio mode shows the side panel as a card of the bottom row', async () =>
   setups.active = current;
   fakeBackend({ ['apply_scene_command']: () => current, ['set_studio_mode']: () => null });
   render(StudioShell, { setup: current, onaddsource: vi.fn() });
-  const docks = () => screen.getByRole('region', { name: 'Mezclador' }).parentElement;
+  const docks = () => screen.getByRole('region', { name: /^Fuentes/ }).parentElement;
   const panel = () => screen.getByRole('complementary');
   expect(docks()).toContainElement(panel());
   await userEvent.click(screen.getByRole('button', { name: 'Cambiar a vista básica' }));
@@ -155,11 +155,13 @@ test('pressing the background around the pictures deselects, a control does not'
   expect(selection.items).toEqual([]);
 });
 
-test.each([true, false])('transitions sit next to the mixer (studio mode %s)', (studioMode) => {
+test.each([true, false])('transitions are a row below the mixer (studio mode %s)', (studioMode) => {
   studio.studioMode = studioMode;
   render(StudioShell, { setup: verticalSetup(), onaddsource: vi.fn() });
   const card = screen.getByRole('region', { name: 'Transiciones' });
-  expect(card.previousElementSibling).toBe(screen.getByRole('region', { name: 'Mezclador' }));
+  const mixer = screen.getByRole('region', { name: 'Mezclador' });
+  expect(card.previousElementSibling).toBe(mixer);
+  expect(card.parentElement?.children).toHaveLength(2);
   expect(within(card).getByLabelText('Transición')).toBeInTheDocument();
   expect(within(card).queryAllByRole('button', { name: 'Fundido a negro' })).toHaveLength(
     studioMode ? 2 : 0,

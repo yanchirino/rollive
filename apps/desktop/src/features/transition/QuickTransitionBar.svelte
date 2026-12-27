@@ -29,7 +29,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 6px;
   }
 
   .quick > :global(.btn) {

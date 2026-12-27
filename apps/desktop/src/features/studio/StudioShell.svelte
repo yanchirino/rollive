@@ -276,12 +276,14 @@
           onadd={onaddsource}
         />
       {/if}
-      <MixerPanel {setup} />
-      <TransitionsPanel
-        transitions={setup.transitions}
-        {collection}
-        studioMode={studio.studioMode}
-      />
+      <div class="mixing">
+        <MixerPanel {setup} />
+        <TransitionsPanel
+          transitions={setup.transitions}
+          {collection}
+          studioMode={studio.studioMode}
+        />
+      </div>
       {#if panel && studio.studioMode}{@render sidePanel()}{/if}
     </div>
   </main>
@@ -390,17 +392,14 @@
 
   .docks {
     display: grid;
-    flex: 0 0 280px;
-    grid-template-columns: minmax(0, 220fr) minmax(0, 280fr) minmax(0, 296fr) minmax(164px, 200fr);
+    flex: 0 0 320px;
+    grid-template-columns: minmax(0, 220fr) minmax(0, 236fr) minmax(0, 552fr);
     gap: var(--space-md);
     min-height: 0;
   }
 
   .docks.split {
-    flex-basis: 320px;
-    grid-template-columns:
-      minmax(0, 200fr) minmax(0, 200fr) minmax(0, 196fr) minmax(0, 224fr)
-      minmax(164px, 164fr);
+    grid-template-columns: minmax(0, 200fr) minmax(0, 200fr) minmax(0, 236fr) minmax(0, 360fr);
   }
 
   .docks.studio {
@@ -413,14 +412,26 @@
 
   .docks.paneled {
     grid-template-columns:
-      minmax(0, 236fr) minmax(0, 280fr) minmax(0, 296fr) minmax(164px, 200fr)
+      minmax(0, 236fr) minmax(0, 236fr) minmax(0, 552fr)
       minmax(260px, 292fr);
   }
 
   .docks.split.paneled {
     grid-template-columns:
-      minmax(148px, 200fr) minmax(148px, 200fr) minmax(0, 196fr) minmax(0, 224fr)
-      minmax(164px, 180fr) minmax(260px, 292fr);
+      minmax(148px, 200fr) minmax(148px, 200fr) minmax(0, 252fr) minmax(304px, 360fr)
+      minmax(260px, 292fr);
+  }
+
+  .mixing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .mixing > :global(.dock) {
+    flex: 1 1 0;
   }
 
   .side {

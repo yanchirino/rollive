@@ -4,6 +4,8 @@ pub enum CaptureError {
     Backend(String),
     #[error("capture target not found: {0}")]
     NotFound(String),
+    #[error("the system does not let Rollive record the screen")]
+    ScreenDenied,
 }
 
 impl CaptureError {

@@ -20,6 +20,7 @@
   import { loadOAuthPlatforms } from './features/streaming/accountStore.svelte';
   import { watchSourceSizes } from './features/sources/size/sourceSizes';
   import { watchStoppedCaptures } from './features/sources/capture/stoppedCaptures.svelte';
+  import { watchScreenDenied } from './features/sources/capture/screenDenied.svelte';
   import { watchCaptureAudioSources } from './features/sources/capture/captureAudioSources.svelte';
   import { watchMediaStatuses } from './features/sources/playback/mediaStatuses.svelte';
   import { loadNvidiaAudio } from './features/sources/properties/nvidiaAudio.svelte';
@@ -86,6 +87,7 @@
       watchSourceSizes(),
       watchStoppedCaptures(),
       watchCaptureAudioSources(),
+      watchScreenDenied(),
       watchMediaStatuses(),
       watchTransitionState(),
       watchUnreadableTransitions(),

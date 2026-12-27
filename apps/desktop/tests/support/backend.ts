@@ -83,6 +83,7 @@ export function fakeBackend(handlers: Handlers) {
     ['list_displays']: () => [],
     ['list_applications']: () => [{ name: 'Pages', bundleId: 'com.apple.iWork.Pages' }],
     ['stopped_captures']: () => [],
+    ['screen_denied']: () => false,
     ['capture_audio_sources']: () => [],
     ['nvidia_audio_available']: () => false,
     ['media_statuses']: () => [],

@@ -121,6 +121,9 @@ export const es = {
   'properties.tab.filters': 'Filtros',
   'properties.tab.transform': 'Transformación',
   'properties.restartCapture': 'Reiniciar captura',
+  'capture.screenDenied': 'Sin permiso de pantalla',
+  'capture.screenDeniedHint':
+    'Permite la grabación de pantalla en Ajustes del Sistema y vuelve a abrir la app',
   'properties.save': 'Guardar cambios',
   'sources.menu': 'Opciones de la fuente',
   'sources.properties': 'Propiedades y filtros',

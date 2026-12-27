@@ -123,6 +123,8 @@ export const en: Dictionary = {
   'properties.tab.filters': 'Filters',
   'properties.tab.transform': 'Transform',
   'properties.restartCapture': 'Restart capture',
+  'capture.screenDenied': 'No screen permission',
+  'capture.screenDeniedHint': 'Allow screen recording in System Settings, then reopen the app',
   'properties.save': 'Save changes',
   'sources.menu': 'Source options',
   'sources.properties': 'Properties and filters',

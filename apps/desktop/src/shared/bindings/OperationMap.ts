@@ -206,6 +206,7 @@ export type OperationMap = {
   source_sizes: { args: NoArgs; result: Array<SourceSize> };
   restart_capture: { args: RestartCaptureArgs; result: null };
   stopped_captures: { args: NoArgs; result: Array<SourceId> };
+  screen_denied: { args: NoArgs; result: boolean };
   capture_audio_sources: { args: NoArgs; result: Array<SourceId> };
   available_filters: { args: NoArgs; result: Array<FilterType> };
   open_projector: { args: OpenProjectorArgs; result: string };

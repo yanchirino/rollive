@@ -19,6 +19,7 @@ struct Shared {
     source_sizes: HashMap<SourceId, (u32, u32)>,
     restarts: Vec<SourceId>,
     stopped: Vec<SourceId>,
+    screen_denied: bool,
     capture_audio: HashMap<SourceId, AudioBuffer>,
     preview_disabled: bool,
 }
@@ -115,6 +116,15 @@ impl PreviewHandle {
 
     pub fn stopped(&self) -> Vec<SourceId> {
         lock(&self.shared).stopped.clone()
+    }
+
+    /// Records whether the system refuses screen captures; true when that changed.
+    pub fn set_screen_denied(&self, denied: bool) -> bool {
+        std::mem::replace(&mut lock(&self.shared).screen_denied, denied) != denied
+    }
+
+    pub fn screen_denied(&self) -> bool {
+        lock(&self.shared).screen_denied
     }
 
     /// Publishes the sound each capture carries, for the audio engine to mix; true when the set

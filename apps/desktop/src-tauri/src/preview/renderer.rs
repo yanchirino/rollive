@@ -470,6 +470,10 @@ fn sync_captures(
     if shared.set_stopped(captures.stopped()) {
         let _ = app.emit(AppEvent::CaptureState.name(), shared.stopped());
     }
+    let denied = rollive_capture::screen_denied();
+    if shared.set_screen_denied(denied) {
+        let _ = app.emit(AppEvent::ScreenDenied.name(), denied);
+    }
 }
 
 fn publish_transition(app: &AppHandle, transition: &TransitionHandle, transitioning: bool) {

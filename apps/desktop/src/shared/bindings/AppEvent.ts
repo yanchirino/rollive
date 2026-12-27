@@ -15,6 +15,7 @@ export enum AppEvent {
   'source-sizes' = 'source-sizes',
   'capture-audio' = 'capture-audio',
   'capture-state' = 'capture-state',
+  'screen-denied' = 'screen-denied',
   'transition-state' = 'transition-state',
   'stinger-state' = 'stinger-state',
   'media-status' = 'media-status',

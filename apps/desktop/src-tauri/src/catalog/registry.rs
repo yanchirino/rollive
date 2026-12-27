@@ -92,6 +92,7 @@ pub static OPERATIONS: &[Entry<AppHandle>] = &[
     Entry::of::<crate::preview::operations::SourceSizes>(),
     Entry::of::<crate::preview::operations::RestartCapture>(),
     Entry::of::<crate::preview::operations::StoppedCaptures>(),
+    Entry::of::<crate::preview::operations::ScreenDenied>(),
     Entry::of::<crate::preview::operations::CaptureAudioSources>(),
     Entry::of::<crate::preview::operations::AvailableFilters>(),
     Entry::of::<crate::projector::operations::OpenProjector>(),

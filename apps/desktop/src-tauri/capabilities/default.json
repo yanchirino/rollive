@@ -16,7 +16,9 @@
         { "url": "https://*.cloudflare.com/*" },
         { "url": "https://dev.twitch.tv/*" },
         { "url": "https://support.google.com/*" },
-        { "url": "https://help.kick.com/*" }
+        { "url": "https://help.kick.com/*" },
+        { "url": "https://github.com/*" },
+        { "url": "x-apple.systempreferences:*" }
       ]
     }
   ]

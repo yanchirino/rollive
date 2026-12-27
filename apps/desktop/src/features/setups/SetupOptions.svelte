@@ -11,7 +11,7 @@
   import { streaming } from '../streaming/streamingStore.svelte';
   import { resolution } from './resolution';
   import { hasSidePanel } from './setupKinds';
-  import { applySceneCommand } from './setupStore.svelte';
+  import { applySceneCommand, refreshList } from './setupStore.svelte';
   import { VERTICAL_SIZE } from './VERTICAL_SIZE';
 
   interface Props {
@@ -25,12 +25,13 @@
   const locked = $derived(streaming.active || (vertical !== null && recording.active));
   const size = $derived(vertical ?? VERTICAL_SIZE);
 
-  function setVertical(on: boolean) {
-    return applySceneCommand(
+  async function setVertical(on: boolean) {
+    await applySceneCommand(
       on
         ? { op: 'createVertical', ...mainSize(), sizes: currentSizes() }
         : { op: 'removeVertical' },
     );
+    await refreshList();
   }
 
   function mainSize() {

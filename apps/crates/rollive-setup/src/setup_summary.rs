@@ -14,6 +14,7 @@ pub struct SetupSummary {
     pub scenes: usize,
     pub sources: usize,
     pub video: VideoSettings,
+    pub vertical: bool,
 }
 
 impl From<&Setup> for SetupSummary {
@@ -29,6 +30,7 @@ impl From<&Setup> for SetupSummary {
                 .count(),
             sources: setup.scenes.sources.len(),
             video: setup.video,
+            vertical: setup.scenes.vertical.is_some(),
         }
     }
 }

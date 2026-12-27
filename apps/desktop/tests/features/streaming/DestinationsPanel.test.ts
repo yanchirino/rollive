@@ -357,3 +357,16 @@ test('while live the format shown is the one the link streams, whatever the setu
   expect(shown('janedoe', '9:16')).toBeChecked();
   expect(shown('Casa', '16:9')).toBeChecked();
 });
+
+test('a destination held to 9:16 cannot return in a setup without the vertical format', () => {
+  Object.assign(streaming, { active: true, vertical: ['tw'] });
+  const { rerender } = render(DestinationsPanel, { setup: setup('A'), all: [twitch, home] });
+  expect(screen.getByRole('switch', { name: 'Emitir a janedoe' })).toBeDisabled();
+  expect(screen.getByRole('switch', { name: 'Emitir a Casa' })).toBeEnabled();
+  expect(
+    screen.getByText('Emitía en 9:16 y este setup no tiene formato vertical'),
+  ).toBeInTheDocument();
+  return rerender({ setup: verticalSetup() }).then(() =>
+    expect(screen.getByRole('switch', { name: 'Emitir a janedoe' })).toBeEnabled(),
+  );
+});

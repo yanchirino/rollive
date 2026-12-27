@@ -1,6 +1,7 @@
 <script lang="ts">
   import { frameRate } from '../settings/video/frameRate';
   import { Check, Copy, Download, Pencil, Plus, Trash2, Upload } from '@lucide/svelte';
+  import { onMount } from 'svelte';
   import { ask, open, save } from '@tauri-apps/plugin-dialog';
   import Badge from '$src/shared/ui/Badge.svelte';
   import Button from '$src/shared/ui/Button.svelte';
@@ -8,12 +9,14 @@
   import Icon from '$src/shared/ui/Icon.svelte';
   import IconButton from '$src/shared/ui/IconButton.svelte';
   import Segmented from '$src/shared/ui/Segmented.svelte';
+  import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import Window from '$src/shared/ui/Window.svelte';
   import { sortable } from '$src/shared/ui/sortable';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { SetupSummary } from '$src/shared/bindings/SetupSummary';
   import { SETUP_EXTENSION } from './SETUP_EXTENSION';
   import { resolution } from './resolution';
+  import { streamsVertical } from '../streaming/streamingStore.svelte';
   import NewSetupForm from './NewSetupForm.svelte';
   import SetupParts from './SetupParts.svelte';
   import SetupOptions from './SetupOptions.svelte';
@@ -26,6 +29,7 @@
     importSetup,
     isNameTaken,
     moveSetup,
+    refreshList,
     renameSetup,
     setSetupKind,
     setups,
@@ -53,6 +57,12 @@
       fps: frameRate(s.video.frameRate),
     });
   }
+
+  // Undoing can add or remove the open setup's vertical canvas.
+  onMount(refreshList);
+
+  const isLocked = (s: SetupSummary) =>
+    streamsVertical() && !s.vertical && s.name !== setups.active?.name;
 
   async function choose(name: string) {
     renaming = null;
@@ -116,24 +126,47 @@
       <div class="cards" use:sortable={moveSetup}>
         {#each setups.list as summary (summary.name)}
           {@const active = summary.name === setups.active?.name}
-          <button class="card" class:active onclick={() => choose(summary.name)}>
-            <span class="tile {summary.kind}">
-              <Icon icon={setupKinds[summary.kind].icon} />
-            </span>
-            <span class="text">
-              <span class="name">{summary.name}</span>
-              <span class="meta">{summaryLine(summary)}</span>
-            </span>
-            {#if active}<Badge tone="success">{t('setups.active')}</Badge>{/if}
-          </button>
+          {@const locked = isLocked(summary)}
+          {#snippet card()}
+            <!-- A disabled button takes no pointer events, so the card could not be dragged. -->
+            <button
+              class="card"
+              class:active
+              aria-disabled={locked}
+              onclick={() => (locked ? undefined : choose(summary.name))}
+            >
+              <span class="tile {summary.kind}">
+                <Icon icon={setupKinds[summary.kind].icon} />
+              </span>
+              <span class="text">
+                <span class="name">{summary.name}</span>
+                <span class="meta">{summaryLine(summary)}</span>
+              </span>
+              {#if active}<Badge tone="success">{t('setups.active')}</Badge>{/if}
+            </button>
+          {/snippet}
+          <div class="item">
+            {#if locked}
+              <Tooltip text={t('setups.missesCanvas')}>{@render card()}</Tooltip>
+            {:else}
+              {@render card()}
+            {/if}
+          </div>
         {/each}
       </div>
       {#if creating}
         <NewSetupForm oncreated={created} oncancel={() => (creating = false)} />
       {:else}
-        <Button onclick={() => (creating = true)}>
-          <Icon icon={Plus} />{t('setups.new')}
-        </Button>
+        {#snippet create()}
+          <Button disabled={streamsVertical()} onclick={() => (creating = true)}>
+            <Icon icon={Plus} />{t('setups.new')}
+          </Button>
+        {/snippet}
+        {#if streamsVertical()}
+          <Tooltip text={t('setups.missesCanvas')}>{@render create()}</Tooltip>
+        {:else}
+          {@render create()}
+        {/if}
       {/if}
     </section>
 
@@ -227,8 +260,17 @@
     gap: var(--space-sm);
   }
 
+  .list :global(.anchor) {
+    display: flex;
+  }
+
+  .list :global(.anchor > .btn) {
+    flex: 1;
+  }
+
   .card {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: var(--space-md);
     height: 64px;
@@ -240,7 +282,20 @@
     cursor: pointer;
   }
 
-  .card:hover {
+  .item {
+    display: flex;
+  }
+
+  .item > :global(.anchor) {
+    flex: 1;
+  }
+
+  .card[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .card:not([aria-disabled='true']):hover {
     background: var(--color-bg-raised);
   }
 

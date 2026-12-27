@@ -177,6 +177,11 @@ impl SetupService {
         Ok(())
     }
 
+    pub fn has_vertical(&self, name: &str) -> Result<bool> {
+        self.writer.flush();
+        Ok(self.store.load(name)?.scenes.vertical.is_some())
+    }
+
     pub fn activate(&mut self, name: &str) -> Result<Setup> {
         self.writer.flush();
         let setup = self.store.load(name)?;

@@ -57,7 +57,10 @@
   const isWhip = (d: Destination) => d.platform === 'custom' && d.protocol === 'whip';
   // Opus is only encoded when the stream started with a WHIP destination.
   const hasOpus = $derived(all.some((d) => isOn(d) && isWhip(d)));
-  const blocked = (d: Destination) => streaming.active && isWhip(d) && !isOn(d) && !hasOpus;
+  const missesCanvas = (d: Destination) =>
+    !isOn(d) && !setup.scenes.vertical && streaming.vertical.includes(d.id);
+  const blocked = (d: Destination) =>
+    missesCanvas(d) || (streaming.active && isWhip(d) && !isOn(d) && !hasOpus);
   const signedIn = (platform: Platform) => chatAccount(platform) !== undefined;
   // Title and category only reach platforms Rollive is signed in to.
   const editable = $derived(all.some((d) => isOn(d) && signedIn(d.platform)));
@@ -144,12 +147,19 @@
 {/snippet}
 
 {#snippet toggle(destination: Destination)}
-  <Toggle
-    checked={isOn(destination)}
-    label={t('dest.onAir', { name: destination.name })}
-    disabled={blocked(destination)}
-    onchange={(on) => setOn(destination, on)}
-  />
+  {#snippet control()}
+    <Toggle
+      checked={isOn(destination)}
+      label={t('dest.onAir', { name: destination.name })}
+      disabled={blocked(destination)}
+      onchange={(on) => setOn(destination, on)}
+    />
+  {/snippet}
+  {#if missesCanvas(destination)}
+    <Tooltip text={t('dest.missesCanvas')}>{@render control()}</Tooltip>
+  {:else}
+    {@render control()}
+  {/if}
 {/snippet}
 
 {#snippet canvasPicker(destination: Destination)}

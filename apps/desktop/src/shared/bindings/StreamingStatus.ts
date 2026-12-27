@@ -12,6 +12,10 @@ export type StreamingStatus = {
    */
   links: Array<DestinationLink>;
   /**
+   * Destinations that keep the vertical canvas until the stream stops, even switched off.
+   */
+  vertical: Array<string>;
+  /**
    * The chosen video encoder did not open and x264 streams instead.
    */
   fallback: boolean;

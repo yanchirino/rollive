@@ -9,8 +9,14 @@ export const streaming = $state<StreamingStatus>({
   active: false,
   startedAt: null,
   links: [],
+  vertical: [],
   fallback: false,
 });
+
+/** Whether a destination is receiving the vertical canvas now. */
+export function streamsVertical(): boolean {
+  return streaming.links.some((link) => link.vertical);
+}
 
 /** Starting or stopping takes seconds while links open and platforms answer. */
 export const switching = $state({ busy: false });

@@ -15,6 +15,7 @@ export const IDLE_STREAMING: StreamingStatus = {
   active: false,
   startedAt: null,
   links: [],
+  vertical: [],
   fallback: false,
 };
 

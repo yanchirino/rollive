@@ -1011,6 +1011,8 @@ fn version_thirteen_streams_keep_a_fixed_bitrate() {
 #[test]
 fn a_summary_counts_the_scenes_of_the_main_canvas() {
     let mut setup = Setup::new("Podcast", SetupKind::Stream, SCENE);
+    assert!(!SetupSummary::from(&setup).vertical);
     setup.scenes.create_vertical((1920, 1080), &[]).unwrap();
-    assert_eq!(SetupSummary::from(&setup).scenes, 1);
+    let summary = SetupSummary::from(&setup);
+    assert_eq!((summary.scenes, summary.vertical), (1, true));
 }

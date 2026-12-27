@@ -215,7 +215,11 @@ test('dragging a setup saves the new order', async () => {
   const { calls } = backend();
   await renderManager();
   const cards = () => screen.getAllByRole('button', { name: /escenas/ });
-  dragRow(cards(), 0, 1);
+  dragRow(
+    cards().map((card) => card.parentElement as HTMLElement),
+    0,
+    1,
+  );
   await vi.waitFor(() => expect(setups.list[0]?.name).toBe('Tutorial'));
   expect(argsOf(calls, 'order_setups')).toEqual([{ names: ['Tutorial', 'Podcast'] }]);
   expect(cards().map((card) => card.textContent)).toEqual([
@@ -236,4 +240,31 @@ test('delete removes after confirmation', async () => {
   await renderManager();
   await userEvent.click(screen.getByRole('button', { name: 'Borrar' }));
   expect(argsOf(calls, 'delete_setup')[0]).toEqual({ name: 'Podcast' });
+});
+
+test('while a destination streams 9:16, only setups with the vertical format can be opened', async () => {
+  const { calls } = backend();
+  await renderManager();
+  const card = () => screen.getByRole('button', { name: /^Tutorial/ });
+  const create = () => screen.getByRole('button', { name: 'Nuevo setup' });
+  const live = (vertical: boolean) => {
+    const link = { id: 'tw', vertical, state: 'live' as const, bytesSent: 0 };
+    Object.assign(streaming, { active: true, links: [link] });
+  };
+  live(true);
+  await vi.waitFor(() => expect(card()).toHaveAttribute('aria-disabled', 'true'));
+  expect(create()).toBeDisabled();
+  expect(screen.getAllByText('No tiene formato vertical y un destino emite en 9:16')).toHaveLength(
+    2,
+  );
+  await userEvent.click(card());
+  expect(argsOf(calls, 'activate_setup')).toEqual([]);
+
+  setups.list = setups.list.map((s) => ({ ...s, vertical: s.name === 'Tutorial' }));
+  await vi.waitFor(() => expect(card()).toHaveAttribute('aria-disabled', 'false'));
+  setups.list = setups.list.map((s) => ({ ...s, vertical: false }));
+  live(false);
+  await vi.waitFor(() => expect(create()).toBeEnabled());
+  await userEvent.click(card());
+  expect(argsOf(calls, 'activate_setup')).toEqual([{ name: 'Tutorial' }]);
 });

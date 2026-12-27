@@ -294,8 +294,17 @@ fn a_destination_keeps_its_canvas_until_the_stream_stops() {
     setup.vertical_destinations.clear();
     handle.sync(&pool, &outputs(&setup, &all), options).unwrap();
     shows(&[(kept.id, false), (late.id, true)]);
+    assert!(handle.streams_vertical());
+
+    handle
+        .sync(&pool, &outputs(&setup, &all[..1]), options)
+        .unwrap();
+    assert!(!handle.streams_vertical());
+    assert!(handle.holds_vertical(&[late.id]) && !handle.holds_vertical(&[kept.id]));
+    assert_eq!(handle.status().vertical, [late.id]);
 
     handle.stop();
+    assert_eq!(handle.status().vertical, Vec::<Uuid>::new());
     setup.vertical_destinations = vec![kept.id];
     handle
         .start(&pool, outputs(&setup, &all[..1]), options)

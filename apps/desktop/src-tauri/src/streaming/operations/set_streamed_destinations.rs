@@ -1,5 +1,7 @@
+use super::super::StreamingHandle;
 use super::super::support::sync_live;
 use crate::catalog::{Operation, OperationError};
+use crate::setups::ServiceError;
 use crate::setups::support::SetupState;
 use crate::shared::lock;
 use rollive_setup::Setup;
@@ -39,6 +41,12 @@ impl Operation<AppHandle> for SetStreamedDestinations {
 fn perform(app: AppHandle, destinations: Vec<Uuid>) -> Result<Setup, String> {
     let setups = app.state::<SetupState>();
     let mut service = lock(&setups);
+    let has_vertical = service
+        .active()
+        .is_some_and(|setup| setup.scenes.vertical.is_some());
+    if !has_vertical && app.state::<StreamingHandle>().holds_vertical(&destinations) {
+        return Err(ServiceError::VerticalStreaming.to_string());
+    }
     let setup = service
         .set_destinations(destinations)
         .map_err(|e| e.to_string())?;

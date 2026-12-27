@@ -91,6 +91,10 @@ impl Session {
         Ok(Self { worker, ids, links })
     }
 
+    pub fn is_idle(&self) -> bool {
+        self.ids.is_empty()
+    }
+
     pub fn fallback(&self) -> bool {
         self.worker.fallback()
     }

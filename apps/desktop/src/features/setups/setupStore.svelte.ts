@@ -24,7 +24,7 @@ interface SetupState {
 
 export const setups = $state<SetupState>({ list: [], active: null });
 
-async function refreshList(): Promise<void> {
+export async function refreshList(): Promise<void> {
   setups.list = await operate('list_setups', {});
 }
 

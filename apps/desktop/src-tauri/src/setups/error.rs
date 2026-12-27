@@ -12,6 +12,8 @@ pub enum ServiceError {
     VerticalOnAir,
     #[error("the setup has no vertical canvas")]
     NoVertical,
+    #[error("a destination is streaming the vertical canvas and the setup has none")]
+    VerticalStreaming,
     #[error("the broadcast format cannot change while live")]
     FormatWhileLive,
 }

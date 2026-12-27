@@ -23,6 +23,11 @@ struct State {
 }
 
 impl State {
+    fn vertical(&self) -> impl Iterator<Item = Uuid> {
+        let formats = self.formats.iter();
+        formats.filter_map(|(id, canvas)| (*canvas == OutputCanvas::Vertical).then_some(*id))
+    }
+
     fn pin(&mut self, output: &StreamOutput) {
         for target in &output.targets {
             self.formats.entry(target.id).or_insert(output.canvas);
@@ -39,6 +44,20 @@ impl StreamingHandle {
         !lock(&self.0).sessions.is_empty()
     }
 
+    /// Whether a destination is receiving the vertical canvas now.
+    pub fn streams_vertical(&self) -> bool {
+        let state = lock(&self.0);
+        let mut sessions = state.sessions.iter();
+        sessions.any(|(canvas, s)| *canvas == OutputCanvas::Vertical && !s.is_idle())
+    }
+
+    /// Whether any of `destinations` has to get the vertical canvas until the stream stops.
+    pub fn holds_vertical(&self, destinations: &[Uuid]) -> bool {
+        lock(&self.0)
+            .vertical()
+            .any(|id| destinations.contains(&id))
+    }
+
     pub fn status(&self) -> StreamingStatus {
         let state = lock(&self.0);
         StreamingStatus {
@@ -49,6 +68,7 @@ impl StreamingHandle {
                 .iter()
                 .flat_map(|(canvas, s)| s.links(*canvas))
                 .collect(),
+            vertical: state.vertical().collect(),
             fallback: state.sessions.iter().any(|(_, s)| s.fallback()),
         }
     }
@@ -63,7 +83,6 @@ impl StreamingHandle {
             let mut state = lock(&self.0);
             if state.sessions.is_empty() {
                 let mut sessions = Vec::with_capacity(outputs.len());
-                state.formats.clear();
                 for output in outputs {
                     state.pin(&output);
                     sessions.push((
@@ -120,6 +139,7 @@ impl StreamingHandle {
         let sessions = {
             let mut state = lock(&self.0);
             state.started_at = None;
+            state.formats.clear();
             std::mem::take(&mut state.sessions)
         };
         for (_, session) in sessions {

@@ -135,7 +135,7 @@ export function setup(name: string, kind: SetupKind = 'stream'): Setup {
 }
 
 export function summary(name: string, kind: SetupKind = 'stream'): SetupSummary {
-  return { name, kind, scenes: 1, sources: 0, video };
+  return { name, kind, scenes: 1, sources: 0, video, vertical: false };
 }
 
 /** An RTMP destination; tests set only what they look at. */

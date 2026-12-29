@@ -346,7 +346,9 @@
 
   .head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: var(--space-md);
     margin-bottom: var(--space-sm);
   }
 
@@ -359,6 +361,8 @@
 
   .title {
     display: flex;
+    flex: none;
+    align-items: flex-start;
     flex-direction: column;
     gap: var(--space-sm);
   }

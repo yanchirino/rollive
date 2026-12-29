@@ -18,6 +18,7 @@
   } from './transitionCommands';
   import { kindLabel, transitionLabel } from './transitionLabel';
   import { isUnreadable } from './unreadableTransitions.svelte';
+  import { transitionState } from './transitionState.svelte';
 
   interface Props {
     transitions: Transitions;
@@ -29,7 +30,20 @@
   let renaming = $state<{ id: TransitionId; name: string }>();
   const chosen = $derived(transitions.list.find((tr) => tr.id === selected));
   const builtIn = (transition: Transition) =>
-    transition.kind.type === 'cut' || transition.kind.type === 'fade';
+    (transition.kind.type === 'move' || transition.kind.type === 'fade') &&
+    transitions.list.find((item) => item.kind.type === transition.kind.type)?.id === transition.id;
+  const uniqueKind = (transition: Transition) =>
+    transition.kind.type === 'move' || transition.kind.type === 'fade';
+  const removeDisabled = $derived(!chosen || builtIn(chosen) || transitionState.running);
+  const removeHint = $derived(
+    transitionState.running
+      ? t('transition.removeRunning')
+      : !chosen
+        ? t('transition.removeNoSelection')
+        : builtIn(chosen)
+          ? t('transition.removeDefault')
+          : undefined,
+  );
 
   const addItems = $derived(
     ADDABLE_KINDS.map((type) => ({
@@ -42,9 +56,8 @@
   );
 
   async function remove(transition: Transition) {
-    await removeTransition(transition.id);
-    const last = transitions.list.filter((tr) => tr.id !== transition.id).at(-1);
-    if (last) onselect(last.id);
+    if (builtIn(transition) || transitionState.running) return;
+    onselect(await removeTransition(transition.id));
   }
 
   async function commitRename(event: SubmitEvent) {
@@ -60,12 +73,12 @@
     openContextMenu(event, [
       {
         label: t('transition.rename'),
-        disabled: fixed,
+        disabled: fixed || transitionState.running,
         onselect: () => (renaming = { id: transition.id, name: transitionLabel(transition, t) }),
       },
       {
         label: t('transition.duplicate'),
-        disabled: fixed,
+        disabled: uniqueKind(transition) || transitionState.running,
         onselect: async () => {
           const copy = await duplicateTransition(transition, transitions);
           if (copy) onselect(copy.id);
@@ -75,7 +88,7 @@
       {
         label: t('transition.removeItem'),
         danger: true,
-        disabled: fixed,
+        disabled: fixed || transitionState.running,
         separated: true,
         onselect: () => remove(transition),
       },
@@ -89,7 +102,12 @@
       <li class:selected={transition.id === selected}>
         {#if renaming?.id === transition.id}
           <form class="rename" onsubmit={commitRename}>
-            <Field bind:value={renaming.name} label={t('transition.rename')} focus />
+            <Field
+              bind:value={renaming.name}
+              label={t('transition.rename')}
+              focus
+              oncancel={() => (renaming = undefined)}
+            />
           </form>
         {:else}
           <button
@@ -110,7 +128,8 @@
     <IconButton
       icon={X}
       label={t('transition.remove')}
-      disabled={!chosen || builtIn(chosen)}
+      disabled={removeDisabled}
+      tooltip={removeHint}
       onclick={() => chosen && remove(chosen)}
     />
   </div>
@@ -136,6 +155,8 @@
   }
 
   li {
+    display: flex;
+    height: 32px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
   }
@@ -150,7 +171,7 @@
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    height: 30px;
+    height: 100%;
     padding: 0 var(--space-md);
     border: none;
     background: none;
@@ -162,6 +183,21 @@
 
   .rename {
     display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .rename :global(.field) {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0 var(--space-md);
+    border: none;
+    border-radius: 0;
+    background: none;
+    font: inherit;
+    outline: none;
   }
 
   .actions {

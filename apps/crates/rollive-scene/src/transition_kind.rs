@@ -24,9 +24,9 @@ pub enum TransitionKind {
 }
 
 impl TransitionKind {
-    /// Cut and fade exist once in every setup and keep their kind.
+    /// Move and fade exist once in every setup and keep their kind.
     pub fn is_built_in(&self) -> bool {
-        matches!(self, Self::Cut | Self::Fade)
+        matches!(self, Self::Move(_) | Self::Fade)
     }
 
     /// Cut and stinger cannot be scrubbed by hand.

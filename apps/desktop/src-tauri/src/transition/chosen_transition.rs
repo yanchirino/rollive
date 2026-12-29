@@ -23,6 +23,15 @@ impl ChosenTransition {
     pub fn choose(setup: &Setup, to: Option<SceneId>, quick: Option<&QuickTransition>) -> Self {
         let transitions = &setup.transitions;
         if let Some(quick) = quick
+            && quick.transition == TransitionId::INSTANT_CUT
+        {
+            return Self {
+                id: None,
+                kind: TransitionKind::Cut,
+                duration_ms: quick.duration_ms,
+            };
+        }
+        if let Some(quick) = quick
             && let Some(transition) = transitions.get(quick.transition)
         {
             return Self::of(transition, quick.duration_ms);

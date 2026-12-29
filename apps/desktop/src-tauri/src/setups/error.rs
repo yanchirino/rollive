@@ -16,6 +16,8 @@ pub enum ServiceError {
     VerticalStreaming,
     #[error("the broadcast format cannot change while live")]
     FormatWhileLive,
+    #[error("a scene transition is running")]
+    TransitionRunning,
 }
 
 serialize_as_message!(ServiceError);

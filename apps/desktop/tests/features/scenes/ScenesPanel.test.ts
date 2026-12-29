@@ -86,6 +86,18 @@ test('scene menu renames and deletes', async () => {
   ]);
 });
 
+test('Escape cancels scene rename without saving', async () => {
+  const { calls } = backend();
+  render(ScenesPanel, { collection: richSetup().scenes });
+  await userEvent.click(at(screen.getAllByRole('button', { name: 'Opciones de la escena' }), 0));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Renombrar' }));
+  const field = screen.getByRole('textbox', { name: 'Renombrar' });
+  await userEvent.type(field, ' temporal');
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('textbox', { name: 'Renombrar' })).not.toBeInTheDocument();
+  expect(sceneCommands(calls)).toEqual([]);
+});
+
 test('menu closes on outside click and blank rename is ignored', async () => {
   const { calls } = backend();
   render(ScenesPanel, { collection: richSetup().scenes });

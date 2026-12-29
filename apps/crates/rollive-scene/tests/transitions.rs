@@ -35,12 +35,13 @@ fn every_kind_roundtrips_with_its_defaults() {
     assert!(StingerSettings::default().hw_decode);
     assert!(TransitionKind::Fade.manual() && !TransitionKind::Cut.manual());
     assert!(TransitionKind::Stinger(StingerSettings::default()).fixed());
-    assert!(TransitionKind::Cut.is_built_in() && TransitionKind::Fade.is_built_in());
+    assert!(!TransitionKind::Cut.is_built_in() && TransitionKind::Fade.is_built_in());
+    assert!(TransitionKind::Move(MoveSettings::default()).is_built_in());
     assert!(!TransitionKind::Swipe(SwipeSettings::default()).is_built_in());
     let sparse: TransitionKind =
         serde_json::from_value(serde_json::json!({"type": "move"})).unwrap();
     assert_eq!(sparse, TransitionKind::Move(MoveSettings::default()));
-    assert!(sparse.manual() && !sparse.fixed() && !sparse.is_built_in());
+    assert!(sparse.manual() && !sparse.fixed() && sparse.is_built_in());
 }
 
 #[test]

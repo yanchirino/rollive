@@ -11,6 +11,7 @@ import { transitionBackend } from '$tests/features/transition/transitionBackend'
 
 test('edits the transition of one scene and closes', async () => {
   const setup = richSetup();
+  setup.transitions.list.push({ id: 'cut', name: '', kind: { type: 'cut' } });
   const pause = setup.scenes.scenes[2];
   if (pause) pause.transition = { id: 'fade', durationMs: 1000 };
   const { calls } = transitionBackend(setup);

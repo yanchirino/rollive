@@ -6,7 +6,7 @@
   interface Props {
     value: T;
     label: string;
-    options: readonly { value: T; label: string }[];
+    options: readonly { value: T; label: string; separatorBefore?: boolean }[];
     /** Shown before the chosen option. */
     icon?: LucideIcon;
     disabled?: boolean;
@@ -26,6 +26,7 @@
     onchange={() => onchange?.(value)}
   >
     {#each options as option (option.value)}
+      {#if option.separatorBefore}<option disabled aria-hidden="true">──────────</option>{/if}
       <option value={option.value}>{option.label}</option>
     {/each}
   </select>

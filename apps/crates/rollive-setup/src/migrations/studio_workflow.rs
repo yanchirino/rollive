@@ -31,7 +31,9 @@ fn transition_list(value: &mut Value) {
         .map_or(transitions.duration_ms, |ms| {
             u32::try_from(ms).unwrap_or(u32::MAX)
         });
-    let cut = transitions.built_in(&TransitionKind::Cut).map(|t| t.id);
+    let cut = (kind == "cut")
+        .then(|| transitions.add("", TransitionKind::Cut).ok())
+        .flatten();
     let stinger = old.get("stinger").filter(|s| s.is_object()).and_then(|s| {
         let path = s.get("path").and_then(Value::as_str)?.to_owned();
         let cut_ms = s.get("cutMs").and_then(Value::as_u64).unwrap_or(0);
@@ -44,7 +46,7 @@ fn transition_list(value: &mut Value) {
     });
     let current = match kind {
         "cut" => cut,
-        "stinger" => stinger.or(cut),
+        "stinger" => stinger,
         _ => None,
     };
     if let Some(id) = current {

@@ -1,6 +1,7 @@
 use rollive_desktop::setups::{ServiceError, SetupService};
-use rollive_scene::{SceneCommand, SourceKind};
+use rollive_scene::{MoveSettings, SceneCommand, SourceKind};
 use rollive_setup::{OutputCanvas, SetupKind, SetupSummary};
+use std::path::Path;
 use tempfile::TempDir;
 use uuid::Uuid;
 
@@ -48,6 +49,31 @@ fn create_activates_and_survives_restart() {
     assert_eq!(reopened.active().unwrap().name, "Podcast");
     assert_eq!(reopened.active().unwrap().scenes.sources.len(), 1);
     assert_eq!(reopened.prefs().active_setup.as_deref(), Some("Podcast"));
+}
+
+#[test]
+fn bundled_setup_templates_load_with_move_and_fade_only() {
+    let (_dir, mut service) = service();
+    let templates = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/templates");
+    service.seed_templates(&templates).unwrap();
+    let summaries = service.list().unwrap();
+    assert_eq!(summaries.len(), 4);
+    for summary in summaries {
+        let setup = service.activate(&summary.name).unwrap();
+        assert_eq!(setup.transitions.list.len(), 2);
+        assert_eq!(
+            setup.transitions.list[0].kind,
+            rollive_setup::TransitionKind::Move(MoveSettings::default())
+        );
+        assert_eq!(
+            setup.transitions.list[1].kind,
+            rollive_setup::TransitionKind::Fade
+        );
+        assert_eq!(
+            setup.transitions.current().kind,
+            rollive_setup::TransitionKind::Fade
+        );
+    }
 }
 
 #[test]
@@ -319,7 +345,11 @@ fn studio_service(transition: &rollive_setup::TransitionKind) -> (TempDir, Setup
     service.create("Vivo", SetupKind::Stream, SCENE).unwrap();
     service
         .configure(|setup| {
-            let id = setup.transitions.built_in(transition).unwrap().id;
+            let id = if matches!(transition, rollive_setup::TransitionKind::Cut) {
+                setup.transitions.add("Corte", transition.clone()).unwrap()
+            } else {
+                setup.transitions.built_in(transition).unwrap().id
+            };
             setup.transitions.current = id;
         })
         .unwrap();
@@ -346,7 +376,7 @@ fn a_take_cues_the_old_program_once_the_transition_ends() {
 }
 
 #[test]
-fn a_cut_swaps_at_once_and_the_option_can_turn_it_off() {
+fn a_cut_swaps_at_once_even_if_legacy_preferences_disable_swapping() {
     let (_dir, mut service) = studio_service(&rollive_setup::TransitionKind::Cut);
     let first = service.active().unwrap().scenes.program;
     let second = add_scene(&mut service, "B");
@@ -355,7 +385,7 @@ fn a_cut_swaps_at_once_and_the_option_can_turn_it_off() {
     prefs.studio.swap_scenes = false;
     service.set_prefs(prefs).unwrap();
     let back = take(&mut service, first);
-    assert_eq!(back.scenes.preview, Some(first));
+    assert_eq!(back.scenes.preview, Some(second));
 }
 
 #[test]
@@ -377,19 +407,19 @@ fn the_program_keeps_its_own_copy_while_the_scene_is_edited() {
 }
 
 #[test]
-fn without_duplication_a_take_of_the_same_scene_does_nothing() {
+fn legacy_take_preferences_do_not_change_the_fixed_scene_duplication() {
     let (_dir, mut service) = studio_service(&rollive_setup::TransitionKind::Cut);
     let first = service.active().unwrap().scenes.program;
     let mut prefs = service.prefs().clone();
     prefs.studio.scene_duplication = false;
     service.set_prefs(prefs).unwrap();
     let same = take(&mut service, first);
-    assert!(same.scenes.program_snapshot.is_none());
+    assert!(same.scenes.program_snapshot.is_some());
     assert_eq!(same.scenes.preview, None);
 }
 
 #[test]
-fn duplicating_sources_copies_text_but_never_captures() {
+fn legacy_source_duplication_preference_is_ignored() {
     let (_dir, mut service) = studio_service(&rollive_setup::TransitionKind::Cut);
     let first = service.active().unwrap().scenes.program;
     for (name, kind) in [
@@ -418,32 +448,16 @@ fn duplicating_sources_copies_text_but_never_captures() {
     service.set_prefs(prefs).unwrap();
     let taken = take(&mut service, first);
     let scenes = &taken.scenes;
-    assert_eq!(scenes.snapshot_sources.len(), 1);
-    assert!(matches!(
-        scenes.snapshot_sources[0].kind,
-        SourceKind::Text(_)
-    ));
+    assert_eq!(scenes.snapshot_sources.len(), 0);
     let snapshot = scenes.composed_scene(first).unwrap();
     let originals: Vec<_> = scenes.sources.iter().map(|s| s.id).collect();
-    assert!(!originals.contains(&snapshot.items[0].source));
+    assert!(originals.contains(&snapshot.items[0].source));
     assert!(originals.contains(&snapshot.items[1].source));
     assert!(scenes.source(snapshot.items[0].source).is_ok());
     let mut prefs = service.prefs().clone();
     prefs.studio.scene_duplication = false;
     service.set_prefs(prefs).unwrap();
-    assert!(service.active().unwrap().scenes.program_snapshot.is_none());
-}
-
-#[test]
-fn changing_take_options_re_takes_the_program() {
-    let (_dir, mut service) = studio_service(&rollive_setup::TransitionKind::Cut);
-    let first = service.active().unwrap().scenes.program;
-    add_color(&mut service);
-    take(&mut service, first);
-    let mut prefs = service.prefs().clone();
-    prefs.studio.edit_properties = true;
-    service.set_prefs(prefs).unwrap();
-    assert_eq!(service.active().unwrap().scenes.snapshot_sources.len(), 1);
+    assert!(service.active().unwrap().scenes.program_snapshot.is_some());
 }
 
 #[test]

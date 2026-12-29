@@ -1,5 +1,5 @@
 use rollive_scene::{Programs, SceneCollection, SceneCommand, SceneId, TransitionKind};
-use rollive_setup::{QuickTransitionId, Setup, StudioPrefs};
+use rollive_setup::{QuickTransitionId, Setup};
 
 use super::error::{Result, ServiceError};
 use super::service::SetupService;
@@ -15,30 +15,13 @@ fn leading(old: Programs, new: Programs) -> SceneId {
     }
 }
 
-/// Freezes the scenes on air into their snapshots when studio duplication is on.
-fn retake(scenes: &mut SceneCollection, studio: StudioPrefs) -> Result<()> {
-    if studio.scene_duplication {
-        scenes.snapshot_program(studio.edit_properties)?;
-    } else {
-        scenes.clear_snapshot();
-    }
+/// Applies the fixed studio behavior: duplicate the scene without copying its sources.
+fn retake(scenes: &mut SceneCollection) -> Result<()> {
+    scenes.snapshot_program(false)?;
     Ok(())
 }
 
 impl SetupService {
-    /// Re-takes the scene on air, without a transition, after the take options changed.
-    pub(super) fn refresh_snapshot(&mut self) -> Result<()> {
-        let studio = self.prefs.studio;
-        let Some(session) = self.session.as_mut() else {
-            return Ok(());
-        };
-        let scenes = &mut session.setup.scenes;
-        if scenes.program_snapshot.is_none() {
-            return Ok(());
-        }
-        retake(scenes, studio)
-    }
-
     /// A take arriving while a transition is still running leaves the setup untouched.
     fn unless_transitioning(
         &mut self,
@@ -69,17 +52,13 @@ impl SetupService {
     }
 
     fn take_unsaved(&mut self, scene: SceneId, chosen: Option<&ChosenTransition>) -> Result<()> {
-        let studio = self.prefs.studio;
         let session = self.session.as_mut().ok_or(ServiceError::NoActiveSetup)?;
         let scenes = &mut session.setup.scenes;
         let old = scenes.programs();
         let new = scenes.programs_taking(scene)?;
-        if old == new && !studio.scene_duplication {
-            return Ok(());
-        }
         scenes.put_on_air(new)?;
-        retake(scenes, studio)?;
-        if studio.swap_scenes && old != new {
+        retake(scenes)?;
+        if old != new {
             let cut = chosen.map_or_else(
                 || ChosenTransition::choose(&session.setup, Some(leading(old, new)), None).kind,
                 |c| c.kind.clone(),
@@ -185,10 +164,9 @@ impl SetupService {
                 transition.request_transition(TransitionRequest::Cancel);
                 transition.set_manual(None);
                 session.pending_swap = None;
-                let studio = self.prefs.studio;
                 let scenes = &mut session.setup.scenes;
                 scenes.put_on_air(from)?;
-                retake(scenes, studio)?;
+                retake(scenes)?;
             }
         }
         if let Some(session) = self.session.as_mut() {

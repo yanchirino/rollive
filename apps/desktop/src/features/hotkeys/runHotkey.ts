@@ -19,8 +19,9 @@ import {
   stopReplayBuffer,
 } from '../replay/replayStore.svelte';
 import { selectScene, takeCued } from '../scenes/selectScene';
+import { runQuickTransition } from '../transition/transitionCommands';
 import { isStreaming } from '../setups/setupKinds';
-import { applySceneCommand, setSourceAudio, setups } from '../setups/setupStore.svelte';
+import { applySceneCommand, setSourceAudio } from '../setups/setupStore.svelte';
 import { startStreaming, stopStreaming, streaming } from '../streaming/streamingStore.svelte';
 import { isCued } from '../transition/isCued';
 import { studio, toggleStudioMode } from '../studio/studioStore.svelte';
@@ -117,8 +118,7 @@ async function runTarget(target: HotkeyTarget, setup: Setup, was: Snapshot): Pro
     case 'scene':
       return selectScene(target.scene);
     case 'quickTransition':
-      setups.active = await operate('run_quick_transition', { id: target.quick });
-      return;
+      return runQuickTransition(target.quick);
     case 'item': {
       const item = setup.scenes.scenes
         .find((s) => s.id === target.scene)

@@ -4,16 +4,18 @@ import userEvent from '@testing-library/user-event';
 import StudioShell from '$src/features/studio/StudioShell.svelte';
 import { View } from '$src/features/studio/View';
 import { editedSceneId } from '$src/features/studio/editedSceneId';
-import { closeView, studio } from '$src/features/studio/studioStore.svelte';
+import { closeView, studio, toggleStudioMode } from '$src/features/studio/studioStore.svelte';
 import { setups } from '$src/features/setups/setupStore.svelte';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { StudioCanvas } from '$src/features/studio/StudioCanvas';
 import { isCued } from '$src/features/transition/isCued';
 import { canvasSize } from '$src/features/scenes/canvasSize';
 import { richSetup, verticalSetup } from '$tests/support/collection';
+import { guestChat } from '$src/features/guests/guestChatStore.svelte';
 
 beforeEach(() => {
   studio.studioMode = true;
+  studio.programBlack = false;
   closeView();
 });
 
@@ -36,6 +38,14 @@ test('studio mode shows preview and program', async () => {
   expect(screen.queryByText('Vista previa')).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Cambiar a modo estudio' }));
   expect(studio.studioMode).toBe(true);
+});
+
+test('entering studio mode keeps the black program state', () => {
+  studio.studioMode = false;
+  studio.programBlack = true;
+  fakeBackend({ ['set_studio_mode']: () => null });
+  toggleStudioMode();
+  expect(studio.programBlack).toBe(true);
 });
 
 test('rail items expose tooltips and switch view', async () => {
@@ -112,22 +122,35 @@ test('studio mode shows the side panel as a card of the bottom row', async () =>
 
 test('side panel follows the setup kind', async () => {
   const stream = richSetup();
+  guestChat.entries = [];
   const { calls } = fakeBackend({ ['send_guest_chat']: () => null });
   const first = render(StudioShell, { setup: stream, onaddsource: vi.fn() });
   const side = () => screen.getByRole('navigation', { name: 'Panel lateral' });
   expect(within(side()).getByText('Chat')).toBeInTheDocument();
   expect(within(side()).getByText('Destinos')).toBeInTheDocument();
-  first.unmount();
-  const second = render(StudioShell, {
-    setup: { ...stream, kind: 'record' },
-    onaddsource: vi.fn(),
-  });
+  const recording = {
+    ...stream,
+    kind: 'record' as const,
+    guests: { ...stream.guests, enabled: true },
+  };
+  await first.rerender({ setup: recording, onaddsource: vi.fn() });
+  expect(within(side()).getByText('Chat')).toBeInTheDocument();
   expect(within(side()).queryByText('Destinos')).not.toBeInTheDocument();
+  expect(within(side()).getByText('Invitados')).toBeInTheDocument();
   const box = screen.getByLabelText('Escribe un mensaje…');
   await userEvent.type(box, 'hola{Enter}');
   expect(calls.at(-1)).toEqual({ command: 'send_guest_chat', args: { text: 'hola' } });
   expect(screen.getByText('hola').closest('li')).toHaveClass('mine');
-  second.unmount();
+
+  await first.rerender({
+    setup: { ...recording, guests: { ...recording.guests, enabled: false } },
+    onaddsource: vi.fn(),
+  });
+  expect(screen.queryByRole('navigation', { name: 'Panel lateral' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+  await first.rerender({ setup: recording, onaddsource: vi.fn() });
+  expect(screen.getByText('hola')).toBeInTheDocument();
+  first.unmount();
   setups.active = { ...stream, kind: 'call' };
   render(StudioShell, { setup: setups.active, onaddsource: vi.fn() });
   expect(screen.queryByRole('navigation', { name: 'Panel lateral' })).not.toBeInTheDocument();
@@ -162,8 +185,8 @@ test.each([true, false])('transitions are a row below the mixer (studio mode %s)
   const mixer = screen.getByRole('region', { name: 'Mezclador' });
   expect(card.previousElementSibling).toBe(mixer);
   expect(card.parentElement?.children).toHaveLength(2);
-  expect(within(card).getByLabelText('Transición')).toBeInTheDocument();
+  expect(within(card).getByRole('combobox', { name: 'Transición' })).toBeInTheDocument();
   expect(within(card).queryAllByRole('button', { name: 'Fundido a negro' })).toHaveLength(
-    studioMode ? 2 : 0,
+    studioMode ? 1 : 0,
   );
 });

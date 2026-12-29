@@ -106,13 +106,38 @@ export function setup(name: string, kind: SetupKind = 'stream'): Setup {
     guests: guestSettings(),
     transitions: {
       list: [
-        { id: 'cut', name: '', kind: { type: 'cut' } },
+        {
+          id: 'move',
+          name: '',
+          kind: {
+            type: 'move',
+            matched: { easing: { kind: 'inOut', function: 'cubic' }, curve: 0 },
+            appearing: {
+              path: { easing: { kind: 'inOut', function: 'cubic' }, curve: 0 },
+              position: 'left',
+              zoom: 0,
+              fade: false,
+            },
+            disappearing: {
+              path: { easing: { kind: 'inOut', function: 'cubic' }, curve: 0 },
+              position: 'right',
+              zoom: 0,
+              fade: false,
+            },
+            switchPoint: 50,
+          },
+        },
         { id: 'fade', name: '', kind: { type: 'fade' } },
       ],
       current: 'fade',
       durationMs: 300,
       quick: [
-        { id: 'quick-cut', transition: 'cut', durationMs: 300, toBlack: false },
+        {
+          id: 'quick-cut',
+          transition: '00000000-0000-0000-0000-000000000000',
+          durationMs: 300,
+          toBlack: false,
+        },
         { id: 'quick-fade', transition: 'fade', durationMs: 300, toBlack: false },
         { id: 'quick-black', transition: 'fade', durationMs: 300, toBlack: true },
       ],

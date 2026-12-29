@@ -26,7 +26,7 @@
   import ZoomButtons from '../canvas/zoom/ZoomButtons.svelte';
   import ZoomSelect from '../canvas/zoom/ZoomSelect.svelte';
   import { zoomShortcut } from '../canvas/zoom/zoomShortcut';
-  import { hasSidePanel, isStreaming } from '../setups/setupKinds';
+  import { isStreaming, supportsGuests } from '../setups/setupKinds';
   import GuestChatPanel from '../guests/GuestChatPanel.svelte';
   import GuestsPanel from '../guests/GuestsPanel.svelte';
   import ChatPanel from '../chat/ChatPanel.svelte';
@@ -73,7 +73,7 @@
   const edited = $derived(sceneOn(studio.canvas));
   const editsVertical = $derived(vertical !== null && studio.canvas === StudioCanvas.Vertical);
   let sideTab = $state<SideTab>(SideTab.Chat);
-  const guestsOn = $derived(setup.guests.enabled && hasSidePanel(setup.kind));
+  const guestsOn = $derived(setup.guests.enabled && supportsGuests(setup.kind));
   const tabs = $derived([
     ...(isStreaming(setup.kind)
       ? [
@@ -93,7 +93,7 @@
   });
 
   // Studio mode moves the panel to the bottom row, leaving the whole width to the canvases.
-  const panel = $derived(hasSidePanel(setup.kind));
+  const panel = $derived(isStreaming(setup.kind) || guestsOn);
 
   const onAir = $derived(recording.active || streaming.active);
   const stageFill = () => ({ type: 'fill', rgba: cssColor(STAGE_TOKEN) }) as const;

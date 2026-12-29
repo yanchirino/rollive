@@ -36,7 +36,19 @@ export function transitionBackend(start: Setup = richSetup(), extra: Handlers = 
       return done();
     },
     ['remove_transition']: ({ id }) => {
+      const removed = tr().list.find((t) => t.id === id);
+      const fade = tr().list.find((t) => t.kind.type === 'fade')?.id ?? 'fade';
       tr().list = tr().list.filter((t) => t.id !== id);
+      if (tr().current === id) tr().current = fade;
+      for (const quick of tr().quick) {
+        if (quick.transition === id) {
+          quick.transition =
+            removed?.kind.type === 'cut' ? '00000000-0000-0000-0000-000000000000' : fade;
+        }
+      }
+      for (const scene of state.setup.scenes.scenes) {
+        if (scene.transition && scene.transition.id === id) scene.transition.id = fade;
+      }
       return done();
     },
     ['set_current_transition']: ({ id }) => {

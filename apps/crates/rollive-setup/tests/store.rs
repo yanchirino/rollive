@@ -3,6 +3,7 @@ mod support;
 use std::fs;
 
 use rollive_scene::SourceKind;
+use rollive_scene::{MoveSettings, SceneTransition, SwipeSettings, TransitionKind};
 use rollive_setup::{
     AppPrefs, FrameRate, Locale, PrefsStore, Setup, SetupError, SetupKind, SetupStore,
     SetupSummary, VideoSettings,
@@ -39,6 +40,71 @@ fn create_save_and_reload() {
     store.save(&setup).unwrap();
     assert_eq!(store.load("Podcast").unwrap(), setup);
     assert_eq!(store.list().unwrap(), vec!["Podcast"]);
+}
+
+#[test]
+fn removing_a_transition_survives_reload_and_keeps_its_references_valid() {
+    let (_dir, store) = store();
+    let mut setup = store.create("Podcast", SetupKind::Stream, SCENE).unwrap();
+    let scene = setup.scenes.program;
+    let removed = setup
+        .transitions
+        .add("Lado", TransitionKind::Swipe(SwipeSettings::default()))
+        .unwrap();
+    setup.transitions.current = removed;
+    let quick = setup.transitions.add_quick(removed, 700).unwrap();
+    setup.scenes.scenes[0].transition = Some(SceneTransition::new(removed));
+    setup.remove_transition(removed).unwrap();
+    store.save(&setup).unwrap();
+
+    let reopened = store.load("Podcast").unwrap();
+    let fade = reopened
+        .transitions
+        .built_in(&TransitionKind::Fade)
+        .unwrap()
+        .id;
+    assert_eq!(reopened.transitions.current, fade);
+    assert_eq!(
+        reopened.transitions.quick(quick.id).unwrap().transition,
+        fade
+    );
+    assert_eq!(
+        reopened.scenes.scene(scene).unwrap().transition.unwrap().id,
+        fade
+    );
+    assert!(reopened.transitions.get(removed).is_none());
+}
+
+#[test]
+fn importing_an_existing_setup_keeps_cut_and_adds_missing_defaults() {
+    let (dir, store) = store();
+    let mut setup = Setup::new("Imported", SetupKind::Stream, SCENE);
+    let cut = setup.transitions.add("", TransitionKind::Cut).unwrap();
+    let move_id = setup.transitions.list[0].id;
+    setup
+        .transitions
+        .list
+        .retain(|transition| transition.id != move_id);
+    setup.transitions.current = cut;
+    let file = dir.path().join("old.rollive");
+    std::fs::write(&file, serde_json::to_vec_pretty(&setup).unwrap()).unwrap();
+
+    let imported = store.import(&file).unwrap();
+    assert_eq!(imported.transitions.list.len(), 3);
+    assert_eq!(imported.transitions.current, cut);
+    assert!(imported.transitions.get(cut).is_some());
+    assert!(
+        imported
+            .transitions
+            .built_in(&TransitionKind::Move(MoveSettings::default()))
+            .is_some()
+    );
+    assert!(
+        imported
+            .transitions
+            .built_in(&TransitionKind::Fade)
+            .is_some()
+    );
 }
 
 #[test]
@@ -848,6 +914,16 @@ fn version_seven_transitions_keep_the_one_in_use() {
             ..StingerSettings::default()
         })
     );
+    assert!(
+        t.built_in(&TransitionKind::Move(MoveSettings::default()))
+            .is_some()
+    );
+    assert!(t.built_in(&TransitionKind::Fade).is_some());
+    assert!(
+        !t.list
+            .iter()
+            .any(|transition| transition.kind == TransitionKind::Cut)
+    );
     let cut = migrated_v7(json!({"kind": "cut", "durationMs": 5}), json!([]), &[]);
     assert_eq!(cut.transitions.current().kind, TransitionKind::Cut);
     assert_eq!(cut.transitions.duration_ms, 50);
@@ -857,7 +933,7 @@ fn version_seven_transitions_keep_the_one_in_use() {
     let empty_stinger = migrated_v7(json!({"kind": "stinger", "stinger": null}), json!([]), &[]);
     assert_eq!(
         empty_stinger.transitions.current().kind,
-        TransitionKind::Cut
+        TransitionKind::Fade
     );
 }
 

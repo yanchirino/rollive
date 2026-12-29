@@ -1,5 +1,4 @@
 import { operate } from '$src/shared/ipc/operate';
-import type { QuickTransition } from '$src/shared/bindings/QuickTransition';
 import type { QuickTransitionId } from '$src/shared/bindings/QuickTransitionId';
 import type { SceneId } from '$src/shared/bindings/SceneId';
 import type { SceneTransition } from '$src/shared/bindings/SceneTransition';
@@ -9,6 +8,7 @@ import type { TransitionKind } from '$src/shared/bindings/TransitionKind';
 import type { Transitions } from '$src/shared/bindings/Transitions';
 import { t } from '$src/shared/i18n/translator.svelte';
 import { applySceneCommand, setups } from '../setups/setupStore.svelte';
+import { studio } from '../studio/studioStore.svelte';
 import type { AddableKind } from './ADDABLE_KINDS';
 import { defaultKind } from './defaultKind';
 import { kindLabel, transitionLabel } from './transitionLabel';
@@ -49,8 +49,9 @@ export async function configureTransition(id: TransitionId, kind: TransitionKind
   setups.active = await operate('configure_transition', { id, kind });
 }
 
-export async function removeTransition(id: TransitionId): Promise<void> {
+export async function removeTransition(id: TransitionId): Promise<TransitionId> {
   setups.active = await operate('remove_transition', { id });
+  return setups.active.transitions.current;
 }
 
 export function setSceneTransition(
@@ -60,27 +61,10 @@ export function setSceneTransition(
   return applySceneCommand({ op: 'setSceneTransition', scene, transition });
 }
 
-/** A quick transition to black still names the transition it fades with. */
-export async function addQuickTransition(
-  transition: TransitionId,
-  durationMs: number,
-  toBlack: boolean,
-): Promise<void> {
-  setups.active = await operate('add_quick_transition', { transition, durationMs });
-  const quick = setups.active.transitions.quick.at(-1);
-  if (toBlack && quick) await updateQuickTransition({ ...quick, toBlack });
-}
-
-export async function updateQuickTransition(quick: QuickTransition): Promise<void> {
-  setups.active = await operate('update_quick_transition', { quick });
-}
-
-export async function removeQuickTransition(id: QuickTransitionId): Promise<void> {
-  setups.active = await operate('remove_quick_transition', { id });
-}
-
 export async function runQuickTransition(id: QuickTransitionId): Promise<void> {
+  const quick = setups.active?.transitions.quick.find((item) => item.id === id);
   setups.active = await operate('run_quick_transition', { id });
+  studio.programBlack = quick?.toBlack ? !studio.programBlack : false;
 }
 
 export async function moveTbar(position: number): Promise<void> {

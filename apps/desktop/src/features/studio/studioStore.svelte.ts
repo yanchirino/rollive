@@ -11,6 +11,7 @@ import { View } from './View';
 interface StudioState {
   view: View;
   studioMode: boolean;
+  programBlack: boolean;
   canvas: StudioCanvas;
   /** Scene item whose properties dialog is open. */
   propertiesScene: SceneId;
@@ -24,6 +25,7 @@ interface StudioState {
 export const studio = $state<StudioState>({
   view: View.Studio,
   studioMode: false,
+  programBlack: false,
   canvas: StudioCanvas.Main,
   propertiesScene: '',
   propertiesItem: '',
@@ -64,6 +66,7 @@ export function closeView(): void {
  */
 export function toggleStudioMode(): void {
   studio.studioMode = !studio.studioMode;
+  if (!studio.studioMode) studio.programBlack = false;
   void operate('set_studio_mode', { enabled: studio.studioMode });
   const program = setups.active?.scenes.program;
   if (!studio.studioMode && program) void applySceneCommand({ op: 'setProgram', scene: program });

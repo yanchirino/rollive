@@ -24,8 +24,8 @@ export function sourceMenuItems(
     { label: t('sources.toBack'), disabled: index <= 0, onselect: move(0) },
   ];
   return [
-    { label: t('sources.properties'), onselect: () => openProperties(scene, item) },
     ...(visual ? order : []),
+    { label: t('sources.properties'), onselect: () => openProperties(scene, item) },
     {
       label: t('sources.remove'),
       danger: true,

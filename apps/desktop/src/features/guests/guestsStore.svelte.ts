@@ -3,7 +3,7 @@ import { AppEvent } from '$src/shared/bindings/AppEvent';
 import { listen } from '@tauri-apps/api/event';
 import type { GuestSettings } from '$src/shared/bindings/GuestSettings';
 import type { Room } from '$src/shared/bindings/Room';
-import { hasSidePanel } from '../setups/setupKinds';
+import { supportsGuests } from '../setups/setupKinds';
 import { setups } from '../setups/setupStore.svelte';
 import type { Invite } from '$src/shared/bindings/Invite';
 
@@ -61,7 +61,7 @@ export function syncGuestServer(): () => void {
   return $effect.root(() => {
     $effect(() => {
       const setup = setups.active;
-      const wanted = !!setup && setup.guests.enabled && hasSidePanel(setup.kind);
+      const wanted = !!setup && setup.guests.enabled && supportsGuests(setup.kind);
       if (wanted === running) return;
       running = wanted;
       void (wanted ? openGuests() : closeGuests());

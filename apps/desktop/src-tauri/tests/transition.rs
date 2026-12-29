@@ -315,7 +315,7 @@ fn the_tbar_never_scrubs_a_cut_or_a_stinger() {
         .unwrap();
     setup.transitions.set_current(slide).unwrap();
     assert_eq!(ChosenTransition::manual(&setup, b).id, Some(slide));
-    let cut = setup.transitions.built_in(&TransitionKind::Cut).unwrap().id;
+    let cut = setup.transitions.add("Corte", TransitionKind::Cut).unwrap();
     let luma = setup
         .transitions
         .add("L", TransitionKind::LumaWipe(LumaWipeSettings::default()))

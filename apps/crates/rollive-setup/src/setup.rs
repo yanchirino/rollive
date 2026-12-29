@@ -1,9 +1,10 @@
-use rollive_scene::SceneCollection;
+use rollive_scene::{SceneCollection, TransitionId, TransitionKind};
 use serde::{Deserialize, Serialize};
 
 use crate::audio_settings::AudioSettings;
 use crate::broadcast_info::BroadcastInfo;
 use crate::destination::Destination;
+use crate::error::{Result, SetupError};
 use crate::guest_settings::GuestSettings;
 use crate::hotkey::{Hotkey, default_hotkeys};
 use crate::hotkey_target::HotkeyTarget;
@@ -121,6 +122,25 @@ impl Setup {
             (OutputCanvas::Vertical, Some(vertical)) => vertical.size(),
             _ => self.video.output(),
         }
+    }
+
+    /// Removes a named transition while preserving the quick actions and scene overrides that
+    /// used it by pointing them at the Fade fallback.
+    pub fn remove_transition(&mut self, id: TransitionId) -> Result<()> {
+        let fade = self
+            .transitions
+            .built_in(&TransitionKind::Fade)
+            .map(|transition| transition.id)
+            .ok_or(SetupError::TransitionNotFound)?;
+        self.transitions.remove(id)?;
+        for scene in &mut self.scenes.scenes {
+            if let Some(override_) = &mut scene.transition
+                && override_.id == id
+            {
+                override_.id = fade;
+            }
+        }
+        Ok(())
     }
 
     /// Drops what points at something that no longer exists: hotkeys of removed scenes,

@@ -4,6 +4,8 @@
   interface Props {
     variant?: 'primary' | 'secondary' | 'ghost' | 'accent-subtle' | 'live';
     disabled?: boolean;
+    pressed?: boolean;
+    ariaLabel?: string;
     type?: 'button' | 'submit';
     onclick?: () => void;
     children: Snippet;
@@ -12,13 +14,25 @@
   let {
     variant = 'secondary',
     disabled = false,
+    pressed,
+    ariaLabel,
     type = 'button',
     onclick,
     children,
   }: Props = $props();
 </script>
 
-<button class="btn {variant}" {type} {disabled} {onclick}>{@render children()}</button>
+<button
+  class="btn {variant}"
+  class:pressed
+  {type}
+  {disabled}
+  aria-pressed={pressed}
+  aria-label={ariaLabel}
+  {onclick}
+>
+  {@render children()}
+</button>
 
 <style>
   .btn {
@@ -38,6 +52,10 @@
   .btn:disabled {
     opacity: 0.4;
     cursor: default;
+  }
+
+  .pressed {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-default) 60%, transparent);
   }
 
   .primary {

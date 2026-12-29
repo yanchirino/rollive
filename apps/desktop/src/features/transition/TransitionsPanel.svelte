@@ -1,10 +1,10 @@
 <script lang="ts">
-  import DurationField from './DurationField.svelte';
-  import { ArrowLeftRight, Settings2 } from '@lucide/svelte';
+  import { ArrowLeftRight, Moon } from '@lucide/svelte';
   import Button from '$src/shared/ui/Button.svelte';
+  import DurationField from './DurationField.svelte';
   import Icon from '$src/shared/ui/Icon.svelte';
-  import IconButton from '$src/shared/ui/IconButton.svelte';
   import Select from '$src/shared/ui/Select.svelte';
+  import Tooltip from '$src/shared/ui/Tooltip.svelte';
   import { t } from '$src/shared/i18n/translator.svelte';
   import type { SceneCollection } from '$src/shared/bindings/SceneCollection';
   import type { TransitionId } from '$src/shared/bindings/TransitionId';
@@ -13,15 +13,13 @@
   import { takeCued } from '../scenes/selectScene';
   import { openView } from '../studio/studioStore.svelte';
   import { View } from '../studio/View';
-  import MissingFileMark from './MissingFileMark.svelte';
-  import QuickTransitionBar from './QuickTransitionBar.svelte';
-  import TakeOptions from './TakeOptions.svelte';
+  import { TooltipPlacement } from '$src/shared/ui/TooltipPlacement';
   import { hasDuration } from './hasDuration';
   import { isCued } from './isCued';
   import { transitionOptions } from './transitionOptions';
   import { transitionState } from './transitionState.svelte';
+  import { studio } from '../studio/studioStore.svelte';
   import { runQuickTransition } from './transitionCommands';
-  import { isUnreadable } from './unreadableTransitions.svelte';
 
   interface Props {
     transitions: Transitions;
@@ -29,66 +27,97 @@
     studioMode: boolean;
   }
 
+  const MANAGE_TRANSITIONS = '__manage_transitions__' as TransitionId;
   let { transitions, collection, studioMode }: Props = $props();
   const current = $derived(
-    transitions.list.find((tr) => tr.id === transitions.current) ?? transitions.list[0],
+    transitions.list.find((transition) => transition.id === transitions.current) ??
+      transitions.list[0],
   );
   const toBlack = $derived(transitions.quick.find((quick) => quick.toBlack));
-  const options = $derived(transitionOptions(transitions.list));
+  const options = $derived([
+    ...transitionOptions(transitions.list),
+    { value: MANAGE_TRANSITIONS, label: t('transition.manage'), separatorBefore: true },
+  ]);
+  const takeDisabled = $derived(!isCued(collection) || transitionState.running);
+  const takeHint = $derived(
+    transitionState.running
+      ? t('transition.takeRunning')
+      : !isCued(collection)
+        ? t('transition.takeNoCue')
+        : undefined,
+  );
+
+  function choose(id: TransitionId) {
+    if (id === MANAGE_TRANSITIONS) {
+      openView(View.Transitions);
+    } else {
+      void setCurrentTransition(id);
+    }
+  }
 </script>
 
 <section class="transitions" aria-label={t('transition.windowTitle')}>
-  {#if studioMode}<QuickTransitionBar {transitions} />{/if}
   <div class="row">
-    <div class="group kind">
+    <span class="kind">
       <Select
-        icon={ArrowLeftRight}
         value={transitions.current}
         label={t('transition.kind')}
+        icon={ArrowLeftRight}
         {options}
-        onchange={(id: TransitionId) => setCurrentTransition(id)}
+        onchange={choose}
       />
-      {#if current && isUnreadable(current.id)}<MissingFileMark />{/if}
-      {#if current && hasDuration(current.kind.type)}
+    </span>
+    {#if current && hasDuration(current.kind.type)}
+      <span class="duration">
         <DurationField
           value={transitions.durationMs}
           label={t('transition.duration')}
           onchange={setTransitionDuration}
         />
-      {/if}
-      <IconButton
-        icon={Settings2}
-        label={t('transition.settings')}
-        onclick={() => openView(View.Transitions)}
-      />
-    </div>
-    {#if studioMode}
-      <div class="group go">
-        {#if toBlack}
-          <Button onclick={() => runQuickTransition(toBlack.id)}>
-            {t('transition.fadeToBlack')}
+      </span>
+    {/if}
+    {#if studioMode && toBlack}
+      <span class="fade-black">
+        <Tooltip text={t('transition.fadeToBlack')}>
+          <Button
+            variant={studio.programBlack ? 'accent-subtle' : 'secondary'}
+            pressed={studio.programBlack}
+            ariaLabel={t('transition.fadeToBlack')}
+            onclick={() => runQuickTransition(toBlack.id)}
+          >
+            <Icon icon={Moon} size={14} /><span class="fade-label">
+              {t('transition.fadeToBlack')}
+            </span>
           </Button>
-        {/if}
-        <Button
-          variant="accent-subtle"
-          disabled={!isCued(collection) || transitionState.running}
-          onclick={() => takeCued(collection)}
-        >
-          <Icon icon={ArrowLeftRight} />{t('transition.take')}
-        </Button>
-        <TakeOptions />
-      </div>
+        </Tooltip>
+      </span>
+    {/if}
+    {#if studioMode}
+      <span class="take">
+        <Tooltip text={t('transition.take')} hint={takeHint} placement={TooltipPlacement.Below}>
+          <Button
+            variant="primary"
+            disabled={takeDisabled}
+            ariaLabel={t('transition.take')}
+            onclick={() => takeCued(collection)}
+          >
+            <span class="take-icon"><Icon icon={ArrowLeftRight} size={14} /></span>
+            <span class="take-label">{t('transition.take')}</span>
+          </Button>
+        </Tooltip>
+      </span>
     {/if}
   </div>
 </section>
 
 <style>
   .transitions {
+    container: transition-bar / inline-size;
     display: flex;
     flex: none;
     flex-direction: column;
     gap: var(--space-sm);
-    padding: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-lg);
     background: var(--color-bg-surface);
@@ -96,18 +125,16 @@
 
   .row {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-  }
-
-  .group {
-    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-sm);
+    min-width: 0;
   }
 
   .kind {
-    flex: 1 1 236px;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .kind > :global(.field) {
@@ -115,16 +142,60 @@
     min-width: 0;
   }
 
-  .kind > :global(.number) {
+  .duration {
+    flex: 0 0 84px;
+  }
+
+  .duration :global(.number) {
     width: 84px;
   }
 
-  .go {
-    flex: 1 1 auto;
+  .fade-black,
+  .take {
+    display: flex;
+    flex: none;
   }
 
-  .go > :global(.btn) {
-    flex: 1 1 auto;
-    padding: 0 var(--space-md);
+  .fade-black :global(.btn),
+  .take :global(.btn) {
+    padding: 0 var(--space-sm);
+  }
+
+  @container transition-bar (max-width: 480px) {
+    .row {
+      gap: var(--space-xs);
+    }
+
+    .duration {
+      flex-basis: 72px;
+    }
+
+    .duration :global(.number) {
+      width: 72px;
+    }
+
+    .kind :global(.lead) {
+      display: none;
+    }
+
+    .kind :global(.select) {
+      padding-right: 22px;
+      padding-left: var(--space-sm);
+    }
+
+    .fade-label,
+    .take-label {
+      display: none;
+    }
+
+    .fade-black :global(.btn) {
+      width: 32px;
+      padding: 0;
+    }
+
+    .take :global(.btn) {
+      width: 36px;
+      padding: 0;
+    }
   }
 </style>

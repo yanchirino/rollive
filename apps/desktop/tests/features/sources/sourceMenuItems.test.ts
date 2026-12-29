@@ -8,11 +8,11 @@ const labels = (visual?: boolean) =>
 
 test('stacking order is offered only for sources with a picture', () => {
   expect(labels()).toEqual([
-    'Propiedades y filtros',
     'Traer al frente',
     'Traer adelante',
     'Enviar atrás',
     'Enviar al fondo',
+    'Propiedades y filtros',
     'Eliminar',
   ]);
   expect(labels(false)).toEqual(['Propiedades y filtros', 'Eliminar']);

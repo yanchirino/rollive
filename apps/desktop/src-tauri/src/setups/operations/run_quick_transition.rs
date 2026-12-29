@@ -22,7 +22,7 @@ pub struct RunQuickTransition;
 impl Operation<AppHandle> for RunQuickTransition {
     const NAME: &'static str = "run_quick_transition";
     const DESCRIPTION: &'static str =
-        "Runs a quick transition, as its studio-mode button or hotkey does.";
+        "Runs a saved quick action, including when a keyboard shortcut targets it.";
     type Args = RunQuickTransitionArgs;
     type Output = Setup;
 

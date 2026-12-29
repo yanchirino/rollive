@@ -126,6 +126,7 @@
         class="row"
         class:program
         class:preview={preview && !program}
+        class:renaming={renaming?.scene === scene.id}
         oncontextmenu={(e) =>
           openContextMenu(e, [
             ...menuItems(scene),
@@ -137,7 +138,12 @@
         </span>
         {#if renaming?.scene === scene.id}
           <form class="rename" onsubmit={commitRename}>
-            <Field bind:value={renaming.name} label={t('scenes.rename')} focus />
+            <Field
+              bind:value={renaming.name}
+              label={t('scenes.rename')}
+              focus
+              oncancel={() => (renaming = undefined)}
+            />
           </form>
         {:else}
           <button class="name" title={scene.name} onclick={() => choose(scene.id)}>
@@ -247,6 +253,25 @@
   .rename {
     display: flex;
     flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .row.renaming {
+    border-color: var(--color-accent-default);
+  }
+
+  .row.renaming :global(.field) {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: -0.02em;
+    outline: none;
   }
 
   .key {

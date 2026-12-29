@@ -59,7 +59,7 @@ test('shows setups with active badge and detail', async () => {
   expect(screen.getByRole('heading', { name: 'Podcast' })).toBeInTheDocument();
   expect(screen.getByText('1 escenas · 0 fuentes')).toBeInTheDocument();
   expect(screen.getByText('0 destinos · 6000 kbps')).toBeInTheDocument();
-  expect(screen.getByText('Hasta 6 invitados')).toBeInTheDocument();
+  expect(screen.getByText('Desactivados')).toBeInTheDocument();
   expect(screen.getByText('Lienzo 1920×1080 · salida 1920×1080 a 60 fps')).toBeInTheDocument();
 });
 
@@ -136,6 +136,8 @@ test('remote guests are an option of stream and record setups', async () => {
   expect(argsOf(calls, 'set_guest_settings')[0]).toEqual({
     settings: guestSettings(true),
   });
+  expect(screen.getByText('Hasta 6 invitados')).toBeInTheDocument();
+  expect(screen.getAllByRole('radio', { name: /Emisión|Grabación|Videollamada/ })).toHaveLength(3);
   await userEvent.click(screen.getAllByRole('radio', { name: 'Videollamada' })[0] as HTMLElement);
   expect(screen.queryByRole('switch', { name: 'Invitados remotos' })).not.toBeInTheDocument();
 });

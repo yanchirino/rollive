@@ -118,8 +118,12 @@ test('options and the layout picker save the multiview preferences', async () =>
 test('cut and stinger show only their name; right click offers a projector', async () => {
   const current = richSetup();
   fakeBackend({ ['multiview_layout_cells']: () => CELLS });
+  const transitions = {
+    ...current.transitions,
+    list: [...current.transitions.list, { id: 'cut', name: '', kind: { type: 'cut' as const } }],
+  };
   render(Multiview, {
-    setup: { ...current, transitions: { ...current.transitions, current: 'cut' } },
+    setup: { ...current, transitions: { ...transitions, current: 'cut' } },
     onclose: vi.fn(),
   });
   expect(screen.getByText('Corte')).toBeInTheDocument();

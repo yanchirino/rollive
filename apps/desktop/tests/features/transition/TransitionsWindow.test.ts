@@ -11,9 +11,15 @@ import TransitionsHarness from '$tests/features/transition/TransitionsHarness.sv
 import { argsOf, type Call, sceneCommands } from '$tests/support/backend';
 import { transitionBackend } from '$tests/features/transition/transitionBackend';
 import { PluginCommand } from '$tests/support/PluginCommand';
+import { setLocale } from '$src/shared/i18n/translator.svelte';
+import { hotkeySections } from '$src/features/hotkeys/hotkeySections';
+import { transitionState } from '$src/features/transition/transitionState.svelte';
 
 function withTransition(kind: TransitionKind, name = ''): Setup {
   const setup = richSetup();
+  if (kind.type !== 'cut') {
+    setup.transitions.list.push({ id: 'cut', name: '', kind: { type: 'cut' } });
+  }
   setup.transitions.list.push({ id: 'extra', name, kind });
   setup.transitions.current = 'extra';
   setup.hotkeys.push({
@@ -23,12 +29,14 @@ function withTransition(kind: TransitionKind, name = ''): Setup {
   return setup;
 }
 
-const list = () => within(screen.getByRole('list', { name: 'Transiciones' }));
+const list = (label = 'Transiciones') => within(screen.getByRole('list', { name: label }));
 const lastConfigured = (calls: readonly Call[]) =>
   argsOf(calls, 'configure_transition').at(-1)?.kind;
 
 afterEach(() => {
   unreadableTransitions.ids = [];
+  transitionState.running = false;
+  setLocale('es');
 });
 
 test('adds a transition of a kind with a free name and shows its properties', async () => {
@@ -45,18 +53,112 @@ test('adds a transition of a kind with a free name and shows its properties', as
   expect(await screen.findByRole('region', { name: 'Barrido (2)' })).toBeInTheDocument();
 });
 
-test('cut and fade cannot be removed; others go and select the last one', async () => {
+test('Cut remains available in the add menu', async () => {
+  const { calls } = transitionBackend();
+  render(TransitionsHarness, { onclose: () => {} });
+  await userEvent.click(screen.getByRole('button', { name: 'Añadir transición' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Corte' }));
+  expect(argsOf(calls, 'add_transition')).toEqual([{ name: 'Corte', kind: { type: 'cut' } }]);
+  expect(argsOf(calls, 'set_current_transition')).toEqual([{ id: 'new-1' }]);
+  expect(screen.getByRole('button', { name: 'Corte' })).toBeInTheDocument();
+});
+
+test.each([
+  ['es', 'Mover y Fundido son transiciones predeterminadas.', 'Mover', 'Fundido', 'Corte'],
+  ['en', 'Move and Fade are default transitions.', 'Move', 'Fade', 'Cut'],
+] as const)(
+  'default transitions stay and cut can be removed (%s)',
+  async (language, hint, move, fade, cut) => {
+    setLocale(language);
+    const setup = richSetup();
+    setup.transitions.list.push({ id: 'cut', name: '', kind: { type: 'cut' } });
+    setup.transitions.current = 'cut';
+    const { calls } = transitionBackend(setup);
+    render(TransitionsHarness, { onclose: () => {} });
+    const items = list(language === 'es' ? 'Transiciones' : 'Transitions');
+    const remove = screen.getByRole('button', {
+      name: language === 'es' ? 'Quitar transición' : 'Remove transition',
+    });
+    expect(remove).toBeEnabled();
+    await userEvent.click(items.getByRole('button', { name: move }));
+    expect(remove).toBeDisabled();
+    await userEvent.hover(remove.parentElement as HTMLElement);
+    expect(await screen.findByText(hint)).toBeVisible();
+    expect(argsOf(calls, 'remove_transition')).toEqual([]);
+    await userEvent.click(items.getByRole('button', { name: fade }));
+    expect(remove).toBeDisabled();
+    await userEvent.click(items.getByRole('button', { name: cut }));
+    expect(remove).toBeEnabled();
+    await userEvent.click(remove);
+    expect(argsOf(calls, 'remove_transition')).toEqual([{ id: 'cut' }]);
+    await vi.waitFor(() => expect(items.getByRole('button', { name: fade })).toBeVisible());
+  },
+);
+
+test('context removal preserves a nonselected cut quick action and scene override', async () => {
+  const setup = withTransition(defaultKind('slide'), 'Lado');
+  setup.transitions.quick.push({
+    id: 'quick-legacy-cut',
+    transition: 'cut',
+    durationMs: 300,
+    toBlack: false,
+  });
+  setup.hotkeys.push({
+    target: { type: 'quickTransition', quick: 'quick-legacy-cut' },
+    bindings: ['CmdOrCtrl+2'],
+  });
+  const scene = setup.scenes.scenes[0];
+  if (!scene) throw new Error('scene');
+  scene.transition = { id: 'cut', durationMs: 600 };
+  const { calls, state } = transitionBackend(setup);
+  render(TransitionsHarness, { onclose: () => {} });
+  await fireEvent.contextMenu(list().getByRole('button', { name: 'Corte' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Quitar' }));
+  expect(argsOf(calls, 'remove_transition')).toEqual([{ id: 'cut' }]);
+  expect(state.setup.transitions.current).toBe('extra');
+  expect(state.setup.transitions.list.some((transition) => transition.id === 'cut')).toBe(false);
+  expect(
+    state.setup.transitions.quick.find((quick) => quick.id === 'quick-legacy-cut')?.transition,
+  ).toBe('00000000-0000-0000-0000-000000000000');
+  expect(state.setup.scenes.scenes[0]?.transition?.id).toBe('fade');
+  expect(
+    state.setup.hotkeys.some(
+      (hotkey) =>
+        hotkey.target.type === 'quickTransition' && hotkey.target.quick === 'quick-legacy-cut',
+    ),
+  ).toBe(true);
+});
+
+test('remove is disabled with a reason while a transition runs', async () => {
+  transitionState.running = true;
   const { calls } = transitionBackend(withTransition(defaultKind('slide'), 'Lado'));
   render(TransitionsHarness, { onclose: () => {} });
   const remove = screen.getByRole('button', { name: 'Quitar transición' });
-  expect(remove).toBeEnabled();
-  await userEvent.click(list().getByRole('button', { name: 'Corte' }));
   expect(remove).toBeDisabled();
-  expect(screen.getByText('Sin propiedades')).toBeInTheDocument();
-  await userEvent.click(list().getByRole('button', { name: 'Lado' }));
+  await userEvent.hover(remove.parentElement as HTMLElement);
+  expect(
+    await screen.findByText('Espera a que termine la transición antes de quitarla.'),
+  ).toBeVisible();
   await userEvent.click(remove);
-  expect(argsOf(calls, 'remove_transition')).toEqual([{ id: 'extra' }]);
-  await vi.waitFor(() => expect(screen.getByRole('region', { name: 'Fundido' })).toBeVisible());
+  expect(argsOf(calls, 'remove_transition')).toEqual([]);
+});
+
+test('an existing extra move transition stays removable after migration', async () => {
+  const setup = richSetup();
+  const defaultMove = setup.transitions.list[0];
+  if (!defaultMove) throw new Error('Missing default transition');
+  setup.transitions.list.push({
+    id: 'old-move',
+    name: 'Movimiento guardado',
+    kind: { ...defaultMove.kind },
+  });
+  setup.transitions.current = 'old-move';
+  const { calls } = transitionBackend(setup);
+  render(TransitionsHarness, { onclose: () => {} });
+  const remove = screen.getByRole('button', { name: 'Quitar transición' });
+  expect(remove).toBeEnabled();
+  await userEvent.click(remove);
+  expect(argsOf(calls, 'remove_transition')).toEqual([{ id: 'old-move' }]);
 });
 
 test('the context menu renames, duplicates and removes', async () => {
@@ -78,18 +180,8 @@ test('the context menu renames, duplicates and removes', async () => {
   await fireEvent.contextMenu(list().getByRole('button', { name: 'Empuje (2)' }));
   await userEvent.click(screen.getByRole('menuitem', { name: 'Quitar' }));
   expect(argsOf(calls, 'remove_transition')).toEqual([{ id: 'new-1' }]);
-  await fireEvent.contextMenu(list().getByRole('button', { name: 'Corte' }));
+  await fireEvent.contextMenu(list().getByRole('button', { name: 'Mover' }));
   expect(screen.getByRole('menuitem', { name: 'Renombrar' })).toBeDisabled();
-});
-
-test('sets the duration of timed transitions', async () => {
-  const { calls } = transitionBackend();
-  render(TransitionsHarness, { onclose: () => {} });
-  const duration = screen.getAllByLabelText('Duración')[0] as HTMLInputElement;
-  await userEvent.clear(duration);
-  await userEvent.type(duration, '900');
-  duration.blur();
-  expect(argsOf(calls, 'set_transition_duration')).toEqual([{ ms: 900 }]);
 });
 
 test('swipe and slide edit direction and swipe in', async () => {
@@ -213,50 +305,18 @@ test('a picked file dialog that is cancelled changes nothing', async () => {
   expect(argsOf(calls, 'configure_transition')).toEqual([]);
 });
 
-test('quick transitions show their hotkey and are edited, added and removed', async () => {
-  const { calls } = transitionBackend(withTransition(defaultKind('slide'), 'Lado'));
-  render(TransitionsHarness, { onclose: () => {} });
-  const quick = within(screen.getByRole('list', { name: 'Transiciones rápidas' }));
-  expect(quick.getByRole('button', { name: 'Corte ⌘1' })).toBeInTheDocument();
-  await userEvent.click(quick.getByRole('button', { name: 'Fundido 300 ms' }));
-  const editor = within(screen.getByRole('region', { name: 'Transición rápida' }));
-  const duration = editor.getByLabelText('Duración');
-  await userEvent.clear(duration);
-  await userEvent.type(duration, '700');
-  duration.blur();
-  expect(argsOf(calls, 'update_quick_transition').at(-1)).toEqual({
-    quick: { id: 'quick-fade', transition: 'fade', durationMs: 700, toBlack: false },
-  });
-  await userEvent.click(editor.getByRole('switch', { name: 'A negro' }));
-  expect(argsOf(calls, 'update_quick_transition').at(-1)).toMatchObject({
-    quick: { toBlack: true },
-  });
-  await userEvent.selectOptions(editor.getByLabelText('Transición'), 'Corte');
-  expect(argsOf(calls, 'update_quick_transition').at(-1)).toMatchObject({
-    quick: { transition: 'cut' },
-  });
-  await userEvent.click(editor.getByRole('button', { name: 'Quitar transición rápida' }));
-  expect(argsOf(calls, 'remove_quick_transition')).toEqual([{ id: 'quick-fade' }]);
-  await userEvent.click(screen.getByRole('button', { name: 'Añadir transición rápida' }));
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Fundido a negro' }));
-  expect(argsOf(calls, 'add_quick_transition')).toEqual([{ transition: 'fade', durationMs: 300 }]);
-  expect(argsOf(calls, 'update_quick_transition').at(-1)).toMatchObject({
-    quick: { transition: 'fade', toBlack: true },
-  });
-  await userEvent.click(screen.getByRole('button', { name: 'Añadir transición rápida' }));
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Lado' }));
-  expect(argsOf(calls, 'add_quick_transition').at(-1)).toEqual({
-    transition: 'extra',
-    durationMs: 300,
-  });
-});
-
-test('an empty quick list shows its placeholder', () => {
-  const setup = richSetup();
-  setup.transitions.quick = [];
-  transitionBackend(setup);
-  render(TransitionsHarness, { onclose: () => {} });
-  expect(screen.getByText('Sin transiciones rápidas')).toBeInTheDocument();
+test('stored quick actions still have shortcut rows and readable labels', () => {
+  const setup = withTransition(defaultKind('slide'), 'Lado');
+  const section = hotkeySections({
+    sources: setup.scenes.sources,
+    scenes: setup.scenes.scenes,
+    transitions: setup.transitions,
+  }).find((item) => item.key === 'quick');
+  expect(section?.rows.map((row) => row.label)).toEqual([
+    'Corte',
+    'Fundido 300 ms',
+    'Fundido a negro',
+  ]);
 });
 
 test('each scene picks its own transition and duration', async () => {
@@ -297,8 +357,10 @@ test('closes from its footer', async () => {
   expect(onclose).toHaveBeenCalled();
 });
 
-test('move edits matched, appearing and disappearing paths and the switch point', async () => {
-  const { calls } = transitionBackend(withTransition(defaultKind('move')));
+test('the default move edits matched, appearing and disappearing paths', async () => {
+  const setup = richSetup();
+  setup.transitions.current = 'move';
+  const { calls } = transitionBackend(setup);
   render(TransitionsHarness, { onclose: () => {} });
   const appearing = within(screen.getByRole('region', { name: 'Entrada' }));
   await userEvent.selectOptions(appearing.getByLabelText('Posición'), 'Arriba');

@@ -11,7 +11,7 @@
   import { RECORDING_CONTAINERS } from '../settings/output/recordingContainers';
   import { frameRate } from '../settings/video/frameRate';
   import { resolution } from './resolution';
-  import { hasSidePanel, isStreaming } from './setupKinds';
+  import { isStreaming, supportsGuests } from './setupKinds';
 
   interface Props {
     setup: Setup;
@@ -60,12 +60,14 @@
           },
         ]
       : []),
-    ...(hasSidePanel(setup.kind)
+    ...(supportsGuests(setup.kind)
       ? [
           {
             icon: Users,
             name: 'setups.part.guests' as const,
-            detail: t('setups.part.guests.detail', { max: setup.guests.slots.length }),
+            detail: setup.guests.enabled
+              ? t('setups.part.guests.detail', { max: setup.guests.slots.length })
+              : t('setups.part.guests.disabled'),
           },
         ]
       : []),

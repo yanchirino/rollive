@@ -6,7 +6,7 @@ import { studio } from '$src/features/studio/studioStore.svelte';
 import { at } from '$tests/support/at';
 import { fakeBackend, sceneCommands } from '$tests/support/backend';
 import { dragRow } from '$tests/support/drag';
-import { richSetup } from '$tests/support/collection';
+import { richSetup, verticalSetup } from '$tests/support/collection';
 
 const canvas = { width: 1920, height: 1080 };
 
@@ -74,6 +74,35 @@ test('source menu opens properties and removes it only from this scene', async (
   const sent = sceneCommands(calls);
   expect(sent).toEqual([expect.objectContaining({ op: 'removeItem', scene: 's1' })]);
   expect(studio.view).toBe('sourceProperties');
+});
+
+test('source actions keep their order in the list and vertical canvas menus', async () => {
+  const expected = [
+    'Traer al frente',
+    'Traer adelante',
+    'Enviar atrás',
+    'Enviar al fondo',
+    'Propiedades y filtros',
+    'Eliminar',
+  ];
+  renderPanel();
+  await fireEvent.contextMenu(screen.getByRole('button', { name: 'Cámara' }));
+  expect(contextMenu.open?.items.slice(-6).map((item) => item.label)).toEqual(expected);
+
+  const current = verticalSetup(false);
+  const scene = current.scenes.scenes.find((item) => item.id === 'v1');
+  if (!scene) throw new Error('vertical scene');
+  fakeBackend({ ['apply_scene_command']: () => current });
+  render(SourcesPanel, {
+    scene,
+    collection: current.scenes,
+    canvas: { width: 1080, height: 1920 },
+    onadd: vi.fn(),
+  });
+  await fireEvent.contextMenu(
+    screen.getAllByRole('button', { name: 'Cámara' }).at(-1) as HTMLElement,
+  );
+  expect(contextMenu.open?.items.slice(-6).map((item) => item.label)).toEqual(expected);
 });
 
 test('a second click on the only selected row deselects it', async () => {

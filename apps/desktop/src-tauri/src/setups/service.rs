@@ -102,17 +102,8 @@ impl SetupService {
 
     pub fn set_prefs(&mut self, prefs: AppPrefs) -> Result<()> {
         self.prefs_store.save(&prefs)?;
-        let take_changed = (prefs.studio.scene_duplication, prefs.studio.edit_properties)
-            != (
-                self.prefs.studio.scene_duplication,
-                self.prefs.studio.edit_properties,
-            );
         self.prefs = prefs;
         self.feed.publish_prefs(self.prefs.clone());
-        if take_changed {
-            self.refresh_snapshot()?;
-            self.publish();
-        }
         Ok(())
     }
 

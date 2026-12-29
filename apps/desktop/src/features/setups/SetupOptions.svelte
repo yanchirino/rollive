@@ -10,7 +10,7 @@
   import { currentSizes } from '../sources/size/currentSizes';
   import { streaming } from '../streaming/streamingStore.svelte';
   import { resolution } from './resolution';
-  import { hasSidePanel } from './setupKinds';
+  import { supportsGuests } from './setupKinds';
   import { applySceneCommand, refreshList } from './setupStore.svelte';
   import { VERTICAL_SIZE } from './VERTICAL_SIZE';
 
@@ -20,7 +20,7 @@
 
   let { setup }: Props = $props();
   const vertical = $derived(setup.scenes.vertical ?? null);
-  const hasOutputs = $derived(hasSidePanel(setup.kind));
+  const hasOutputs = $derived(supportsGuests(setup.kind));
   // A recording may be reading the canvas, and while live no destination can change format.
   const locked = $derived(streaming.active || (vertical !== null && recording.active));
   const size = $derived(vertical ?? VERTICAL_SIZE);

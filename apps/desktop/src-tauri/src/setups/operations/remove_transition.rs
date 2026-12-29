@@ -1,4 +1,4 @@
-use super::super::error::Result;
+use super::super::error::{Result, ServiceError};
 use crate::catalog::{Operation, OperationError};
 use crate::preview::PreviewHandle;
 #[allow(unused_imports)]
@@ -22,7 +22,7 @@ pub struct RemoveTransition;
 impl Operation<AppHandle> for RemoveTransition {
     const NAME: &'static str = "remove_transition";
     const DESCRIPTION: &'static str =
-        "Removes a transition with its quick transitions, hotkeys and scene overrides.";
+        "Removes a transition and retargets its quick actions and scene overrides.";
     type Args = RemoveTransitionArgs;
     type Output = Setup;
 
@@ -41,5 +41,8 @@ impl Operation<AppHandle> for RemoveTransition {
 fn perform(app: AppHandle, id: TransitionId) -> Result<Setup> {
     let state = app.state::<SetupState>();
     let preview = app.state::<PreviewHandle>();
-    edit_transitions(&app, &state, &preview, |setup| setup.transitions.remove(id))
+    if preview.transition().transitioning() {
+        return Err(ServiceError::TransitionRunning);
+    }
+    edit_transitions(&app, &state, &preview, |setup| setup.remove_transition(id))
 }

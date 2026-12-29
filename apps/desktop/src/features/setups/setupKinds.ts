@@ -24,12 +24,12 @@ export function setupKindOptions(): { value: SetupKind; label: string; icon: Luc
   }));
 }
 
-/** Chat and destinations only make sense while streaming. */
+/** Destinations only make sense while streaming. */
 export function isStreaming(kind: SetupKind): boolean {
   return kind === 'stream';
 }
 
-/** A call feeds another app through the virtual camera, so the studio side panel has no use. */
-export function hasSidePanel(kind: SetupKind): boolean {
+/** Remote guests are supported in streaming and recording setups. */
+export function supportsGuests(kind: SetupKind): boolean {
   return kind !== 'call';
 }

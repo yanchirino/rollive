@@ -72,12 +72,20 @@ guests who join from a browser link, and isolated per-source recordings for edit
 | Audio            | Per-source mixer with meters, monitoring, sync offset, six tracks; gain, noise gate, noise suppression (RNNoise), compressor, limiter, expander, 3-band EQ      |
 | Recording        | Hardware encoders, crash-resistant files with automatic recovery, pause, split, chapters, replay buffer, isolated per-source (ISO) recordings and FCPXML export |
 | Streaming        | RTMP/RTMPS, SRT and WHIP; multistream to Twitch, YouTube, Kick and custom servers with one encode per format and independent reconnection                       |
-| Live production  | Studio mode (preview/program), transitions including stingers, multiview, global hotkeys                                                                        |
+| Live production  | Studio mode (preview/program), a single-row transition bar, stingers, multiview, global hotkeys                                                                 |
 | Vertical format  | A second 9:16 canvas per setup with its own scenes, recorded and streamed beside the main one with the same audio                                               |
 | Unified chat     | Twitch, YouTube and Kick chat in one panel with replies and basic moderation; on-screen chat and featured-message sources                                       |
 | Remote guests    | Guests join from a browser link over WebRTC — no install, no open ports (Cloudflare Tunnel) — with mix-minus and return feed                                    |
 | Setups           | One saved setup per use case (scenes, audio, output, hotkeys) instead of separate profiles and collections                                                      |
 | Integrations     | WebSocket remote-control API, WASM extensions, English and Spanish UI                                                                                           |
+
+### Studio transitions
+
+The transition bar keeps scene switching in one row: choose a transition, set its duration when it
+uses one, fade to black, or take the preview to program. Open **Manage transitions…** from the
+selector to add or edit transitions. New setups include **Move** and **Fade**, with **Fade**
+selected; **Cut** remains available to add. A take duplicates the scene without copying its sources,
+then swaps preview and program.
 
 ### Vertical format
 
